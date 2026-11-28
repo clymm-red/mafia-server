@@ -1,16 +1,17 @@
 import sys
 import json
 import logging
-from typing import Literal
+from typing import Any, Literal
 from datetime import UTC, datetime
 
 
-_HANDLER_NAME = "mafia-json-log"
+_HANDLER_NAME = "mafia-log"
 
 _RESERVED_ATTRS = frozenset(
     {
         "args",
         "asctime",
+        "color_message",  # uvicorn добавляет для раскраски в TTY
         "created",
         "exc_info",
         "exc_text",
@@ -36,8 +37,11 @@ _RESERVED_ATTRS = frozenset(
 )
 
 _RESET = "\033[0m"
+_DIM = "\033[2m"
 _KEY_COLOR = "\033[36m"  # cyan
+_NAME_COLOR = "\033[35m"  # magenta
 _MESSAGE_COLOR = "\033[32m"  # green
+_TIME_FORMAT = "%H:%M:%S"
 
 _LEVEL_COLORS = {
     "DEBUG": "\033[36m",  # cyan
@@ -49,9 +53,9 @@ _LEVEL_COLORS = {
 
 
 class JsonFormatter(logging.Formatter):
-    def __init__(self, color: bool = False) -> None:
+    def __init__(self, color: bool | None = None) -> None:
         super().__init__()
-        self._color = color
+        self._color = _supports_color() if color is None else color
 
     def format(self, record: logging.LogRecord) -> str:
         payload: dict = {
@@ -81,13 +85,15 @@ class JsonFormatter(logging.Formatter):
             return self._colorize(payload, record.levelname)
         return json.dumps(payload, ensure_ascii=False, default=str)
 
-    def _colorize(self, payload: dict, level: str) -> str:
+    def _colorize(self, payload: dict[str, Any], level: str) -> str:
         items = []
         for key, value in payload.items():
             rendered = json.dumps(value, ensure_ascii=False, default=str)
 
             if key == "level":
                 color = _LEVEL_COLORS.get(level, "")
+            elif key == "logger":
+                color = _NAME_COLOR
             elif key == "message":
                 color = _MESSAGE_COLOR
             else:
@@ -100,6 +106,51 @@ class JsonFormatter(logging.Formatter):
             items.append(f"{colored_key}: {colored}")
 
         return "{" + ", ".join(items) + "}"
+
+
+class TextFormatter(logging.Formatter):
+    """Однострочный формат: ``INFO:     14:48:06 logger - сообщение``."""
+
+    def __init__(self, color: bool | None = None) -> None:
+        super().__init__()
+        self._color = _supports_color() if color is None else color
+
+    def format(self, record: logging.LogRecord) -> str:
+        level = record.levelname
+        prefix = f"{level}".ljust(10)
+        timestamp = datetime.fromtimestamp(record.created).strftime(
+            _TIME_FORMAT
+        )
+
+        if self._color:
+            color = _LEVEL_COLORS.get(level)
+            if color:
+                prefix = f"{color}{prefix}{_RESET}"
+            timestamp = f"{_DIM}{timestamp}{_RESET}"
+
+        name = record.name
+        if self._color:
+            name = f"{_NAME_COLOR}{name}{_RESET}"
+
+        message = record.getMessage()
+        line = f"{prefix}{timestamp} {name}{_DIM} - {_RESET}{message}"
+
+        extras = [
+            f"{key}={value}"
+            for key, value in record.__dict__.items()
+            if key not in _RESERVED_ATTRS and not key.startswith("_")
+        ]
+
+        if extras:
+            line += " " + " ".join(extras)
+
+        if record.exc_info:
+            line += "\n" + self.formatException(record.exc_info)
+
+        if record.stack_info:
+            line += "\n" + self.formatStack(record.stack_info)
+
+        return line
 
 
 def _supports_color() -> bool:
@@ -118,7 +169,7 @@ def _configure_logging() -> None:
 
     handler = logging.StreamHandler()
     handler.name = _HANDLER_NAME
-    handler.setFormatter(JsonFormatter(color=_supports_color()))
+    handler.setFormatter(TextFormatter())
     root.addHandler(handler)
 
 

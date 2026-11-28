@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "disable_existing_loggers": false,
+  "formatters": {
+    "text": {
+      "()": "infrastructure.logger.TextFormatter"
+    }
+  },
+  "handlers": {
+    "mafia-log": {
+      "class": "logging.StreamHandler",
+      "formatter": "text",
+      "stream": "ext://sys.stderr"
+    }
+  },
+  "root": {
+    "level": "WARNING",
+    "handlers": ["mafia-log"]
+  },
+  "loggers": {
+    "uvicorn": {
+      "level": "INFO",
+      "propagate": true,
+      "handlers": []
+    },
+    "uvicorn.error": {
+      "level": "INFO",
+      "propagate": true,
+      "handlers": []
+    },
+    "uvicorn.access": {
+      "level": "INFO",
+      "propagate": true,
+      "handlers": []
+    },
+    "uvicorn.asgi": {
+      "level": "INFO",
+      "propagate": true,
+      "handlers": []
+    }
+  }
+}

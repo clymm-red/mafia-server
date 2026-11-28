@@ -4,7 +4,7 @@
 all: typecheck lint fmt
 
 dev:
-	-uv run uvicorn main:app --app-dir app --reload
+	-uv run uvicorn main:app --app-dir app --reload --log-config logging.json
 
 lint:
 	-uv run ruff check .

@@ -11,7 +11,9 @@ from infrastructure.logger import get_logger
 
 class BaseEnv(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env", env_file_encoding="utf-8", extra="ignore"
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
     )
 
 
@@ -23,7 +25,7 @@ class Redis(BaseEnv):
     model_config = SettingsConfigDict(env_prefix="REDIS_")
 
 
-class Postgres(BaseEnv):
+class PostgreSQL(BaseEnv):
     """Конфигурация базы данных PostgreSQL"""
 
     drivername: str = "postgresql+asyncpg"
@@ -46,6 +48,8 @@ class JWT(BaseEnv):
 
 
 class RustFS(BaseEnv):
+    """Конфигурация RustFS"""
+
     volumes: str
     address: str
     console_address: str
@@ -66,6 +70,8 @@ class LLMClient(BaseEnv):
 
 
 class EnvironmentError(RuntimeError):
+    """Потеряли переменную окружения"""
+
     model_name: str
     missing_fields: list[str]
 
@@ -76,13 +82,13 @@ class EnvironmentError(RuntimeError):
 
 
 class Environment:
-    postgres: Postgres
+    postgres: PostgreSQL
     redis: Redis
     jwt: JWT
     rustfs: RustFS
 
     def __init__(self):
-        self.postgres = Environment.__load(Postgres)
+        self.postgres = Environment.__load(PostgreSQL)
         self.redis = Environment.__load(Redis)
         self.jwt = Environment.__load(JWT)
         self.rustfs = Environment.__load(RustFS)
