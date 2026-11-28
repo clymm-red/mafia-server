@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from dishka.integrations.fastapi import FastapiProvider, setup_dishka
 
+from banner import refresh
 from domain.providers import DomainProvider
 from domain.exceptions import (
     AppException,
@@ -31,7 +32,7 @@ logger = get_logger(__name__, 10)
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(_: FastAPI):
     logger.debug("Mafia server started")
     db_session_factory = await container.get(DBSessionFactory)
     await db_session_factory.create_tables()
@@ -70,7 +71,7 @@ app.add_middleware(
 
 
 @app.exception_handler(TokenException)
-def token_exception_handler(request: Request, exc: TokenException):
+def token_exception_handler(_: Request, exc: TokenException):
     return JSONResponse(
         status_code=status.HTTP_401_UNAUTHORIZED,
         content={
@@ -81,7 +82,7 @@ def token_exception_handler(request: Request, exc: TokenException):
 
 
 @app.exception_handler(RepoException)
-def repo_exception_handler(request: Request, exc: RepoException):
+def repo_exception_handler(_: Request, exc: RepoException):
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content={
@@ -94,7 +95,7 @@ def repo_exception_handler(request: Request, exc: RepoException):
 
 
 @app.exception_handler(DomainException)
-def domain_exception_handler(request: Request, exc: DomainException):
+def domain_exception_handler(_: Request, exc: DomainException):
     return JSONResponse(
         status_code=status.HTTP_405_METHOD_NOT_ALLOWED,
         content={"detail": exc.message, "topic": exc.topic},
@@ -102,7 +103,7 @@ def domain_exception_handler(request: Request, exc: DomainException):
 
 
 @app.exception_handler(AppException)
-def app_exception_handler(request: Request, exc: AppException):
+def app_exception_handler(_: Request, exc: AppException):
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content={"detail": exc.message},
@@ -112,3 +113,5 @@ def app_exception_handler(request: Request, exc: AppException):
 app.include_router(user_router)
 app.include_router(lobby_router)
 app.include_router(room_router)
+
+refresh()
