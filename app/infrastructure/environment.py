@@ -24,7 +24,7 @@ class Redis(BaseEnv):
 
 
 class Postgres(BaseEnv):
-    """Конфигурация базы данных PostgreSql"""
+    """Конфигурация базы данных PostgreSQL"""
 
     drivername: str = "postgresql+asyncpg"
     user: str
@@ -109,7 +109,11 @@ class Environment:
                 if err["type"] == "missing"
             ]
 
-            logger.error(f"Нехватает переменных окружения: {missing_fields}")
+            logger.critical(
+                "Нехватает переменных окружения: %s",
+                missing_fields,
+            )
+
             raise EnvironmentError(model_name, missing_fields)
 
     @staticmethod
