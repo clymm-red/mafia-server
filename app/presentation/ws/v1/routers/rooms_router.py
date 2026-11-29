@@ -15,11 +15,11 @@ from infrastructure.websocket.messages import GameError, LobbyError
 from infrastructure.websocket.messages.incoming_message import IncomingMessage
 
 
-room_router = APIRouter()
+rooms_router = APIRouter(prefix="/rooms", tags=["rooms"])
 logger = get_logger(__name__, 10)
 
 
-@room_router.websocket("/rooms/{room_id}")
+@rooms_router.websocket("/{room_id}")
 @inject
 async def room_websocket(
     room_id: str, websocket: WebSocket, container: FromDishka[AsyncContainer]

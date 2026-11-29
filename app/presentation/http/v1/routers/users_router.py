@@ -24,7 +24,7 @@ from presentation.http.v1.responses import (
 
 
 logger = get_logger(__name__, 10)
-user_router = APIRouter(prefix="/user", tags=["user"])
+users_router = APIRouter(prefix="/users", tags=["users"])
 
 
 def set_refresh_token_to_cookie(response: Response, refresh_token: str):
@@ -69,7 +69,7 @@ def delete_refresh_token_from_cookie(response: Response):
     )
 
 
-@user_router.post("/login", response_model=AccessToken)
+@users_router.post("/login", response_model=AccessToken)
 @inject
 async def login(
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
@@ -87,7 +87,7 @@ async def login(
         raise HTTPException(400, e.args)
 
 
-@user_router.post("/register", response_model=AccessToken)
+@users_router.post("/register", response_model=AccessToken)
 @inject
 async def register(
     request: UserCreate,
@@ -106,7 +106,7 @@ async def register(
         raise HTTPException(405, "Username already exists")
 
 
-@user_router.post("/refresh", response_model=AccessToken)
+@users_router.post("/refresh", response_model=AccessToken)
 @inject
 async def refresh(
     security_service: FromDishka[SecurityService],
@@ -125,7 +125,7 @@ async def refresh(
         raise HTTPException(491, e.args)
 
 
-@user_router.post("/logout")
+@users_router.post("/logout")
 async def logout(
     response: Response,
 ):
@@ -134,7 +134,7 @@ async def logout(
     return {"detail": "Logged out"}
 
 
-@user_router.get("/room")
+@users_router.get("/room")
 @inject
 async def get_current_room(
     current_user: FromDishka[CurrentUser],
@@ -143,7 +143,7 @@ async def get_current_room(
     return await user_service.get_user_joined_room(current_user.id)
 
 
-@user_router.get("/me")
+@users_router.get("/me")
 @inject
 async def get_me(
     user: FromDishka[CurrentUser],
@@ -155,7 +155,7 @@ async def get_me(
     return user_response
 
 
-@user_router.get("/avatar")
+@users_router.get("/avatar")
 @inject
 async def get_avatar(
     current_user: FromDishka[CurrentUser],
@@ -169,7 +169,7 @@ async def get_avatar(
     return Response(content=file, media_type="image/jpeg")
 
 
-@user_router.post("/avatar")
+@users_router.post("/avatar")
 @inject
 async def set_avatar(
     file: UploadFile,

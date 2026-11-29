@@ -1,8 +1,8 @@
-from .user_router import user_router
-from .lobby_router import lobby_router
+from .users_router import users_router
+from .lobbies_router import lobbies_router
 
 
 __all__ = [
-    "lobby_router",
-    "user_router",
+    "lobbies_router",
+    "users_router",
 ]

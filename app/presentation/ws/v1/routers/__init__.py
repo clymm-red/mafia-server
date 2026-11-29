@@ -1,6 +1,6 @@
-from .room_router import room_router
+from .rooms_router import rooms_router
 
 
 __all__ = [
-    "room_router",
+    "rooms_router",
 ]

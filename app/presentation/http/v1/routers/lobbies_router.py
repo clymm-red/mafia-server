@@ -8,10 +8,10 @@ from presentation.http.v1.requests import CurrentUser, LobbyCreate
 from presentation.http.v1.responses import LobbyResponse
 
 
-lobby_router = APIRouter(prefix="/lobbies", tags=["lobby"])
+lobbies_router = APIRouter(prefix="/lobbies", tags=["lobbies"])
 
 
-@lobby_router.get(
+@lobbies_router.get(
     "/",
     response_model=list[LobbyResponse],
 )
@@ -23,7 +23,7 @@ async def get_all_lobbies(
     return lobbies
 
 
-@lobby_router.post(
+@lobbies_router.post(
     "/",
     response_model=LobbyResponse,
 )
@@ -38,7 +38,7 @@ async def create_lobby(
     return result
 
 
-@lobby_router.get(
+@lobbies_router.get(
     "/{lobby_id}",
     response_model=LobbyResponse,
 )
