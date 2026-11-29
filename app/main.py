@@ -7,7 +7,6 @@ from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from dishka.integrations.fastapi import FastapiProvider, setup_dishka
 
-from banner import refresh
 from domain.providers import DomainProvider
 from domain.exceptions import (
     AppException,
@@ -113,5 +112,3 @@ def app_exception_handler(_: Request, exc: AppException):
 app.include_router(user_router)
 app.include_router(lobby_router)
 app.include_router(room_router)
-
-refresh()
