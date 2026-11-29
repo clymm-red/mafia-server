@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: http://127.0.0.1:8000/user/register
+  url: http://127.0.0.1:8000/users/register
   body:
     type: json
     data: |-

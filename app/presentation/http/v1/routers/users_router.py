@@ -37,7 +37,7 @@ def set_refresh_token_to_cookie(response: Response, refresh_token: str):
         secure=False,
         samesite="strict",
         max_age=age_30days,
-        path="/user/refresh",
+        path="/users/refresh",
     )
 
     response.set_cookie(
@@ -57,7 +57,7 @@ def delete_refresh_token_from_cookie(response: Response):
         httponly=True,
         secure=False,
         samesite="strict",
-        path="/user/refresh",
+        path="/users/refresh",
     )
 
     response.delete_cookie(

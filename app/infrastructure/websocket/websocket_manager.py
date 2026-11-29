@@ -14,19 +14,16 @@ logger = get_logger(f"{__name__}.WebSocketManager")
 
 
 class WebSocketManager:
-    _instance = None
+    """
+    Хранит активные подключения комнат.
 
-    active_connections: dict[str, dict[UUID, RoomConnection]]
-    """room_id -> {user_id -> websocket}"""
+    Жизненным циклом управляет DI-контейнер (`Scope.APP`): отдельный
+    экземпляр на контейнер, без глобального состояния на уровне класса.
+    """
 
-    def __new__(cls):
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-            cls._instance._init()
-        return cls._instance
-
-    def _init(self):
-        self.active_connections = {}
+    def __init__(self) -> None:
+        self.active_connections: dict[str, dict[UUID, RoomConnection]] = {}
+        """room_id -> {user_id -> websocket}"""
 
     async def get_room_connection(
         self, room_id: str, user_id: UUID
@@ -77,14 +74,28 @@ class WebSocketManager:
 
     async def delete_all_connections(self, room_id: str):
         logger.debug("disconnect_all")
-        room_connections = self.active_connections[room_id]
+        room_connections = self.active_connections.pop(room_id, {})
 
         for connection in room_connections.values():
             await connection.websocket.close(
                 reason="Комната удалена владельцем лобби"
             )
 
-        del self.active_connections[room_id]
+    async def close_all(self, reason: str = "") -> None:
+        """Закрывает все соединения и очищает состояние менеджера."""
+        logger.debug("close_all")
+
+        for room_id, room_connections in list(self.active_connections.items()):
+            for user_id, connection in room_connections.items():
+                try:
+                    await connection.websocket.close(reason=reason)
+                except Exception as e:
+                    logger.error(
+                        "Не удалось закрыть соединение пользователя "
+                        f"{user_id} в комнате {room_id}: {e}"
+                    )
+
+        self.active_connections.clear()
 
     async def send_to_one(
         self, message: OutgoingMessage, room_id: str, user_id: UUID

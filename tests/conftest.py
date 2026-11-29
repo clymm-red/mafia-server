@@ -31,7 +31,7 @@ def players(client):
         password = f"Userpwd{i}"
 
         register_response = client.post(
-            "user/register/",
+            "users/register/",
             json={
                 "username": username,
                 "email": f"user{i}@mafia.local",
@@ -46,7 +46,7 @@ def players(client):
             assert register_response.json()["accessToken"]
 
         response = client.post(
-            "user/login/",
+            "users/login/",
             data={"username": username, "password": password},
         )
         assert response.status_code == 200, response.text

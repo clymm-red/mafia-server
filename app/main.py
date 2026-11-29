@@ -18,12 +18,10 @@ from application.providers import ApplicationProvider
 from infrastructure.logger import get_logger
 from presentation.providers import AuthProvider
 from infrastructure.providers import InfrastructureProvider
+from infrastructure.websocket import WebSocketManager
+from presentation.ws.v1.routers import rooms_router
+from presentation.http.v1.routers import users_router, lobbies_router
 from infrastructure.s3.repositories import S3Repository
-from presentation.ws.v1.routers.room_router import (
-    room_router,
-)
-from presentation.http.v1.routers.user_router import user_router
-from presentation.http.v1.routers.lobby_router import lobby_router
 from infrastructure.factories.db_session_factory import DBSessionFactory
 
 
@@ -43,6 +41,13 @@ async def lifespan(_: FastAPI):
         logger.error(f"Failed to ensure S3 bucket: {e}")
 
     yield
+
+    try:
+        websocket_manager = await container.get(WebSocketManager)
+        await websocket_manager.close_all(reason="Сервер остановлен")
+    except Exception as e:
+        logger.error(f"Failed to close websocket connections: {e}")
+
     logger.debug("Mafia server shut down")
 
 
@@ -109,6 +114,6 @@ def app_exception_handler(_: Request, exc: AppException):
     )
 
 
-app.include_router(user_router)
-app.include_router(lobby_router)
-app.include_router(room_router)
+app.include_router(users_router)
+app.include_router(lobbies_router)
+app.include_router(rooms_router)
