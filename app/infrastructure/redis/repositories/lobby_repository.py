@@ -11,7 +11,7 @@ from domain.exceptions import (
     LobbyIsFullException,
     RoomNotFoundException,
     UserNotInLobbyException,
-    UserAlredyInLobbyException,
+    UserAlreadyInLobbyException,
     ActionAlreadyPerformedException,
 )
 from domain.entities.lobby import Lobby
@@ -56,7 +56,7 @@ class LobbyRepository:
         logger.debug("create_lobby")
         active_lobby = await self.get_user_active_lobby(admin_id)
         if active_lobby:
-            raise UserAlredyInLobbyException(
+            raise UserAlreadyInLobbyException(
                 context_id=active_lobby.id, user_id=str(admin_id)
             )
 
@@ -147,7 +147,7 @@ class LobbyRepository:
             user_id (int): User ID
 
         Raises:
-            UserAlredyInLobbyException: User уже в каком-то лобби
+            UserAlreadyInLobbyException: User уже в каком-то лобби
             LobbyNotFoundException: Lobby не сущетсвует
         """
         logger.debug("add_participant")
@@ -162,7 +162,7 @@ class LobbyRepository:
                         "-> reconnect"
                     )
                     return existing_lobby
-            raise UserAlredyInLobbyException(
+            raise UserAlreadyInLobbyException(
                 f"User {user_id} is already active in lobby {active_lobby_id}",
                 context_id=lobby_id,
                 user_id=str(user_id),
@@ -478,7 +478,7 @@ class LobbyRepository:
             id=lobby_model.id,
             admin=admin_list[0],
             max_players=int(lobby_model.max_players),
-            partipants=participants,
+            participants=participants,
             created_at=lobby_model.created_at,
         )
 

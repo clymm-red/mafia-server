@@ -3,10 +3,11 @@ from collections import defaultdict
 
 from dishka import FromDishka
 
-from domain.enums import Topic, RoleEnum, GameStage
+from domain.enums import Role, Topic, GameStage
 from domain.entities import Game, Lobby, Player
 from domain.services import RoleDistributionService
 from domain.exceptions import DomainException, RoomNotFoundException
+from domain.value_objects import RoleSet
 from infrastructure.logger import get_logger
 from infrastructure.redis.repositories import GameRepository, LobbyRepository
 
@@ -29,19 +30,19 @@ class GameService:
         self._lobby_repository = lobby_repository
         self._role_distribution_service = role_distribution_service
         self._night_role_action_order = [
-            RoleEnum.PROSTITUTE,
-            RoleEnum.MAFIA_MEMBER,
-            RoleEnum.MANIAC,
-            RoleEnum.DOCTOR,
-            RoleEnum.MAFIA_DON,
-            RoleEnum.SHERIFF,
+            Role.PROSTITUTE,
+            Role.MAFIA_MEMBER,
+            Role.MANIAC,
+            Role.DOCTOR,
+            Role.MAFIA_DON,
+            Role.SHERIFF,
         ]
 
     async def get_night_role_action_order(self) -> list[RoleEnum]:
         return self._night_role_action_order
 
     async def create_game_from_lobby(
-        self, lobby: Lobby, role_set: list[RoleEnum]
+        self, lobby: Lobby, role_set: RoleSet
     ) -> Game:
         """
         Создаёт игру из лобби, сохраняет её в лобби и возвращает её
@@ -124,15 +125,15 @@ class GameService:
 
     async def get_night_action_player_groups(
         self, game: Game
-    ) -> dict[RoleEnum, list[Player]]:
-        action_order: dict[RoleEnum, list[Player]] = defaultdict(list)
+    ) -> dict[Role, list[Player]]:
+        action_order: dict[Role, list[Player]] = defaultdict(list)
 
         alive_players = [p for p in game.players if p.is_alive]
 
         for player in alive_players:
             action_order[player.role.role_name].append(player)
 
-        action_order.pop(RoleEnum.CITIZEN)
+        action_order.pop(Role.CITIZEN)
 
         players_info = [
             f"{p.user.username} {p.role.role_name.value}" for p in game.players

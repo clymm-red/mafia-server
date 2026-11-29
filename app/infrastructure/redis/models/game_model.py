@@ -2,7 +2,7 @@ from uuid import UUID
 from typing import Any
 from datetime import datetime
 
-from domain.enums import TeamEnum, GameStage, GameStatusEnum
+from domain.enums import Team, GameStage, GameStatus
 
 
 class GameModel:
@@ -13,9 +13,9 @@ class GameModel:
         admin_id: str | UUID,
         round_count: int,
         start_date: str,
-        game_status: GameStatusEnum,
+        game_status: GameStatus,
         game_stage: GameStage,
-        winner_team: TeamEnum | None,
+        winner_team: Team | None,
         finish_date: str | None,
     ):
         self.id = id

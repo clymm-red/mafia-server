@@ -2,12 +2,12 @@ from uuid import UUID
 from datetime import datetime
 
 from domain.enums import (
+    Role,
+    Team,
     Topic,
-    RoleEnum,
-    TeamEnum,
     GameStage,
-    GameStatusEnum,
-    PlayerStatusEnum,
+    GameStatus,
+    PlayerStatus,
 )
 from domain.exceptions import DomainException
 from domain.entities.user import User
@@ -25,8 +25,8 @@ class Game:
 
     start_date: datetime
 
-    winner_team: TeamEnum | None
-    game_status: GameStatusEnum
+    winner_team: Team | None
+    game_status: GameStatus
     game_stage: GameStage
     finish_date: datetime | None
     round_count: int
@@ -37,8 +37,8 @@ class Game:
         players: list[Player],
         admin: User,
         start_date: datetime | None = None,
-        winner_team: TeamEnum | None = None,
-        game_status: GameStatusEnum = GameStatusEnum.IN_PROGRESS,
+        winner_team: Team | None = None,
+        game_status: GameStatus = GameStatus.IN_PROGRESS,
         game_stage: GameStage = GameStage.DAY_INTRO,
         finish_date: datetime | None = None,
         round_count: int = 0,
@@ -48,7 +48,7 @@ class Game:
         self.admin = admin
 
         self.start_date = start_date or datetime.now()
-        self.winner_team = winner_team or TeamEnum.NONE
+        self.winner_team = winner_team or Team.NONE
         self.game_status = game_status
         self.game_stage = game_stage
         self.finish_date = finish_date
@@ -69,13 +69,13 @@ class Game:
         mafia_number = await self._get_alive_mafia_number()
 
         if mafia_number == 0 and not maniac:
-            self.winner_team = TeamEnum.CITIZEN_TEAM
+            self.winner_team = Team.CITIZEN_TEAM
             end = True
         elif mafia_number >= player_count - mafia_number:
-            self.winner_team = TeamEnum.MAFIA_TEAM
+            self.winner_team = Team.MAFIA_TEAM
             end = True
         elif maniac and player_count == 1:
-            self.winner_team = TeamEnum.NEUTRAL
+            self.winner_team = Team.NEUTRAL
             end = True
         else:
             end = False
@@ -141,14 +141,11 @@ class Game:
             if not player.is_alive:
                 continue
             if (
-                player.role.role_name == RoleEnum.PROSTITUTE
+                player.role.role_name == Role.PROSTITUTE
                 and await self._is_player_about_to_die(player)
             ):
                 disabled_player = await self._get_disabled_player()
-                if (
-                    disabled_player
-                    and not disabled_player[PlayerStatusEnum.HEALED]
-                ):
+                if disabled_player and not disabled_player[PlayerStatus.HEALED]:
                     disabled_player.die()  # prostitute's visitor dies
                     died_players.append(disabled_player)
                 player.die()  # prostitute dies
@@ -156,7 +153,7 @@ class Game:
 
             elif (
                 await self._is_player_about_to_die(player)
-                and not player[PlayerStatusEnum.DISABLED]
+                and not player[PlayerStatus.DISABLED]
             ):
                 player.die()  # player dies
                 died_players.append(player)
@@ -168,10 +165,10 @@ class Game:
         logger.debug(f"{self.id} resolve_night_stage - died {died_usernames}")
         return died_players
 
-    async def resole_voting_stage(
+    async def resolve_voting_stage(
         self, players: list[Player] | None = None
     ) -> Player:
-        logger.debug(f"{self.id} resole_voting_stage")
+        logger.debug(f"{self.id} resolve_voting_stage")
         if not players:
             players = self.players
         index_max = 0
@@ -210,10 +207,10 @@ class Game:
             new_status_list = []
             for status in player.status_list:
                 match status:
-                    case PlayerStatusEnum.HEALED:
-                        new_status_list.append(PlayerStatusEnum.HEALED_PREV)
-                    case PlayerStatusEnum.DISABLED:
-                        new_status_list.append(PlayerStatusEnum.DISABLED_PREV)
+                    case PlayerStatus.HEALED:
+                        new_status_list.append(PlayerStatus.HEALED_PREV)
+                    case PlayerStatus.DISABLED:
+                        new_status_list.append(PlayerStatus.DISABLED_PREV)
             player.status_list = new_status_list
 
     async def clear_players_votes(self):
@@ -224,14 +221,14 @@ class Game:
     async def _get_alive_mafia_number(self) -> int:
         mafia_number = 0
         for player in self.players:
-            if player.is_alive and player.role.team == TeamEnum.MAFIA_TEAM:
+            if player.is_alive and player.role.team == Team.MAFIA_TEAM:
                 mafia_number += 1
         logger.debug(f"{self.id} _get_alive_mafia_number - {mafia_number}")
         return mafia_number
 
     async def _is_maniac_alive(self) -> bool:
         for player in self.players:
-            if player.role.role_name == RoleEnum.MANIAC:
+            if player.role.role_name == Role.MANIAC:
                 return True
         return False
 
@@ -239,11 +236,11 @@ class Game:
         result = False
         if (
             (
-                player[PlayerStatusEnum.RAIDED]
+                player[PlayerStatus.RAIDED]
                 == await self._get_alive_mafia_number()
-                or player[PlayerStatusEnum.ASSAULTED]
+                or player[PlayerStatus.ASSAULTED]
             )
-            and not player[PlayerStatusEnum.HEALED]
+            and not player[PlayerStatus.HEALED]
             and player.is_alive
         ):
             result = True
@@ -256,5 +253,5 @@ class Game:
     async def _get_disabled_player(self) -> Player | None:
         logger.debug(f"{self.id} _get_disabled_player")
         for player in self.players:
-            if player[PlayerStatusEnum.DISABLED]:
+            if player[PlayerStatus.DISABLED]:
                 return player

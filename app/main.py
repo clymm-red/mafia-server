@@ -13,6 +13,7 @@ from domain.exceptions import (
     RepoException,
     TokenException,
     DomainException,
+    ValidationException,
 )
 from application.providers import ApplicationProvider
 from infrastructure.logger import get_logger
@@ -103,6 +104,14 @@ def domain_exception_handler(_: Request, exc: DomainException):
     return JSONResponse(
         status_code=status.HTTP_405_METHOD_NOT_ALLOWED,
         content={"detail": exc.message, "topic": exc.topic},
+    )
+
+
+@app.exception_handler(ValidationException)
+def validation_exception_handler(_: Request, exc: ValidationException):
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        content={"detail": exc.message, "field": exc.field},
     )
 
 

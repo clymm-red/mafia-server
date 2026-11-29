@@ -81,3 +81,31 @@ def test_create_and_join_lobby(client: TestClient, redis_client, players):
             "лобби не удалено после выхода всех, включая создателя"
         )
         assert redis_client.hlen("active_users") == 0, "active_users не очищен"
+
+
+def test_register_rejects_short_username(client: TestClient):
+    response = client.post(
+        "users/register/",
+        json={
+            "username": "ab",
+            "email": "short.name@mafia.local",
+            "password": "Validpwd1",
+        },
+    )
+
+    assert response.status_code == 422, response.text
+    assert response.json()["field"] == "username"
+
+
+def test_register_rejects_invalid_email(client: TestClient):
+    response = client.post(
+        "users/register/",
+        json={
+            "username": "InvalidEmailUser",
+            "email": "not-an-email",
+            "password": "Validpwd1",
+        },
+    )
+
+    assert response.status_code == 422, response.text
+    assert response.json()["field"] == "email"

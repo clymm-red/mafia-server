@@ -8,6 +8,7 @@ from domain.exceptions import AppException, TokenException, DomainException
 from application.queries import UserAuthQuery
 from application.commands import UserCreateCommand
 from application.services import JWTService
+from domain.value_objects import Email, Username
 from infrastructure.logger import get_logger
 from presentation.http.v1.requests import CurrentUser
 from presentation.http.v1.responses import TokenPair, UserCreateResponse
@@ -79,7 +80,10 @@ class SecurityService:
         user_id = uuid.uuid4()
 
         user = User(
-            user_id, user_data.username, user_data.email, hashed_password
+            user_id,
+            Username(user_data.username),
+            Email(user_data.email),
+            hashed_password,
         )
         updated_user = await self._user_repository.create_user(user)
         token_pair = await self._create_token_pair(updated_user.username)

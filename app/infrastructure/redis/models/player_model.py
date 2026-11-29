@@ -1,13 +1,13 @@
 from typing import Any
 
-from domain.enums import RoleEnum
+from domain.enums import Role
 
 
 class PlayerModel:
     user_id: str
     is_alive: int
     votes_count: int
-    role_name: RoleEnum
+    role_name: Role
     status_list: str
 
     def __init__(
@@ -15,7 +15,7 @@ class PlayerModel:
         user_id: str,
         is_alive: int,
         votes_count: int,
-        role_name: RoleEnum,
+        role_name: Role,
         status_list: str,
     ):
         self.user_id = user_id
@@ -39,6 +39,6 @@ class PlayerModel:
             user_id=data["user_id"],
             is_alive=data["is_alive"],
             votes_count=data["votes_count"],
-            role_name=RoleEnum(data["role_name"]),
+            role_name=Role(data["role_name"]),
             status_list=data["status_list"],
         )

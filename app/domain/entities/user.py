@@ -2,6 +2,8 @@ from uuid import UUID
 from datetime import datetime
 from dataclasses import dataclass
 
+from domain.value_objects import Email, Username
+
 
 @dataclass
 class User:
@@ -10,8 +12,8 @@ class User:
     """
 
     id: UUID
-    username: str
-    email: str
+    username: Username
+    email: Email
     hashed_password: str
     created_at: datetime | None = None
     updated_at: datetime | None = None

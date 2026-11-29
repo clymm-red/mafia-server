@@ -5,6 +5,7 @@ from sqlalchemy import select
 
 from domain.exceptions import RepoException
 from domain.entities.user import User
+from domain.value_objects import Email, Username
 from infrastructure.logger import get_logger
 from infrastructure.factories import DBSessionFactory
 from infrastructure.database.models.user_model import UserModel
@@ -97,8 +98,8 @@ class UserRepository:
 
     async def _model_to_domain(self, user_model: UserModel) -> User:
         return User(
-            username=user_model.username,
-            email=user_model.email,
+            username=Username(user_model.username),
+            email=Email(user_model.email),
             hashed_password=user_model.hashed_password,
             id=user_model.id,
             created_at=user_model.created_at,

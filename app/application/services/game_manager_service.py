@@ -5,11 +5,11 @@ from uuid import UUID
 from dishka import FromDishka
 
 from domain.enums import (
+    Role,
     Topic,
-    RoleEnum,
     GameStage,
     GameAction,
-    PlayerStatusEnum,
+    PlayerStatus,
 )
 from domain.entities import Game, Player
 from domain.exceptions import (
@@ -68,8 +68,8 @@ class GameManagerService:
         self._game_event_listeners: dict[str, asyncio.Queue] = {}
         """game_id -> game_event_listener (Queue)"""
 
-        self._game_night_role_aciton_orders: dict[str, list[RoleEnum]] = {}
-        """game_id -> game_night_role_aciton_order (list[RoleEnum])"""
+        self._game_night_role_aciton_orders: dict[str, list[Role]] = {}
+        """game_id -> game_night_role_aciton_order (list[Role])"""
 
     async def start_game(self, game: Game):
         """
@@ -554,12 +554,12 @@ class GameManagerService:
         if second_stage_candidates:
             for player in game.players:
                 if player.is_alive and player not in second_stage_candidates:
-                    player += PlayerStatusEnum.UNTARGETABLE
+                    player += PlayerStatus.UNTARGETABLE
 
         vote_order = await self._get_talk_order(game)
         for i in vote_order:
             player = game.players[i]
-            if not player.is_alive or player[PlayerStatusEnum.DISABLED_PREV]:
+            if not player.is_alive or player[PlayerStatus.DISABLED_PREV]:
                 continue
 
             candidate_id = None
@@ -619,7 +619,7 @@ class GameManagerService:
                     for candidate in game.players
                     if (
                         candidate.is_alive
-                        and not candidate[PlayerStatusEnum.UNTARGETABLE]
+                        and not candidate[PlayerStatus.UNTARGETABLE]
                         and candidate.user.id != player.user.id
                     )
                 ]
@@ -692,7 +692,7 @@ class GameManagerService:
                 no_lynch_message, game.id
             )
         else:
-            lynched_player = await game.resole_voting_stage()
+            lynched_player = await game.resolve_voting_stage()
             game = await self._game_service.save_game(game)
             broadcase_lynched_player_message = GameEvent.create(
                 # text=f"Игрок {lynched_player.user.username} выбыл из игры"

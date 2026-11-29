@@ -74,11 +74,12 @@ infrastructure ──────┘  (implements ports declared by inner layers
   - `Lobby` — aggregate root: admin, participants, capacity.
   - `User` — aggregate root for identity and profile data.
 - Entity inside an aggregate: `Player` (a user's in-game state and role).
-- Domain objects: the `Role` hierarchy (`Citizen`, `Doctor`, `MafiaMember`,
+- Domain objects: the `BaseRole` hierarchy (`Citizen`, `Doctor`, `MafiaMember`,
   `MafiaDon`, `Sheriff`, `Prostitute`, `Maniac`).
 - Domain services: `RoleDistributionService`, `VoteConductorService`.
-- Value objects: enum values and identifiers are the current form; there are
-  no dedicated VO classes yet.
+- Value objects (`domain/value_objects/`): `Username`, `Email`, `RoleSet`.
+- Enums live one-per-file in `domain/enums/`, exceptions one-per-file in
+  `domain/exceptions/`; both packages re-export their names in `__init__.py`.
 
 ### Ubiquitous language
 
@@ -174,7 +175,7 @@ created through `.create(...)` factories and sent via `WebSocketManager`.
 
 Checklist for a new incoming message:
 
-1. Add or reuse the action in `domain/enums.py`.
+1. Add or reuse the action in `domain/enums/`.
 2. Add the payload and message classes.
 3. Export them in the package `__init__.py` and update the adapter union.
 4. Handle the payload in the matching `GameWSMessageHandler` or

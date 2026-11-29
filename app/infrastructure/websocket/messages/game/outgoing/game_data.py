@@ -3,11 +3,11 @@ from typing import Self, Literal
 from datetime import datetime
 
 from domain.enums import (
-    RoleEnum,
-    TeamEnum,
+    Role,
+    Team,
     GameEvent,
     GameStage,
-    GameStatusEnum,
+    GameStatus,
 )
 from infrastructure.websocket.messages.base_message import BaseMessage
 from infrastructure.websocket.messages.base_payload import BasePayload
@@ -26,10 +26,10 @@ class GameDataPayload(BasePayload):
     admin: GamePlayerPayload
 
     start_date: datetime
-    assigned_role: RoleEnum
+    assigned_role: Role
 
-    winner_team: TeamEnum | None
-    game_status: GameStatusEnum
+    winner_team: Team | None
+    game_status: GameStatus
     game_stage: GameStage
     finish_date: datetime | None
     round_count: int
@@ -46,9 +46,9 @@ class GameData(BaseMessage):
         players: list[GamePlayerPayload],
         admin: GamePlayerPayload,
         start_date: datetime,
-        assigned_role: RoleEnum,
-        winner_team: TeamEnum | None,
-        game_status: GameStatusEnum,
+        assigned_role: Role,
+        winner_team: Team | None,
+        game_status: GameStatus,
         game_stage: GameStage,
         finish_date: datetime | None,
         round_count: int,

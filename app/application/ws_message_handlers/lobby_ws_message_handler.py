@@ -5,6 +5,7 @@ from dishka import FromDishka
 
 from domain.exceptions import RoomNotFoundException
 from application.services import GameService, GameManagerService
+from domain.value_objects import RoleSet
 from infrastructure.logger import get_logger
 from infrastructure.websocket import WebSocketManager
 from presentation.http.v1.requests import CurrentUser
@@ -71,7 +72,7 @@ class LobbyMessageHandler:
 
         logger.debug("calling create game")
         new_game = await self._game_service.create_game_from_lobby(
-            lobby, payload.role_set
+            lobby, RoleSet(payload.role_set)
         )
 
         logger.debug("calling start game")

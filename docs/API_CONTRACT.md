@@ -330,6 +330,6 @@ Info - просто сообщение
 - `LobbyEvent`: `UserConnect`, `UserLeave`, `Error`
 - `GameEvent`: `GameStart`, `GameFinish`, `Event`, `Info`, `Error`, `ActionRequest`, `NewStage`, `Role`, `GameData`
 - `GameStage`: `DayIntro`, `DayTalk`, `DayVote`, `Night`
-- `GameStatusEnum`: `In progress`, `Paused`, `Finished`
-- `TeamEnum`: `None`, `CitizenTeam`, `MafiaTeam`, `Neutral`
-- `RoleEnum`: `Citizen`, `MafiaMember`, `Sheriff`, `Doctor`, `MafiaDon`, `Prostitute`, `Maniac`, `DeputySheriff`, `Shapeshifter`
+- `GameStatus`: `In progress`, `Paused`, `Finished`
+- `Team`: `None`, `CitizenTeam`, `MafiaTeam`, `Neutral`
+- `Role`: `Citizen`, `MafiaMember`, `Sheriff`, `Doctor`, `MafiaDon`, `Prostitute`, `Maniac`, `DeputySheriff`, `Shapeshifter`

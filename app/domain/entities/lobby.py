@@ -17,11 +17,11 @@ class Lobby:
         id: str,
         admin: User,
         max_players: int,
-        partipants: list[User],
+        participants: list[User],
         created_at: str,
     ):
         self.id = id
         self.admin = admin
         self.max_players = max_players
-        self.participants = partipants or [admin]
+        self.participants = participants or [admin]
         self.created_at = created_at or datetime.now().isoformat()

@@ -6,12 +6,12 @@ from dishka import FromDishka
 from redis.asyncio import Redis
 
 from domain.enums import (
+    Role,
+    Team,
     Topic,
-    RoleEnum,
-    TeamEnum,
     GameStage,
-    GameStatusEnum,
-    PlayerStatusEnum,
+    GameStatus,
+    PlayerStatus,
 )
 from domain.exceptions import (
     RepoException,
@@ -19,11 +19,11 @@ from domain.exceptions import (
 from domain.entities.game import Game
 from infrastructure.logger import get_logger
 from domain.entities.player import (
-    Role,
     Doctor,
     Player,
     Citizen,
     Sheriff,
+    BaseRole,
     MafiaDon,
     Prostitute,
     MafiaMember,
@@ -258,7 +258,7 @@ class GameRepository:
         player_status_list = []
         if player_model.status_list:
             player_status_list = [
-                PlayerStatusEnum(status)
+                PlayerStatus(status)
                 for status in player_model.status_list.split("|")
             ]
         logger.debug(
@@ -269,7 +269,7 @@ class GameRepository:
         if not role:
             exc = RepoException(
                 topic=Topic.GAME,
-                message=f"Role not found {player_model.role_name.value}",
+                message=f"BaseRole not found {player_model.role_name.value}",
                 user_id=player_user_id,
             )
             logger.error(exc)
@@ -331,7 +331,7 @@ class GameRepository:
             start_date=game.start_date.isoformat(),
             game_status=game.game_status,
             game_stage=game.game_stage,
-            winner_team=game.winner_team or TeamEnum.NONE,
+            winner_team=game.winner_team or Team.NONE,
             finish_date=game.finish_date.isoformat()
             if game.finish_date
             else "",
@@ -359,8 +359,8 @@ class GameRepository:
             players=players,
             admin=admin,
             start_date=datetime.fromisoformat(game_model.start_date),
-            winner_team=TeamEnum(game_model.winner_team),
-            game_status=GameStatusEnum(game_model.game_status),
+            winner_team=Team(game_model.winner_team),
+            game_status=GameStatus(game_model.game_status),
             game_stage=GameStage(game_model.game_stage),
             finish_date=datetime.fromisoformat(game_model.finish_date)
             if game_model.finish_date
@@ -397,19 +397,19 @@ class GameRepository:
             return None
         return PlayerModel.from_redis_data(player_data)
 
-    async def _create_role_from_name(self, role_name: str) -> Role | None:
+    async def _create_role_from_name(self, role_name: str) -> BaseRole | None:
         logger.debug(f"_create_role_from_name ({role_name})")
 
         match role_name:
-            case RoleEnum.CITIZEN.value:
+            case Role.CITIZEN.value:
                 return Citizen()
-            case RoleEnum.MAFIA_MEMBER.value:
+            case Role.MAFIA_MEMBER.value:
                 return MafiaMember()
-            case RoleEnum.SHERIFF.value:
+            case Role.SHERIFF.value:
                 return Sheriff()
-            case RoleEnum.MAFIA_DON.value:
+            case Role.MAFIA_DON.value:
                 return MafiaDon()
-            case RoleEnum.PROSTITUTE.value:
+            case Role.PROSTITUTE.value:
                 return Prostitute()
-            case RoleEnum.DOCTOR.value:
+            case Role.DOCTOR.value:
                 return Doctor()

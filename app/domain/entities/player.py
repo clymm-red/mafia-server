@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from typing import Self
 
-from domain.enums import RoleEnum, TeamEnum, PlayerStatusEnum
+from domain.enums import Role, Team, PlayerStatus
 from domain.exceptions import (
     PlayerDisabledException,
     PlayerChosenTwiceException,
@@ -21,16 +21,16 @@ class Player:
     """
 
     user: User
-    role: "Role"
+    role: "BaseRole"
     is_alive: bool
     votes_count: int
-    status_list: list[PlayerStatusEnum]
+    status_list: list[PlayerStatus]
 
     def __init__(
         self,
         user: User,
-        role: "Role",
-        status_list: list[PlayerStatusEnum],
+        role: "BaseRole",
+        status_list: list[PlayerStatus],
         is_alive=True,
         votes_count=0,
     ):
@@ -40,11 +40,11 @@ class Player:
         self.is_alive = is_alive
         self.votes_count = int(votes_count)
 
-    def __getitem__(self, status: str | PlayerStatusEnum):
-        return self.status_list.count(PlayerStatusEnum(status))
+    def __getitem__(self, status: str | PlayerStatus):
+        return self.status_list.count(PlayerStatus(status))
 
-    def __iadd__(self, status: str | PlayerStatusEnum):
-        self.status_list.append(PlayerStatusEnum(status))
+    def __iadd__(self, status: str | PlayerStatus):
+        self.status_list.append(PlayerStatus(status))
         return self
 
     def __str__(self):
@@ -58,19 +58,19 @@ class Player:
     def perform_role_action(self, target_player: Self) -> bool | None:
         logger.debug(f"{self.user.username} perform_role_action")
         actionresult = None
-        if self[PlayerStatusEnum.DISABLED]:
+        if self[PlayerStatus.DISABLED]:
             logger.debug(f"{self.user.username} disabled - skip")
-            self += PlayerStatusEnum.ACTED
+            self += PlayerStatus.ACTED
             raise PlayerDisabledException()
 
         if self.is_alive and target_player.is_alive:
-            if self[PlayerStatusEnum.ACTED]:
+            if self[PlayerStatus.ACTED]:
                 actionresult = self.role.perform_action(
                     target_player, alt_mode=True
                 )
             actionresult = self.role.perform_action(target_player)
 
-        self += PlayerStatusEnum.ACTED
+        self += PlayerStatus.ACTED
 
         if isinstance(actionresult, bool):
             return actionresult
@@ -79,18 +79,18 @@ class Player:
         logger.debug(
             f"{self.user.username} set_vote {target_player.user.username}"
         )
-        if self[PlayerStatusEnum.DISABLED_PREV]:
+        if self[PlayerStatus.DISABLED_PREV]:
             logger.debug(f"{self.user.username} cannot vote - self disabled")
             raise PlayerDisabledException()
 
         if (
-            target_player[PlayerStatusEnum.DISABLED_PREV]
+            target_player[PlayerStatus.DISABLED_PREV]
             or not target_player.is_alive
         ):
             logger.debug(f"{self.user.username} cannot vote - target disabled")
             raise VotedDisabledTargetException()
 
-        if target_player[PlayerStatusEnum.UNTARGETABLE]:
+        if target_player[PlayerStatus.UNTARGETABLE]:
             logger.debug(
                 f"{self.user.username} cannot vote - target untargetable"
             )
@@ -103,13 +103,13 @@ class Player:
         self.is_alive = False
 
 
-class Role(ABC):
+class BaseRole(ABC):
     """
     Abstract class for all roles in the game
     """
 
-    role_name: RoleEnum
-    team: TeamEnum
+    role_name: Role
+    team: Team
 
     @abstractmethod
     def perform_action(
@@ -118,13 +118,13 @@ class Role(ABC):
         pass
 
 
-class Citizen(Role):
+class Citizen(BaseRole):
     """
     Inactive at night
     """
 
-    role_name: RoleEnum = RoleEnum.CITIZEN
-    team: TeamEnum = TeamEnum.CITIZEN_TEAM
+    role_name: Role = Role.CITIZEN
+    team: Team = Team.CITIZEN_TEAM
 
     def perform_action(
         self, target_player: Player, alt_mode: bool = False
@@ -132,13 +132,13 @@ class Citizen(Role):
         pass
 
 
-class Doctor(Role):
+class Doctor(BaseRole):
     """
     Saves players from death
     """
 
-    role_name: RoleEnum = RoleEnum.DOCTOR
-    team: TeamEnum = TeamEnum.CITIZEN_TEAM
+    role_name: Role = Role.DOCTOR
+    team: Team = Team.CITIZEN_TEAM
 
     def perform_action(
         self, target_player: Player, alt_mode: bool = False
@@ -149,19 +149,19 @@ class Doctor(Role):
         """
         Prevent target player from dying
         """
-        if target_player[PlayerStatusEnum.HEALED_PREV]:
+        if target_player[PlayerStatus.HEALED_PREV]:
             raise PlayerChosenTwiceException()
 
-        target_player += PlayerStatusEnum.HEALED
+        target_player += PlayerStatus.HEALED
 
 
-class MafiaMember(Role):
+class MafiaMember(BaseRole):
     """
     Raids players at night
     """
 
-    role_name: RoleEnum = RoleEnum.MAFIA_MEMBER
-    team: TeamEnum = TeamEnum.MAFIA_TEAM
+    role_name: Role = Role.MAFIA_MEMBER
+    team: Team = Team.MAFIA_TEAM
 
     def perform_action(
         self, target_player: Player, alt_mode: bool = False
@@ -172,16 +172,16 @@ class MafiaMember(Role):
         logger.debug(
             f"{self.role_name} perform_action on {target_player.user.username}"
         )
-        target_player += PlayerStatusEnum.RAIDED
+        target_player += PlayerStatus.RAIDED
 
 
-class MafiaDon(MafiaMember, Role):
+class MafiaDon(MafiaMember, BaseRole):
     """
     Looks for the Sheriff and raids with Mafia Members
     """
 
-    role_name: RoleEnum = RoleEnum.MAFIA_DON
-    team: TeamEnum = TeamEnum.MAFIA_TEAM
+    role_name: Role = Role.MAFIA_DON
+    team: Team = Team.MAFIA_TEAM
 
     def perform_action(
         self, target_player: Player, alt_mode: bool = False
@@ -191,18 +191,18 @@ class MafiaDon(MafiaMember, Role):
         )
 
         if alt_mode:
-            return target_player.role.role_name == RoleEnum.SHERIFF
+            return target_player.role.role_name == Role.SHERIFF
 
         return super().perform_action(target_player)
 
 
-class Sheriff(Role):
+class Sheriff(BaseRole):
     """
     Looks for the Mafia Members
     """
 
-    role_name: RoleEnum = RoleEnum.SHERIFF
-    team: TeamEnum = TeamEnum.CITIZEN_TEAM
+    role_name: Role = Role.SHERIFF
+    team: Team = Team.CITIZEN_TEAM
 
     def perform_action(
         self, target_player: Player, alt_mode=False
@@ -214,12 +214,12 @@ class Sheriff(Role):
             f"{self.role_name} perform_action on {target_player.user.username}"
         )
 
-        return target_player.role.team == TeamEnum.MAFIA_TEAM
+        return target_player.role.team == Team.MAFIA_TEAM
 
 
-class Prostitute(Role):
-    role_name: RoleEnum = RoleEnum.PROSTITUTE
-    team: TeamEnum = TeamEnum.CITIZEN_TEAM
+class Prostitute(BaseRole):
+    role_name: Role = Role.PROSTITUTE
+    team: Team = Team.CITIZEN_TEAM
 
     def perform_action(
         self, target_player: Player, alt_mode: bool = False
@@ -231,15 +231,15 @@ class Prostitute(Role):
             f"{self.role_name} perform_action on {target_player.user.username}"
         )
 
-        if target_player[PlayerStatusEnum.DISABLED_PREV]:
+        if target_player[PlayerStatus.DISABLED_PREV]:
             raise PlayerChosenTwiceException()
 
-        target_player += PlayerStatusEnum.DISABLED
+        target_player += PlayerStatus.DISABLED
 
 
-class Maniac(Role):
-    role_name: RoleEnum = RoleEnum.MANIAC
-    team: TeamEnum = TeamEnum.NEUTRAL
+class Maniac(BaseRole):
+    role_name: Role = Role.MANIAC
+    team: Team = Team.NEUTRAL
 
     def perform_action(
         self, target_player: Player, alt_mode: bool = False
@@ -251,4 +251,4 @@ class Maniac(Role):
             f"{self.role_name} perform_action on {target_player.user.username}"
         )
 
-        target_player += PlayerStatusEnum.ASSAULTED
+        target_player += PlayerStatus.ASSAULTED
