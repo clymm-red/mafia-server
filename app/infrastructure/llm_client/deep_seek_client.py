@@ -11,7 +11,7 @@ class DeepSeekClient:
     def __init__(self) -> None:
         self.client = AsyncOpenAI(
             api_key=env.llm.api_key,
-            base_url="https://api.deepseek.com",
+            base_url=env.llm.base_url,
         )
 
         self.SYSTEM_PROMT = """Ты комментатор и ведущий игры Мафия, твоя задача

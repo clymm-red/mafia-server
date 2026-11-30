@@ -1,0 +1,64 @@
+import sys
+from typing import Any, Self
+from collections.abc import Mapping
+
+from pydantic import ValidationError
+
+from infrastructure.logger import get_logger
+from infrastructure.environment.base import BaseEnv
+from infrastructure.environment.error import EnvironmentError
+from infrastructure.environment.models.jwt import JWT
+from infrastructure.environment.models.llm import LLMClient
+from infrastructure.environment.models.redis import Redis
+from infrastructure.environment.models.rustfs import RustFS
+from infrastructure.environment.models.postgresql import PostgreSQL
+
+
+class Environment:
+    postgres: PostgreSQL
+    redis: Redis
+    jwt: JWT
+    rustfs: RustFS
+    llm: LLMClient
+
+    def __init__(self):
+        self.postgres = Environment.__load(PostgreSQL)
+        self.redis = Environment.__load(Redis)
+        self.jwt = Environment.__load(JWT)
+        self.rustfs = Environment.__load(RustFS)
+        self.llm = Environment.__load(LLMClient)
+
+    @classmethod
+    def read_or_exit(cls) -> Self:
+        try:
+            return cls()
+        except EnvironmentError:
+            sys.exit(1)
+
+    @staticmethod
+    def __load[T: BaseEnv](model: type[T]) -> T:
+        try:
+            return model()
+        except ValidationError as e:
+            model_name = model.__name__
+            logger = get_logger(model_name)
+
+            missing_fields = [
+                Environment.__get_field_name(err)
+                for err in e.errors()
+                if err["type"] == "missing"
+            ]
+
+            logger.critical(
+                "Нехватает переменных окружения: %s",
+                missing_fields,
+            )
+
+            raise EnvironmentError(model_name, missing_fields)
+
+    @staticmethod
+    def __get_field_name(details: Mapping[str, Any]) -> str:
+        return ".".join(str(p) for p in details["loc"])
+
+
+env = Environment.read_or_exit()
