@@ -420,7 +420,7 @@ class LobbyRepository:
             self.LOBBY_KEY.format(lobby_id=lobby_id)
         )
         if not lobby_data:
-            logger.warning(lobby_data)
+            logger.warning("No lobby data")
             return None
 
         lobby_participants_key = self.LOBBY_PARTICIPANTS_KEY.format(

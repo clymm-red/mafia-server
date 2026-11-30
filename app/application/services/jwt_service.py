@@ -9,7 +9,7 @@ from infrastructure.logger import get_logger
 from infrastructure.environment import env
 
 
-logger = get_logger(f"{__name__}.JWTService")
+logger = get_logger(f"{__name__}.JWTService", 10)
 
 
 class JWTService:
@@ -60,11 +60,11 @@ class JWTService:
                 token, self._secret_key, algorithms=[self._algorithm]
             )
         except jwt.ExpiredSignatureError as e:
-            logger.debug(e)
+            logger.error(e)
             raise AppException(message="Expired")
         except jwt.InvalidTokenError as e:
             logger.error(e)
             raise AppException(message="Invalid")
         except Exception as e:
-            logger.error(e)
+            logger.error(e.args)
             raise AppException(*(e.args))
