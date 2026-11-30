@@ -16,6 +16,11 @@ http:
         type: text
         value: Userpwd2
 
+runtime:
+  scripts:
+    - type: after-response
+      code: bru.setVar("auth2", res.body.accessToken)
+
 settings:
   encodeUrl: true
   timeout: 0

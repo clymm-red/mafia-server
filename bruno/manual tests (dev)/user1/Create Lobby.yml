@@ -12,9 +12,12 @@ http:
       {
         "max_players": 5
       }
-  auth:
-    type: bearer
-    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJVc2VyMSIsImV4cCI6MTc3NDk0MjM0Ni40NjMyNzgsInR5cGUiOiJhY2Nlc3MiLCJqdGkiOiI0NjUwY2Q2ZC1hNzU4LTRiMDEtOGZhMS02YWIzMWI4NmNiYjkiLCJpYXQiOjE3NzQ4NzAzNDYuNDYzNDMzfQ.xOpRRk7qbGG4GLF78yHXnzq_7j_5oNgcWVM6BN5iYR0
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: bru.setVar("room_id",res.body.id)
 
 settings:
   encodeUrl: true

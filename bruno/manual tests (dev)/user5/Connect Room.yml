@@ -1,7 +1,7 @@
 info:
   name: Connect Room
   type: websocket
-  seq: 4
+  seq: 3
 
 websocket:
   url: ws://localhost:8000/rooms/87a413bf?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJVc2VyNSIsImV4cCI6MTc3NDk0MjQ5NC44NjU4NTQsInR5cGUiOiJhY2Nlc3MiLCJqdGkiOiJmMmE2NjhiOC03YWRlLTQ0M2UtYWYxOS05YzE0NGY4YWQ5ZDkiLCJpYXQiOjE3NzQ4NzA0OTQuODY1OTM3fQ.5UWVl49pBibHF_lzJDJcW30Vc1rIbbzSXgtFMVw_-XY

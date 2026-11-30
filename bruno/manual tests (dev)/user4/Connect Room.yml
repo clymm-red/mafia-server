@@ -1,10 +1,10 @@
 info:
   name: Connect Room
   type: websocket
-  seq: 4
+  seq: 3
 
 websocket:
-  url: ws://localhost:8000/rooms/87a413bf?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJVc2VyNCIsImV4cCI6MTc3NDk0MjQ1OC4zMDExNSwidHlwZSI6ImFjY2VzcyIsImp0aSI6ImU0ODFkMmY4LTkyMTgtNDc2Ny04ZmEyLThmOGI3ODhiMzI3MyIsImlhdCI6MTc3NDg3MDQ1OC4zMDEyMTl9.SzYBtWrKRM7QnlxaBftPFODlg6nrLmFq_rs4PndC7oE
+  url: ws://localhost:8000/rooms/{{room_id}}?token={{auth4}}
   message:
     type: json
     data: |-

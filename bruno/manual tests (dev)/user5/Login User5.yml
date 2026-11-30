@@ -16,6 +16,11 @@ http:
         type: text
         value: Userpwd5
 
+runtime:
+  scripts:
+    - type: after-response
+      code: bru.setVar("auth5", res.body.accessToken)
+
 settings:
   encodeUrl: true
   timeout: 0

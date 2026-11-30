@@ -1,7 +1,9 @@
 info:
   name: user5
   type: folder
-  seq: 6
+  seq: 7
 
 request:
-  auth: inherit
+  auth:
+    type: bearer
+    token: "{{auth5}}"

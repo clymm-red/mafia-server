@@ -4,7 +4,7 @@ info:
   seq: 3
 
 websocket:
-  url: ws://localhost:8000/rooms/935118a7?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJVc2VyMiIsImV4cCI6MTc3NTEyMTQ2My40NjQ2NDUsInR5cGUiOiJhY2Nlc3MiLCJqdGkiOiIyMjdiYWFlNC03ZmE5LTQ1NzgtOWM2Yi05MzdkMjIxMDdjZjMiLCJpYXQiOjE3NzUwNDk0NjMuNDY0NzE0fQ.P5VKnuW22o9I1liH_IBvvvx2rR65XOS6pixHdZ-y3mQ
+  url: ws://localhost:8000/rooms/{{room_id}}?token={{auth2}}
   message:
     type: json
     data: |-
@@ -19,7 +19,6 @@ websocket:
           "roomId": "87a413bf"
         }
       }
-  auth: inherit
 
 settings:
   timeout: 0

@@ -1,5 +1,5 @@
 info:
-  name: Leave Lobby
+  name: "#Leave Lobby"
   type: http
   seq: 7
 

@@ -6,9 +6,7 @@ info:
 http:
   method: GET
   url: http://127.0.0.1:8000/user/room
-  auth:
-    type: bearer
-    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJVc2VyMSIsImV4cCI6MTc3NTEyMTQwMC4wMDM4OTIsInR5cGUiOiJhY2Nlc3MiLCJqdGkiOiI4ZWRkZDU0Yy0xYTQyLTRjYTctOGQwYi1kNDIxY2RiZWM5ZDMiLCJpYXQiOjE3NzUwNDk0MDAuMDAzOTczfQ.uUNET2aH6zjy-JiKNHTXznJq0IxDJsTv3k5qpFumtGg
+  auth: inherit
 
 settings:
   encodeUrl: true

@@ -1,7 +1,7 @@
 info:
-  name: Join Lobby
+  name: "#Join Lobby"
   type: http
-  seq: 3
+  seq: 6
 
 http:
   method: POST
