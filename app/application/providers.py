@@ -21,6 +21,8 @@ from infrastructure.database.repositories import (
     UserRepository,
     AvatarRepository,
 )
+from application.services.commentator_service import CommentatorService
+from infrastructure.llm_client.deep_seek_client import DeepSeekClient
 
 
 class ApplicationProvider(Provider):
@@ -46,8 +48,17 @@ class ApplicationProvider(Provider):
         self,
         game_service: GameService,
         websocket_manager: WebSocketManager,
+        commentator_service: CommentatorService,
     ) -> GameManagerService:
-        return GameManagerService(game_service, websocket_manager)
+        return GameManagerService(
+            game_service, websocket_manager, commentator_service
+        )
+
+    @provide(scope=Scope.APP)
+    def commentator_service(
+        self, llm_client: DeepSeekClient
+    ) -> CommentatorService:
+        return CommentatorService(llm_client)
 
     @provide(scope=Scope.REQUEST)
     def lobby_service(self, lobby_repo: LobbyRepository) -> LobbyService:

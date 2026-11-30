@@ -58,6 +58,12 @@ class RustFS(BaseEnv):
     model_config = SettingsConfigDict(env_prefix="RUSTFS_")
 
 
+class LLMClient(BaseEnv):
+    api_key: str
+
+    model_config = SettingsConfigDict(env_prefix="LLM_")
+
+
 class EnvironmentError(RuntimeError):
     model_name: str
     missing_fields: list[str]
@@ -79,6 +85,7 @@ class Environment:
         self.redis = Environment.__load(Redis)
         self.jwt = Environment.__load(JWT)
         self.rustfs = Environment.__load(RustFS)
+        self.llm = Environment.__load(LLMClient)
 
     @staticmethod
     def read_or_exit():

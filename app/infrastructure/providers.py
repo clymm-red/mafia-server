@@ -17,12 +17,17 @@ from infrastructure.database.repositories import (
     UserRepository,
     AvatarRepository,
 )
+from infrastructure.llm_client.deep_seek_client import DeepSeekClient
 
 
 class InfrastructureProvider(Provider):
     @provide(scope=Scope.APP)
     def websocket_manager(self) -> WebSocketManager:
         return WebSocketManager()
+
+    @provide(scope=Scope.APP)
+    def llm_client_manager(self) -> DeepSeekClient:
+        return DeepSeekClient()
 
     # F A C T O R I E S
     @provide(scope=Scope.APP)
