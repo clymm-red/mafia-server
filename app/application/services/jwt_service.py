@@ -32,7 +32,9 @@ class JWTService:
                 "iat": datetime.now(UTC).timestamp(),
             }
         )
-        jwt_token = jwt.encode(payload, self._secret_key)
+        jwt_token = jwt.encode(
+            payload, self._secret_key, algorithm=self._algorithm
+        )
         return jwt_token
 
     async def create_refresh_token(
@@ -51,7 +53,7 @@ class JWTService:
             }
         )
 
-        return jwt.encode(payload, self._secret_key)
+        return jwt.encode(payload, self._secret_key, algorithm=self._algorithm)
 
     async def decode_token(self, token: str):
         logger.debug("decode_token")
@@ -61,10 +63,10 @@ class JWTService:
             )
         except jwt.ExpiredSignatureError as e:
             logger.error(e)
-            raise AppException(message="Expired")
+            raise AppException(message="Expired token")
         except jwt.InvalidTokenError as e:
             logger.error(e)
-            raise AppException(message="Invalid")
+            raise AppException(message="Invalid token")
         except Exception as e:
             logger.error(e.args)
             raise AppException(*(e.args))

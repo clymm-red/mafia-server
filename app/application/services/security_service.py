@@ -112,7 +112,7 @@ class SecurityService:
             data = await self._jwt_service.decode_token(access_token)
 
             if data["type"] != "access":
-                raise AppException("Invalid")
+                raise AppException("Invalid token type")
 
             user = await self._user_repository.get_user_by_username(data["sub"])
             if not user:
