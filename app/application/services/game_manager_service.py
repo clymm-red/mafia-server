@@ -303,7 +303,7 @@ class GameManagerService:
         self, game_id: str, talk_timeout: int = 90
     ):
         """
-        Ведение стадией обсуждений
+        Ведение стадии обсуждений
         """
         logger.debug(f"conduct_day_talk_stage {game_id}")
 
@@ -440,6 +440,7 @@ class GameManagerService:
                 text=await self._commentator.comment(
                     GameEventEnum.ACTION_REQUEST,
                     example="Выберите цель действия",
+                    extra_data={"role": role_name.value},
                 ),
                 timeout=turn_timeout,
             )
@@ -562,13 +563,11 @@ class GameManagerService:
             if not player.is_alive or player[PlayerStatus.DISABLED_PREV]:
                 continue
 
-            candidate_id = None
-
             # отправить всем
             vote_event_message = GameEvent.create(
                 # text=f"Голосует игрок {player.user.username}",
                 text=await self._commentator.comment(
-                    GameEventEnum.NEW_STAGE,
+                    GameEventEnum.INFO,
                     example=f"Голосует игрок {player.user.username}",
                     extra_data={
                         "player": player.user.username,
@@ -585,6 +584,7 @@ class GameManagerService:
                 text=await self._commentator.comment(
                     GameEventEnum.ACTION_REQUEST,
                     example="Ваша очередь голосовать",
+                    extra_data={"game_stage": GameStage.DAY_VOTE},
                 ),
                 timeout=vote_timeout,
             )
@@ -642,12 +642,14 @@ class GameManagerService:
                     )
 
                     break
+
             talk_end_message = GameEvent.create(
                 text=await self._commentator.comment(
                     GameAction.VOTE,
                     example=text,
                 )
             )
+
             await self._websocket_manager.send_broadcast(
                 talk_end_message, game.id
             )
