@@ -7,18 +7,6 @@ from domain.exceptions import DomainException
 
 REQUIRED_ROLES = frozenset({Role.CITIZEN, Role.MAFIA_MEMBER})
 
-SUPPORTED_ROLES = frozenset(
-    {
-        Role.CITIZEN,
-        Role.DOCTOR,
-        Role.MAFIA_MEMBER,
-        Role.MAFIA_DON,
-        Role.SHERIFF,
-        Role.PROSTITUTE,
-        Role.MANIAC,
-    }
-)
-
 
 class RoleSet(frozenset[Role]):
     """
@@ -34,12 +22,8 @@ class RoleSet(frozenset[Role]):
                 Topic.GAME, "Набор ролей не может быть пустым"
             )
 
-        unsupported = normalized - SUPPORTED_ROLES
-        if unsupported:
-            names = ", ".join(sorted(role.value for role in unsupported))
-            raise DomainException(Topic.GAME, f"Неподдерживаемые роли: {names}")
-
         missing = REQUIRED_ROLES - normalized
+
         if missing:
             names = ", ".join(sorted(role.value for role in missing))
             raise DomainException(
