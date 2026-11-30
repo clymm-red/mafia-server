@@ -5,7 +5,7 @@ from domain.services import VoteConductorService, RoleDistributionService
 
 
 class DomainProvider(Provider):
-    @provide(scope=Scope.REQUEST)
+    @provide(scope=Scope.APP)
     def get_role_distribution_service(self) -> RoleDistributionService:
         return RoleDistributionService()
 

@@ -2,7 +2,7 @@ import random
 import asyncio
 from uuid import UUID
 
-from dishka import FromDishka, AsyncContainer
+from dishka import FromDishka
 
 from domain.enums import (
     Topic,
@@ -47,10 +47,10 @@ class GameManagerService:
 
     def __init__(
         self,
-        container: AsyncContainer,
+        game_service: FromDishka[GameService],
         websocket_manager: FromDishka[WebSocketManager],
     ):
-        self._game_service = RequestScopedProxy(container, GameService)
+        self._game_service = game_service
         self._websocket_manager = websocket_manager
 
         self._active_game_loops: dict[str, asyncio.Task] = {}
@@ -714,19 +714,3 @@ class GameManagerService:
             assigned_role=assigned_role,
         )
         await self._websocket_manager.send_to_one(message, game_id, user_id)
-
-
-class RequestScopedProxy:
-    """Делегирует вызовы, резолвя сервис в свежем REQUEST-скоупе"""
-
-    def __init__(self, container: AsyncContainer, dependency_type: type):
-        self._container = container
-        self._type = dependency_type
-
-    def __getattr__(self, name: str):
-        async def caller(*args, **kwargs):
-            async with self._container() as request_container:
-                service = await request_container.get(self._type)
-                return await getattr(service, name)(*args, **kwargs)
-
-        return caller

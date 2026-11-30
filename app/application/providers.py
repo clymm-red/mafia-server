@@ -1,4 +1,4 @@
-from dishka import Scope, Provider, AsyncContainer, provide
+from dishka import Scope, Provider, provide
 
 from domain.services import RoleDistributionService
 from application.services import (
@@ -32,7 +32,7 @@ class ApplicationProvider(Provider):
     def avatar_service(self, avatar_repo: AvatarRepository) -> AvatarService:
         return AvatarService(avatar_repo)
 
-    @provide(scope=Scope.REQUEST)
+    @provide(scope=Scope.APP)
     def game_service(
         self,
         game_repo: GameRepository,
@@ -44,10 +44,10 @@ class ApplicationProvider(Provider):
     @provide(scope=Scope.APP)
     def game_manager(
         self,
-        container: AsyncContainer,
+        game_service: GameService,
         websocket_manager: WebSocketManager,
     ) -> GameManagerService:
-        return GameManagerService(container, websocket_manager)
+        return GameManagerService(game_service, websocket_manager)
 
     @provide(scope=Scope.REQUEST)
     def lobby_service(self, lobby_repo: LobbyRepository) -> LobbyService:

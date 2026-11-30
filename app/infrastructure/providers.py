@@ -56,15 +56,18 @@ class InfrastructureProvider(Provider):
         finally:
             await session.close()
 
-    @provide(scope=Scope.REQUEST)
-    async def redis_session(
+    @provide(scope=Scope.APP)
+    async def redis_client(
         self, factory: RedisClientFactory
     ) -> AsyncGenerator[Redis]:
-        async with factory.get_connection() as client:
+        client = await factory.create_client()
+        try:
             yield client
+        finally:
+            await factory.close_client()
 
     # R E P O S I T O R I E S
-    @provide(scope=Scope.REQUEST)
+    @provide(scope=Scope.APP)
     def user_repository(
         self, session_factory: DBSessionFactory
     ) -> UserRepository:
@@ -78,13 +81,13 @@ class InfrastructureProvider(Provider):
     ) -> AvatarRepository:
         return AvatarRepository(session_factory, s3_repository)
 
-    @provide(scope=Scope.REQUEST)
+    @provide(scope=Scope.APP)
     def game_repository(
         self, redis: Redis, user_repo: UserRepository
     ) -> GameRepository:
         return GameRepository(redis, user_repo)
 
-    @provide(scope=Scope.REQUEST)
+    @provide(scope=Scope.APP)
     def lobby_repository(
         self, redis: Redis, user_repo: UserRepository
     ) -> LobbyRepository:
