@@ -5,14 +5,14 @@ from infrastructure.websocket.messages.base_message import BaseMessage
 from infrastructure.websocket.messages.base_payload import BasePayload
 
 
-class GameFinishPayload(BasePayload):
+class GameStartedPayload(BasePayload):
     text: str
 
 
-class GameFinish(BaseMessage):
-    event: Literal[GameEvent.GAME_FINISH] = GameEvent.GAME_FINISH
-    payload: GameFinishPayload
+class GameStarted(BaseMessage):
+    event: Literal[GameEvent.GAME_STARTED] = GameEvent.GAME_STARTED
+    payload: GameStartedPayload
 
     @classmethod
     def create(cls, text: str) -> Self:
-        return cls(payload=GameFinishPayload(text=text))
+        return cls(payload=GameStartedPayload(text=text))

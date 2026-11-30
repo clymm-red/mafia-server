@@ -1,35 +1,35 @@
-from .game_data import GameData
 from .game_info import GameInfo
-from .game_role import GameRole
 from .game_error import GameError
 from .game_event import GameEvent
-from .game_start import GameStart
-from .game_finish import GameFinish
-from .game_new_stage import GameNewStage
+from .game_state import GameState
+from .game_started import GameStarted
+from .game_finished import GameFinished
+from .role_received import RoleReceived
+from .stage_changed import StageChanged
 from .game_action_request import GameActionRequest
 
 
 OutgoingGameMessage = (
-    GameStart
-    | GameFinish
+    GameStarted
+    | GameFinished
     | GameEvent
     | GameInfo
     | GameError
     | GameActionRequest
-    | GameNewStage
-    | GameRole
-    | GameData
+    | StageChanged
+    | RoleReceived
+    | GameState
 )
 
 __all__ = [
     "GameActionRequest",
-    "GameData",
     "GameError",
     "GameEvent",
-    "GameFinish",
+    "GameFinished",
     "GameInfo",
-    "GameNewStage",
-    "GameRole",
-    "GameStart",
+    "GameStarted",
+    "GameState",
     "OutgoingGameMessage",
+    "RoleReceived",
+    "StageChanged",
 ]

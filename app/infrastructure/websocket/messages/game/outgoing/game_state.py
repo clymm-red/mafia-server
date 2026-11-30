@@ -20,7 +20,7 @@ class GamePlayerPayload(BasePayload):
     is_alive: bool
 
 
-class GameDataPayload(BasePayload):
+class GameStatePayload(BasePayload):
     id: str
     players: list[GamePlayerPayload]
     admin: GamePlayerPayload
@@ -35,9 +35,9 @@ class GameDataPayload(BasePayload):
     round_count: int
 
 
-class GameData(BaseMessage):
-    event: Literal[GameEvent.GAME_DATA] = GameEvent.GAME_DATA
-    payload: GameDataPayload
+class GameState(BaseMessage):
+    event: Literal[GameEvent.GAME_STATE] = GameEvent.GAME_STATE
+    payload: GameStatePayload
 
     @classmethod
     def create(
@@ -54,7 +54,7 @@ class GameData(BaseMessage):
         round_count: int,
     ) -> Self:
         return cls(
-            payload=GameDataPayload(
+            payload=GameStatePayload(
                 id=id,
                 players=players,
                 admin=admin,

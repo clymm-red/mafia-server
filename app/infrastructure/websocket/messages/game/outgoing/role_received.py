@@ -5,15 +5,15 @@ from infrastructure.websocket.messages.base_message import BaseMessage
 from infrastructure.websocket.messages.base_payload import BasePayload
 
 
-class GameRolePayload(BasePayload):
+class RoleReceivedPayload(BasePayload):
     text: str
     role: Role
 
 
-class GameRole(BaseMessage):
-    event: Literal[GameEvent.ROLE] = GameEvent.ROLE
-    payload: GameRolePayload
+class RoleReceived(BaseMessage):
+    event: Literal[GameEvent.ROLE_RECEIVED] = GameEvent.ROLE_RECEIVED
+    payload: RoleReceivedPayload
 
     @classmethod
     def create(cls, text: str, role: Role) -> Self:
-        return cls(payload=GameRolePayload(text=text, role=role))
+        return cls(payload=RoleReceivedPayload(text=text, role=role))

@@ -21,23 +21,23 @@ from application.services import GameService
 from infrastructure.logger import get_logger
 from infrastructure.websocket import WebSocketManager
 from infrastructure.websocket.messages import (
-    GameData,
     GameInfo,
-    GameRole,
     GameEvent,
-    GameStart,
-    GameFinish,
-    GameNewStage,
+    GameState,
+    GameStarted,
+    GameFinished,
+    RoleReceived,
+    StageChanged,
     GameActionRequest,
 )
 from application.services.commentator_service import CommentatorService
-
-# TODO: Передавать Player напрямую
-from infrastructure.websocket.messages.game.outgoing.game_data import (
-    GamePlayerPayload,
-)
 from infrastructure.websocket.messages.game.outgoing.game_event import (
     GameEventEnum,
+)
+
+# TODO: Передавать Player напрямую
+from infrastructure.websocket.messages.game.outgoing.game_state import (
+    GamePlayerPayload,
 )
 
 
@@ -86,9 +86,9 @@ class GameManagerService:
         ] = await self._game_service.get_night_role_action_order()
 
         await self._websocket_manager.send_broadcast(
-            GameStart.create(
+            GameStarted.create(
                 text=await self._commentator.comment(
-                    GameEventEnum.GAME_START,
+                    GameEventEnum.GAME_STARTED,
                     example="Игра началась, начинаетcя распределение ролей",
                 )
             ),
@@ -160,9 +160,9 @@ class GameManagerService:
                         )
                         logger.exception(exc)
                         raise exc
-                    game_end_message = GameFinish.create(
+                    game_end_message = GameFinished.create(
                         text=await self._commentator.comment(
-                            GameEventEnum.GAME_FINISH,
+                            GameEventEnum.GAME_FINISHED,
                             example=f"Игра окончилась победой \
                             {game.winner_team.value}",
                             extra_data={"winner_team": game.winner_team.value},
@@ -728,7 +728,7 @@ class GameManagerService:
 
     async def show_roles(self, game: Game):
         for player in game.players:
-            show_role_message = GameRole.create(
+            show_role_message = RoleReceived.create(
                 # text=f"Вам досталась роль {player.role.role_name}",
                 text=await self._commentator.comment(
                     GameEventEnum.INFO,
@@ -746,7 +746,7 @@ class GameManagerService:
     async def announce_new_stage(
         self, game_id: str, new_stage: GameStage, message: str
     ):
-        next_stage_message = GameNewStage.create(
+        next_stage_message = StageChanged.create(
             new_stage=new_stage, text=message
         )
         await self._websocket_manager.send_broadcast(
@@ -803,7 +803,7 @@ class GameManagerService:
         if assigned_role is None or is_admin_alive is None:
             return
 
-        message = GameData.create(
+        message = GameState.create(
             id=game.id,
             admin=GamePlayerPayload(
                 id=game.admin.id,

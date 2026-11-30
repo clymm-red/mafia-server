@@ -5,15 +5,15 @@ from infrastructure.websocket.messages.base_message import BaseMessage
 from infrastructure.websocket.messages.base_payload import BasePayload
 
 
-class GameNewStagePayload(BasePayload):
+class StageChangedPayload(BasePayload):
     new_stage: GameStage
     text: str
 
 
-class GameNewStage(BaseMessage):
-    event: Literal[GameEvent.NEW_STAGE] = GameEvent.NEW_STAGE
-    payload: GameNewStagePayload
+class StageChanged(BaseMessage):
+    event: Literal[GameEvent.STAGE_CHANGED] = GameEvent.STAGE_CHANGED
+    payload: StageChangedPayload
 
     @classmethod
     def create(cls, new_stage: GameStage, text: str) -> Self:
-        return cls(payload=GameNewStagePayload(new_stage=new_stage, text=text))
+        return cls(payload=StageChangedPayload(new_stage=new_stage, text=text))

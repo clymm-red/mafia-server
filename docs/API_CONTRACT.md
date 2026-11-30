@@ -194,7 +194,7 @@ Info - просто сообщение
 
 ```json
 {
-  "event": "GameStart",
+  "event": "GameStarted",
   "timestamp": "2026-03-18T14:18:57.306565",
   "payload": {
     "text": "Игра началась"
@@ -206,7 +206,7 @@ Info - просто сообщение
 
 ```json
 {
-  "event": "GameFinish",
+  "event": "GameFinished",
   "timestamp": "2026-03-18T14:18:57.306565",
   "payload": {
     "text": "Игра окончилась победой MafiaTeam"
@@ -267,7 +267,7 @@ Info - просто сообщение
 
 ```json
 {
-  "event": "NewStage",
+  "event": "StageChanged",
   "timestamp": "2026-03-18T14:18:57.306565",
   "payload": {
     "newStage": "Night",
@@ -276,11 +276,11 @@ Info - просто сообщение
 }
 ```
 
-Роль игрока
+Получение роли игроком
 
 ```json
 {
-  "event": "Role",
+  "event": "RoleReceived",
   "timestamp": "2026-03-18T14:18:57.306565",
   "payload": {
     "text": "Ваша роль",
@@ -293,7 +293,7 @@ Info - просто сообщение
 
 ```json
 {
-  "event": "GameData",
+  "event": "GameState",
   "timestamp": "2026-03-18T14:18:57.306565",
   "payload": {
     "id": "game_id",
@@ -328,7 +328,7 @@ Info - просто сообщение
 - `LobbyAction`: `Start`, `Kick`, `Delete`, `Leave`
 - `GameAction`: `RoleAction`, `EndTalk`, `Vote`, `Leave`
 - `LobbyEvent`: `UserConnect`, `UserLeave`, `Error`
-- `GameEvent`: `GameStart`, `GameFinish`, `Event`, `Info`, `Error`, `ActionRequest`, `NewStage`, `Role`, `GameData`
+- `GameEvent`: `GameStarted`, `GameFinished`, `Event`, `Info`, `Error`, `ActionRequest`, `StageChanged`, `RoleReceived`, `GameState`
 - `GameStage`: `DayIntro`, `DayTalk`, `DayVote`, `Night`
 - `GameStatus`: `In progress`, `Paused`, `Finished`
 - `Team`: `None`, `CitizenTeam`, `MafiaTeam`, `Neutral`
