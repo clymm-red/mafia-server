@@ -7,8 +7,6 @@ from fastapi.routing import APIRouter
 from fastapi.security import OAuth2PasswordRequestForm
 from dishka.integrations.fastapi import inject
 
-from application.queries import UserAuthQuery
-from application.commands import UserCreateCommand
 from application.services import (
     UserService,
     AvatarService,
@@ -77,9 +75,10 @@ async def login(
     response: Response,
 ):
     logger.debug("/login")
-    query = UserAuthQuery(form_data.username, form_data.password)
     try:
-        token_pair = await security_service.login(query)
+        token_pair = await security_service.login(
+            form_data.username, form_data.password
+        )
         set_refresh_token_to_cookie(response, token_pair.refresh_token)
 
         return {"accessToken": token_pair.access_token}
@@ -94,11 +93,10 @@ async def register(
     security_service: FromDishka[SecurityService],
     response: Response,
 ):
-    user_command = UserCreateCommand(
-        request.username, request.email, request.password
-    )
     try:
-        result = await security_service.register_user(user_command)
+        result = await security_service.register_user(
+            request.username, request.email, request.password
+        )
         set_refresh_token_to_cookie(response, result.refresh_token)
 
         return {"accessToken": result.access_token}

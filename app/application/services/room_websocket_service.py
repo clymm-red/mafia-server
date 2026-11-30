@@ -4,7 +4,6 @@ from dishka import FromDishka
 from fastapi import WebSocket
 
 from domain.enums import Topic
-from application.commands import LobbyJoinCommand
 from application.services import UserService, LobbyService
 from infrastructure.logger import get_logger
 from infrastructure.websocket import WebSocketManager
@@ -43,9 +42,7 @@ class RoomWebSocketService:
             websocket, room_id, current_user.id
         )
 
-        await self._lobby_service.join_lobby(
-            LobbyJoinCommand(room_id, current_user.id)
-        )
+        await self._lobby_service.join_lobby(room_id, current_user.id)
 
         message = UserEntered.create(
             id=current_user.id,

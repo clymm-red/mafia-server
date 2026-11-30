@@ -5,8 +5,6 @@ from pwdlib import PasswordHash
 
 from domain.entities import User
 from domain.exceptions import AppException, TokenException, DomainException
-from application.queries import UserAuthQuery
-from application.commands import UserCreateCommand
 from application.services import JWTService
 from domain.value_objects import Email, Username
 from infrastructure.logger import get_logger
@@ -44,7 +42,7 @@ class SecurityService:
         """
         return self._pwd_context.hash(password)
 
-    async def login(self, user_credentials: UserAuthQuery) -> TokenPair:
+    async def login(self, username: str, password: str) -> TokenPair:
         logger.debug("login")
 
         """
@@ -54,18 +52,16 @@ class SecurityService:
 
         auth_exc = AppException("Wrong username or password")
         current_user = await self._user_repository.get_user_by_username(
-            user_credentials.username
+            username
         )
 
         if not current_user:
             # immitate password check for non-existent user
-            self._verify_password(user_credentials.password, self._FAKE_HASH)
+            self._verify_password(password, self._FAKE_HASH)
             logger.error(auth_exc)
             raise auth_exc
 
-        if not self._verify_password(
-            user_credentials.password, current_user.hashed_password
-        ):
+        if not self._verify_password(password, current_user.hashed_password):
             logger.error(auth_exc)
             raise auth_exc
 
@@ -73,23 +69,23 @@ class SecurityService:
         logger.debug(token_pair.model_dump())
         return token_pair
 
-    async def register_user(self, user_data: UserCreateCommand):
+    async def register_user(self, username: str, email: str, password: str):
         logger.debug("register_user")
 
-        hashed_password = self._get_password_hash(user_data.password)
+        hashed_password = self._get_password_hash(password)
         user_id = uuid.uuid4()
 
         user = User(
             user_id,
-            Username(user_data.username),
-            Email(user_data.email),
+            Username(username),
+            Email(email),
             hashed_password,
         )
         updated_user = await self._user_repository.create_user(user)
         token_pair = await self._create_token_pair(updated_user.username)
         return UserCreateResponse(
             status="OK",
-            message=f"User {user_data.username} successfully registered",
+            message=f"User {username} successfully registered",
             access_token=token_pair.access_token,
             refresh_token=token_pair.refresh_token,
         )

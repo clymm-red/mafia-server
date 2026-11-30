@@ -3,10 +3,6 @@ from uuid import UUID
 from dishka import FromDishka
 from fastapi import HTTPException
 
-from application.commands import (
-    LobbyJoinCommand,
-    LobbyCreateCommand,
-)
 from infrastructure.logger import get_logger
 from infrastructure.redis.repositories import (
     LobbyRepository,
@@ -24,10 +20,8 @@ class LobbyService:
     def __init__(self, repository: FromDishka[LobbyRepository]):
         self._lobby_repository = repository
 
-    async def create_lobby(self, command: LobbyCreateCommand):
-        lobby = await self._lobby_repository.create_lobby(
-            command.admin_id, command.max_players
-        )
+    async def create_lobby(self, max_players: int, admin_id: UUID):
+        lobby = await self._lobby_repository.create_lobby(admin_id, max_players)
 
         logger.info(f"User {lobby.admin.id} подключен к лобби {lobby.id}")
 
@@ -43,13 +37,11 @@ class LobbyService:
         )
 
     # async def join_lobby(self, lobby_id: str, user_id: int):
-    async def join_lobby(self, command: LobbyJoinCommand):
+    async def join_lobby(self, lobby_id: str, user_id: UUID):
         updated_lobby = await self._lobby_repository.add_participant(
-            command.lobby_id, command.user_id
+            lobby_id, user_id
         )
-        logger.info(
-            f"User {command.user_id} подключен к лобби {command.lobby_id}"
-        )
+        logger.info(f"User {user_id} подключен к лобби {lobby_id}")
         return LobbyResponse(
             status="OK",
             id=updated_lobby.id,
