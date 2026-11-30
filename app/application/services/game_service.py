@@ -38,7 +38,7 @@ class GameService:
             Role.SHERIFF,
         ]
 
-    async def get_night_role_action_order(self) -> list[RoleEnum]:
+    async def get_night_role_action_order(self) -> list[Role]:
         return self._night_role_action_order
 
     async def create_game_from_lobby(

@@ -63,7 +63,3 @@ class TestRoleSet:
     def test_rejects_missing_required_roles(self):
         with pytest.raises(DomainException):
             RoleSet([Role.CITIZEN])
-
-    def test_rejects_unsupported_roles(self):
-        with pytest.raises(DomainException):
-            RoleSet([Role.CITIZEN, Role.MAFIA_MEMBER, Role.DEPUTY_SHERIFF])

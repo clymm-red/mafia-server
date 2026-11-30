@@ -34,7 +34,7 @@ class RedisClientFactory:
     async def close_client(self):
         if self._client:
             logger.info("Closing Redis client...")
-            await self._client.close()
+            await self._client.aclose()
             self._client = None
             logger.info("Redis client closed")
 
