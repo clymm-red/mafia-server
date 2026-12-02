@@ -9,6 +9,7 @@ from domain.enums import (
     Topic,
     GameStage,
     GameAction,
+    LobbyEvent,
     PlayerStatus,
 )
 from domain.entities import Game, Player
@@ -88,7 +89,7 @@ class GameManagerService:
         await self._websocket_manager.send_broadcast(
             GameStarted.create(
                 text=await self._commentator.comment(
-                    GameEventEnum.GAME_STARTED,
+                    LobbyEvent.GAME_STARTED,
                     example="Игра началась, начинаетcя распределение ролей",
                 )
             ),

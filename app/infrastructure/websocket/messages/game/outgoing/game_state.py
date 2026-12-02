@@ -5,6 +5,7 @@ from datetime import datetime
 from domain.enums import (
     Role,
     Team,
+    Topic,
     GameEvent,
     GameStage,
     GameStatus,
@@ -36,6 +37,7 @@ class GameStatePayload(BasePayload):
 
 
 class GameState(BaseMessage):
+    topic: Literal[Topic.GAME] = Topic.GAME
     event: Literal[GameEvent.GAME_STATE] = GameEvent.GAME_STATE
     payload: GameStatePayload
 

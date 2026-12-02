@@ -17,7 +17,6 @@ from .game.outgoing import (
     GameError,
     GameEvent,
     GameState,
-    GameStarted,
     GameFinished,
     RoleReceived,
     StageChanged,
@@ -39,6 +38,7 @@ from .lobby.incoming import (
 from .lobby.outgoing import (
     UserLeft,
     LobbyError,
+    GameStarted,
     UserEntered,
     OutgoingLobbyMessage,
 )

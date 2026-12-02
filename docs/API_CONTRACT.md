@@ -4,7 +4,8 @@ Info - просто сообщение
 ## Веб-сокеты
 
 Входящие сообщения (клиент → сервер) описываются парой **action + payload**.
-Исходящие сообщения (сервер → клиент) описываются парой **event + payload**.
+Исходящие сообщения (сервер → клиент) описываются тройкой
+**topic + event + payload**.
 
 Общий вид входящего сообщения:
 
@@ -21,6 +22,7 @@ Info - просто сообщение
 
 ```json
 {
+  "topic": "Lobby" | "Game",
   "event": "<event>",
   "timestamp": "2026-03-18T14:18:57.306565",
   "payload": {}
@@ -154,6 +156,7 @@ Info - просто сообщение
 
 ```json
 {
+  "topic": "Lobby",
   "event": "UserConnect",
   "timestamp": "2026-03-18T14:18:57.306565",
   "payload": {
@@ -167,6 +170,7 @@ Info - просто сообщение
 
 ```json
 {
+  "topic": "Lobby",
   "event": "UserLeave",
   "timestamp": "2026-03-18T14:18:57.306565",
   "payload": {
@@ -180,6 +184,7 @@ Info - просто сообщение
 
 ```json
 {
+  "topic": "Lobby",
   "event": "Error",
   "timestamp": "2026-03-18T14:18:57.306565",
   "payload": {
@@ -188,12 +193,11 @@ Info - просто сообщение
 }
 ```
 
-### Игра
-
-Начало игры
+Начало игры (сигнал лобби перейти в игру)
 
 ```json
 {
+  "topic": "Lobby",
   "event": "GameStarted",
   "timestamp": "2026-03-18T14:18:57.306565",
   "payload": {
@@ -202,10 +206,13 @@ Info - просто сообщение
 }
 ```
 
+### Игра
+
 Конец игры
 
 ```json
 {
+  "topic": "Game",
   "event": "GameFinished",
   "timestamp": "2026-03-18T14:18:57.306565",
   "payload": {
@@ -218,6 +225,7 @@ Info - просто сообщение
 
 ```json
 {
+  "topic": "Game",
   "event": "Event",
   "timestamp": "2026-03-18T14:18:57.306565",
   "payload": {
@@ -230,6 +238,7 @@ Info - просто сообщение
 
 ```json
 {
+  "topic": "Game",
   "event": "Info",
   "timestamp": "2026-03-18T14:18:57.306565",
   "payload": {
@@ -242,6 +251,7 @@ Info - просто сообщение
 
 ```json
 {
+  "topic": "Game",
   "event": "Error",
   "timestamp": "2026-03-18T14:18:57.306565",
   "payload": {
@@ -254,6 +264,7 @@ Info - просто сообщение
 
 ```json
 {
+  "topic": "Game",
   "event": "ActionRequest",
   "timestamp": "2026-03-18T14:18:57.306565",
   "payload": {
@@ -267,6 +278,7 @@ Info - просто сообщение
 
 ```json
 {
+  "topic": "Game",
   "event": "StageChanged",
   "timestamp": "2026-03-18T14:18:57.306565",
   "payload": {
@@ -280,6 +292,7 @@ Info - просто сообщение
 
 ```json
 {
+  "topic": "Game",
   "event": "RoleReceived",
   "timestamp": "2026-03-18T14:18:57.306565",
   "payload": {
@@ -293,6 +306,7 @@ Info - просто сообщение
 
 ```json
 {
+  "topic": "Game",
   "event": "GameState",
   "timestamp": "2026-03-18T14:18:57.306565",
   "payload": {
@@ -327,8 +341,8 @@ Info - просто сообщение
 - `Topic`: `Lobby`, `Game`
 - `LobbyAction`: `Start`, `Kick`, `Delete`, `Leave`
 - `GameAction`: `RoleAction`, `EndTalk`, `Vote`, `Leave`
-- `LobbyEvent`: `UserConnect`, `UserLeave`, `Error`
-- `GameEvent`: `GameStarted`, `GameFinished`, `Event`, `Info`, `Error`, `ActionRequest`, `StageChanged`, `RoleReceived`, `GameState`
+- `LobbyEvent`: `UserConnect`, `UserLeave`, `Error`, `GameStarted`
+- `GameEvent`: `GameFinished`, `Event`, `Info`, `Error`, `ActionRequest`, `StageChanged`, `RoleReceived`, `GameState`
 - `GameStage`: `DayIntro`, `DayTalk`, `DayVote`, `Night`
 - `GameStatus`: `In progress`, `Paused`, `Finished`
 - `Team`: `None`, `CitizenTeam`, `MafiaTeam`, `Neutral`

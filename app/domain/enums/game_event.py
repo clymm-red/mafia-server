@@ -12,4 +12,3 @@ class GameEvent(StrEnum):
     INFO = "Info"
     STAGE_CHANGED = "StageChanged"
     ROLE_RECEIVED = "RoleReceived"
-    GAME_STARTED = "GameStarted"
