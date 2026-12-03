@@ -84,6 +84,35 @@ class LobbyService:
             lobby_id, user_id
         )
 
+    async def kick_participant(
+        self, lobby_id: str, admin_id: UUID, target_id: UUID
+    ) -> None:
+        """
+        Удаляет участника из лобби по решению админа.
+
+        Raises:
+            HTTPException: лобби не найдено, кикает не админ, target не
+                является участником или target — сам админ
+        """
+        logger.debug("kick_participant")
+
+        lobby = await self._lobby_repository.get_lobby_by_id(lobby_id)
+        if not lobby:
+            raise HTTPException(404, "Lobby not found")
+
+        if lobby.admin.id != admin_id:
+            raise HTTPException(403, "Только создатель лобби может кикать")
+
+        if target_id == lobby.admin.id:
+            raise HTTPException(400, "Нельзя кикнуть создателя лобби")
+
+        if not any(
+            participant.id == target_id for participant in lobby.participants
+        ):
+            raise HTTPException(404, "Пользователь не найден в лобби")
+
+        await self._lobby_repository.remove_participant(lobby_id, target_id)
+
     async def start_game(
         self, lobby_id: str, user_id: UUID, role_set: RoleSet
     ) -> Game:

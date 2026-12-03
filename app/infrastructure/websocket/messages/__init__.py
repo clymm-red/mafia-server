@@ -27,6 +27,7 @@ from .lobby.outgoing import (
     UserLeft,
     LobbyError,
     UserJoined,
+    UserKicked,
     GameStarted,
     LobbyDeleted,
     UserConnected,
@@ -67,5 +68,6 @@ __all__ = [
     "UserConnected",
     "UserDisconnected",
     "UserJoined",
+    "UserKicked",
     "UserLeft",
 ]

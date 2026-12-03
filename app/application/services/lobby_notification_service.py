@@ -7,6 +7,7 @@ from infrastructure.websocket import WebSocketManager
 from infrastructure.websocket.messages import (
     UserLeft,
     UserJoined,
+    UserKicked,
     LobbyDeleted,
     UserConnected,
     UserDisconnected,
@@ -60,6 +61,14 @@ class LobbyNotificationService:
             UserLeft.create(id=user_id, name=name),
             room_id,
         )
+
+    async def user_kicked(self, room_id: str, user_id: UUID) -> None:
+        logger.debug(f"user_kicked {room_id} {user_id}")
+        await self._websocket_manager.send_broadcast(
+            UserKicked.create(user_id=user_id),
+            room_id,
+        )
+        await self._websocket_manager.remove_connection(room_id, user_id)
 
     async def lobby_deleted(self, room_id: str) -> None:
         logger.debug(f"lobby_deleted {room_id}")

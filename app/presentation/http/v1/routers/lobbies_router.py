@@ -1,5 +1,4 @@
 from dishka import FromDishka
-from fastapi import HTTPException, status
 from fastapi.routing import APIRouter
 from dishka.integrations.fastapi import inject
 
@@ -13,6 +12,7 @@ from presentation.http.v1.requests import (
 )
 from presentation.http.v1.responses import (
     LobbyResponse,
+    LobbyKickResponse,
     LobbyLeaveResponse,
     LobbyStartResponse,
 )
@@ -131,14 +131,19 @@ async def start_lobby_game(
 
 @lobbies_router.post(
     "/{lobby_id}/kick",
+    response_model=LobbyKickResponse,
 )
 @inject
 async def kick_lobby_user(
     lobby_id: str,
-    _req: LobbyKick,
-    _: FromDishka[CurrentUser],
+    req: LobbyKick,
+    lobby_service: FromDishka[LobbyService],
+    lobby_notification_service: FromDishka[LobbyNotificationService],
+    current_user: FromDishka[CurrentUser],
 ):
-    raise HTTPException(
-        status.HTTP_501_NOT_IMPLEMENTED,
-        f"Kick пока не реализован (лобби {lobby_id})",
+    await lobby_service.kick_participant(
+        lobby_id, current_user.id, req.target_id
     )
+    await lobby_notification_service.user_kicked(lobby_id, req.target_id)
+
+    return LobbyKickResponse(status="OK")

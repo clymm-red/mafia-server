@@ -52,7 +52,7 @@ Info - просто сообщение
 }
 ```
 
-Кикнуть участника (пока не реализовано)
+Кикнуть участника (только создатель лобби)
 
 `POST /lobbies/{lobby_id}/kick`
 
@@ -62,7 +62,16 @@ Info - просто сообщение
 }
 ```
 
-Ответ — `501 Not Implemented`.
+Ответ:
+
+```json
+{
+  "status": "OK"
+}
+```
+
+Кикнутый игрок удаляется из лобби, все подключённые участники получают
+событие `UserKicked`, после чего WebSocket кикнутого закрывается.
 
 ## Веб-сокеты
 
@@ -163,6 +172,7 @@ HTTP-ручки. По WebSocket клиент отправляет только �
 ### Лобби
 
 `UserJoined` / `UserLeft` отражают изменение состава лобби (HTTP join/leave),
+`UserKicked` — принудительное удаление участника админом,
 `UserConnected` / `UserDisconnected` — состояние WebSocket-соединения.
 
 Вход пользователя в лобби
@@ -189,6 +199,19 @@ HTTP-ручки. По WebSocket клиент отправляет только �
   "payload": {
     "id": "user_id",
     "name": "username"
+  }
+}
+```
+
+Кик пользователя из лобби
+
+```json
+{
+  "topic": "Lobby",
+  "event": "UserKicked",
+  "timestamp": "2026-03-18T14:18:57.306565",
+  "payload": {
+    "userId": "user_id"
   }
 }
 ```
@@ -394,7 +417,7 @@ HTTP-ручки. По WebSocket клиент отправляет только �
 
 - `Topic`: `Lobby`, `Game`
 - `GameAction`: `RoleAction`, `EndTalk`, `Vote`, `Leave`
-- `LobbyEvent`: `UserJoined`, `UserLeft`, `UserConnected`, `UserDisconnected`, `LobbyDeleted`, `Error`, `GameStarted`
+- `LobbyEvent`: `UserJoined`, `UserLeft`, `UserConnected`, `UserDisconnected`, `UserKicked`, `LobbyDeleted`, `Error`, `GameStarted`
 - `GameEvent`: `GameFinished`, `Event`, `Info`, `Error`, `ActionRequest`, `StageChanged`, `RoleReceived`, `GameState`
 - `GameStage`: `DayIntro`, `DayTalk`, `DayVote`, `Night`
 - `GameStatus`: `In progress`, `Paused`, `Finished`
