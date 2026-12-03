@@ -5,7 +5,6 @@ from presentation.http.v1.responses import UserResponse
 
 
 class LobbyResponse(BaseDTO):
-    status: str
     id: str
     admin_id: UUID
     max_players: int

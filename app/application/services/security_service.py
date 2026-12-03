@@ -84,7 +84,6 @@ class SecurityService:
         updated_user = await self._user_repository.create_user(user)
         token_pair = await self._create_token_pair(updated_user.username)
         return UserCreateResponse(
-            status="OK",
             message=f"User {username} successfully registered",
             access_token=token_pair.access_token,
             refresh_token=token_pair.refresh_token,

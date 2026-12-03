@@ -16,7 +16,6 @@ def test_create_lobby_returns_admin_as_participant(
     assert response.status_code == 200, response.text
 
     lobby = response.json()
-    assert lobby["status"] == "OK"
     assert lobby["id"] == lobby_id
     assert lobby["adminId"] == admin_info["id"]
     assert lobby["maxPlayers"] == 3

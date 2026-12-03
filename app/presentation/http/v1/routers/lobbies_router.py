@@ -105,7 +105,6 @@ async def leave_lobby(
         )
 
     return LobbyLeaveResponse(
-        status="OK",
         message="User successfuly left the lobby",
         lobby_id=lobby_id,
     )
@@ -126,7 +125,7 @@ async def start_lobby_game(
         lobby_id, current_user.id, RoleSet(req.role_set)
     )
 
-    return LobbyStartResponse(status="OK", game_id=game.id)
+    return LobbyStartResponse(game_id=game.id)
 
 
 @lobbies_router.post(
@@ -146,4 +145,4 @@ async def kick_lobby_user(
     )
     await lobby_notification_service.user_kicked(lobby_id, req.target_id)
 
-    return LobbyKickResponse(status="OK")
+    return LobbyKickResponse(user_id=req.target_id)

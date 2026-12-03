@@ -47,7 +47,6 @@ Info - просто сообщение
 
 ```json
 {
-  "status": "OK",
   "gameId": "lobby_id"
 }
 ```
@@ -66,7 +65,7 @@ Info - просто сообщение
 
 ```json
 {
-  "status": "OK"
+  "userId": "user_id"
 }
 ```
 

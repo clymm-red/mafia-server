@@ -146,7 +146,6 @@ class LobbyService:
 
     def _to_response(self, lobby: Lobby) -> LobbyResponse:
         return LobbyResponse(
-            status="OK",
             id=lobby.id,
             admin_id=lobby.admin.id,
             max_players=lobby.max_players,

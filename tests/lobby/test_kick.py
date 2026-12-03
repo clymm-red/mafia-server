@@ -46,7 +46,7 @@ def test_admin_kick_removes_participant_and_notifies_everyone(
         )
 
         assert response.status_code == 200, response.text
-        assert response.json() == {"status": "OK"}
+        assert response.json() == {"userId": target_info["id"]}
 
         expected_payload = {"userId": target_info["id"]}
         for session in (admin_ws, target_ws, third_ws):
