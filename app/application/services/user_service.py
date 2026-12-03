@@ -2,6 +2,7 @@ from uuid import UUID
 
 from fastapi import UploadFile
 
+from application.dto import AvatarFile
 from infrastructure.logger import get_logger
 from infrastructure.redis.repositories import GameRepository, LobbyRepository
 from application.services.avatar_service import AvatarService
@@ -34,7 +35,7 @@ class UserService:
 
         return RoomResponse(room_id=room_id, is_lobby=bool(lobby))
 
-    async def get_user_avatar(self, user_id: UUID) -> bytes | None:
+    async def get_user_avatar(self, user_id: UUID) -> AvatarFile | None:
         return await self._avatar_service.get_user_avatar(user_id)
 
     async def set_user_avatar(self, user_id: UUID, file: UploadFile) -> bool:

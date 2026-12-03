@@ -5,6 +5,7 @@ from fastapi import UploadFile
 from sqlalchemy import delete, select
 from botocore.exceptions import ClientError
 
+from application.dto import AvatarFile
 from infrastructure.logger import get_logger
 from infrastructure.factories import DBSessionFactory
 from infrastructure.database.models.avatar_model import AvatarModel
@@ -25,25 +26,31 @@ class AvatarRepository:
         self.s3_repository = s3_repository
         self.bucket_name = bucket_name
 
-    async def get_avatar_file(self, user_id: UUID) -> bytes | None:
+    async def get_avatar_file(self, user_id: UUID) -> AvatarFile | None:
         """
-        Получает файл аватарки из RustFS
+        Получает файл аватарки из RustFS вместе с метаданными
         """
         logger.debug(f"get_avatar_file for user: {user_id}")
 
-        # Получаем путь к файлу из БД
-        file_key = await self._get_file_key_by_user_id(user_id)
-        if not file_key:
+        # Получаем метаданные из БД
+        metadata = await self._get_avatar_metadata(user_id)
+        if metadata is None:
             return None
+
+        file_key, content_type, updated_at = metadata
 
         try:
             # Получаем файл из RustFS
             file = await self.s3_repository.get_file(file_key)
-            return file
-
         except ClientError as e:
             logger.error(f"Failed to get avatar from S3: {e}")
             return None
+
+        return AvatarFile(
+            data=file,
+            content_type=content_type or "image/jpeg",
+            updated_at=updated_at,
+        )
 
     async def upload_avatar(self, user_id: UUID, file: UploadFile) -> bool:
         """
@@ -117,6 +124,23 @@ class AvatarRepository:
             )
             result = await session.execute(statement)
             return result.scalar_one_or_none()
+
+    async def _get_avatar_metadata(
+        self, user_id: UUID
+    ) -> tuple[str, str, datetime | None] | None:
+        """Получает file_key, content_type и updated_at из БД"""
+        session = await self.session_factory.get_session()
+        async with session:
+            statement = select(
+                AvatarModel.file_key,
+                AvatarModel.content_type,
+                AvatarModel.updated_at,
+            ).where(AvatarModel.user_id == user_id)
+            result = await session.execute(statement)
+            row = result.one_or_none()
+            if row is None:
+                return None
+            return row.file_key, row.content_type, row.updated_at
 
     async def _save_avatar_metadata(
         self, user_id: UUID, file_key: str, file: UploadFile, file_size: int

@@ -1,12 +1,22 @@
+from uuid import UUID
 from typing import Annotated
 
 from dishka import FromDishka
-from fastapi import Cookie, Depends, Response, UploadFile, HTTPException, status
+from fastapi import (
+    Cookie,
+    Depends,
+    Request,
+    Response,
+    UploadFile,
+    HTTPException,
+    status,
+)
 from sqlalchemy.exc import DatabaseError
 from fastapi.routing import APIRouter
 from fastapi.security import OAuth2PasswordRequestForm
 from dishka.integrations.fastapi import inject
 
+from application.dto import AvatarFile
 from application.services import (
     UserService,
     AvatarService,
@@ -19,6 +29,7 @@ from presentation.http.v1.responses import (
     RoomResponse,
     UserResponse,
 )
+from presentation.http.v1.responses.user_response import avatar_url_for
 
 
 logger = get_logger(__name__, 10)
@@ -46,6 +57,24 @@ def set_refresh_token_to_cookie(response: Response, refresh_token: str):
         samesite="strict",
         max_age=age_30days,
         path="/",
+    )
+
+
+def _avatar_response(request: Request, avatar: AvatarFile) -> Response:
+    headers = {"Cache-Control": "public, max-age=300"}
+
+    if avatar.updated_at is not None:
+        etag = f'"{avatar.updated_at.isoformat()}"'
+        headers["ETag"] = etag
+        if request.headers.get("if-none-match") == etag:
+            return Response(
+                status_code=status.HTTP_304_NOT_MODIFIED, headers=headers
+            )
+
+    return Response(
+        content=avatar.data,
+        media_type=avatar.content_type,
+        headers=headers,
     )
 
 
@@ -146,31 +175,49 @@ async def get_current_room(
 async def get_me(
     user: FromDishka[CurrentUser],
 ) -> UserResponse:
-    user_response = UserResponse(
-        id=user.id, name=user.username, email=user.email
+    return UserResponse(
+        id=user.id,
+        name=user.username,
+        email=user.email,
+        avatar_url=avatar_url_for(user.id),
     )
-    print(user_response)
-    return user_response
+
+
+@users_router.get("/{user_id}/avatar")
+@inject
+async def get_user_avatar(
+    user_id: UUID,
+    request: Request,
+    avatar_service: FromDishka[AvatarService],
+):
+    avatar = await avatar_service.get_user_avatar(user_id)
+    if not avatar:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Avatar not found"
+        )
+    return _avatar_response(request, avatar)
 
 
 @users_router.get("/avatar")
 @inject
 async def get_avatar(
+    request: Request,
     current_user: FromDishka[CurrentUser],
     avatar_service: FromDishka[AvatarService],
 ):
-    file = await avatar_service.get_user_avatar(current_user.id)
-    if not file:
+    avatar = await avatar_service.get_user_avatar(current_user.id)
+    if not avatar:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Avatar not found"
         )
-    return Response(content=file, media_type="image/jpeg")
+    return _avatar_response(request, avatar)
 
 
 @users_router.post("/avatar")
 @inject
 async def set_avatar(
     file: UploadFile,
+    request: Request,
     current_user: FromDishka[CurrentUser],
     avatar_service: FromDishka[AvatarService],
 ):
@@ -188,12 +235,15 @@ async def set_avatar(
                 detail="Failed to upload avatar",
             )
 
-        avatar_bytes = await avatar_service.get_user_avatar(current_user.id)
+        avatar = await avatar_service.get_user_avatar(current_user.id)
 
-        return Response(
-            content=avatar_bytes,
-            media_type="image/jpeg",
-        )
+        if not avatar:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Failed to upload avatar",
+            )
+
+        return _avatar_response(request, avatar)
 
     except ValueError as e:
         raise HTTPException(

@@ -2,6 +2,7 @@ from uuid import UUID
 
 from fastapi import UploadFile
 
+from application.dto import AvatarFile
 from infrastructure.logger import get_logger
 from infrastructure.database.repositories import AvatarRepository
 
@@ -16,7 +17,7 @@ class AvatarService:
     ):
         self._avatar_repository = avatar_repository
 
-    async def get_user_avatar(self, user_id: UUID) -> bytes | None:
+    async def get_user_avatar(self, user_id: UUID) -> AvatarFile | None:
         logger.debug("get_user_avatar")
         return await self._avatar_repository.get_avatar_file(user_id)
 
