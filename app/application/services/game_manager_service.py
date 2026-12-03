@@ -18,9 +18,9 @@ from domain.exceptions import (
     DomainException,
     UnexpectedWebSocketMessageActionType,
 )
-from application.services import GameService
 from infrastructure.logger import get_logger
 from infrastructure.websocket import WebSocketManager
+from application.services.game_service import GameService
 from infrastructure.websocket.messages import (
     GameInfo,
     GameEvent,

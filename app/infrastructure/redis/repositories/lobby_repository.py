@@ -138,13 +138,19 @@ class LobbyRepository:
 
         return lobbies
 
-    async def add_participant(self, lobby_id: str, user_id: UUID) -> Lobby:
+    async def add_participant(
+        self, lobby_id: str, user_id: UUID
+    ) -> tuple[Lobby, bool]:
         """
         Добавление участника с в Lobby.
 
         Args:
             lobby_id (str): Lobby ID
             user_id (int): User ID
+
+        Returns:
+            tuple[Lobby, bool]: лобби и признак того, что участник добавлен
+                впервые (False при повторном подключении к тому же лобби)
 
         Raises:
             UserAlreadyInLobbyException: User уже в каком-то лобби
@@ -161,7 +167,7 @@ class LobbyRepository:
                         f"user {user_id} already in lobby {lobby_id} "
                         "-> reconnect"
                     )
-                    return existing_lobby
+                    return existing_lobby, False
             raise UserAlreadyInLobbyException(
                 f"User {user_id} is already active in lobby {active_lobby_id}",
                 context_id=lobby_id,
@@ -244,9 +250,9 @@ class LobbyRepository:
             raise RoomNotFoundException(
                 context_id=lobby_id
             )  # Данного лобби не сущетсвует
-        return new_lobby
+        return new_lobby, True
 
-    async def remove_participant(self, lobby_id: str, user_id: UUID) -> None:
+    async def remove_participant(self, lobby_id: str, user_id: UUID) -> bool:
         """
         Удаление User из Lobby.
 
@@ -255,6 +261,9 @@ class LobbyRepository:
         Args:
             lobby_id (str): Lobby ID
             user_id (int): User ID
+
+        Returns:
+            bool: True, если лобби было удалено вместе с админом
 
         Raises:
             LobbyNotFoundException: Lobby не сущетсвует
@@ -272,7 +281,8 @@ class LobbyRepository:
 
         # Если удаляем админа - удаляем и само лобби
         if str(user_id) == lobby_model.admin_id:
-            return await self.delete_lobby(lobby_id)
+            await self.delete_lobby(lobby_id)
+            return True
 
         async with self.redis.pipeline(transaction=True) as pipe:
             lobby_participants_key = self.LOBBY_PARTICIPANTS_KEY.format(
@@ -286,6 +296,8 @@ class LobbyRepository:
             await pipe.hdel(self.ACTIVE_USERS_KEY, str(user_id))
 
             await pipe.execute()
+
+        return False
 
     async def delete_lobby(self, lobby_id: str) -> None:
         """

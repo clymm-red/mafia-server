@@ -10,12 +10,10 @@ from application.services import (
     SecurityService,
     GameManagerService,
     RoomWebSocketService,
+    LobbyNotificationService,
 )
 from infrastructure.websocket import WebSocketManager
-from application.ws_message_handlers import (
-    LobbyMessageHandler,
-    GameWSMessageHandler,
-)
+from application.ws_message_handlers import GameWSMessageHandler
 from infrastructure.redis.repositories import GameRepository, LobbyRepository
 from infrastructure.database.repositories import (
     UserRepository,
@@ -61,8 +59,22 @@ class ApplicationProvider(Provider):
         return CommentatorService(llm_client)
 
     @provide(scope=Scope.REQUEST)
-    def lobby_service(self, lobby_repo: LobbyRepository) -> LobbyService:
-        return LobbyService(lobby_repo)
+    def lobby_service(
+        self,
+        lobby_repo: LobbyRepository,
+        game_service: GameService,
+        game_manager: GameManagerService,
+        websocket_manager: WebSocketManager,
+    ) -> LobbyService:
+        return LobbyService(
+            lobby_repo, game_service, game_manager, websocket_manager
+        )
+
+    @provide(scope=Scope.REQUEST)
+    def lobby_notification_service(
+        self, websocket_manager: WebSocketManager
+    ) -> LobbyNotificationService:
+        return LobbyNotificationService(websocket_manager)
 
     @provide(scope=Scope.REQUEST)
     def user_service(
@@ -92,35 +104,16 @@ class ApplicationProvider(Provider):
         )
 
     @provide(scope=Scope.REQUEST)
-    def lobby_ws_handler(
-        self,
-        game_service: GameService,
-        lobby_service: LobbyService,
-        lobby_repository: LobbyRepository,
-        game_manager: GameManagerService,
-        websocket_manager: WebSocketManager,
-    ) -> LobbyMessageHandler:
-        return LobbyMessageHandler(
-            game_service,
-            lobby_service,
-            lobby_repository,
-            game_manager,
-            websocket_manager,
-        )
-
-    @provide(scope=Scope.REQUEST)
     def room_ws_service(
         self,
         websocket_manager: WebSocketManager,
         game_ws_handler: GameWSMessageHandler,
-        lobby_ws_handler: LobbyMessageHandler,
         user_service: UserService,
-        lobby_service: LobbyService,
+        lobby_notification_service: LobbyNotificationService,
     ) -> RoomWebSocketService:
         return RoomWebSocketService(
             websocket_manager,
             game_ws_handler,
-            lobby_ws_handler,
             user_service,
-            lobby_service,
+            lobby_notification_service,
         )

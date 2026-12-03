@@ -1,6 +1,69 @@
 Event - сообщение + отрисовка или изменение чего либо
 Info - просто сообщение
 
+## HTTP
+
+Лобби и его жизненный цикл управляются через HTTP. WebSocket используется
+только для серверных событий и игровых действий.
+
+### Лобби
+
+Создать лобби
+
+`POST /lobbies/`
+
+```json
+{
+  "maxPlayers": 5
+}
+```
+
+Получить список лобби или одно лобби
+
+`GET /lobbies/`, `GET /lobbies/{lobby_id}`
+
+Войти в лобби
+
+`POST /lobbies/{lobby_id}/join`
+
+Выйти из лобби
+
+`POST /lobbies/{lobby_id}/leave`
+
+Если выходит создатель, лобби удаляется, а всем участникам приходит
+событие `LobbyDeleted`.
+
+Начать игру (только создатель; все участники должны быть подключены по WS)
+
+`POST /lobbies/{lobby_id}/start`
+
+```json
+{
+  "roleSet": ["MafiaMember", "Citizen", "Doctor"]
+}
+```
+
+Ответ:
+
+```json
+{
+  "status": "OK",
+  "gameId": "lobby_id"
+}
+```
+
+Кикнуть участника (пока не реализовано)
+
+`POST /lobbies/{lobby_id}/kick`
+
+```json
+{
+  "targetId": "user_id"
+}
+```
+
+Ответ — `501 Not Implemented`.
+
 ## Веб-сокеты
 
 Входящие сообщения (клиент → сервер) описываются парой **action + payload**.
@@ -33,61 +96,8 @@ Info - просто сообщение
 
 ## То, что отправляет клиент серверу
 
-### Лобби
-
-Начать игру
-
-```json
-{
-  "topic": "Lobby",
-  "action": "Start",
-  "timestamp": "2026-03-18T14:18:57.306565",
-  "payload": {
-    "roomId": "room_id",
-    "roleSet": ["MafiaMember", "Citizen", "Doctor"]
-  }
-}
-```
-
-Выпнуть участника
-
-```json
-{
-  "topic": "Lobby",
-  "action": "Kick",
-  "timestamp": "2026-03-18T14:18:57.306565",
-  "payload": {
-    "roomId": "room_id",
-    "targetId": "target_id"
-  }
-}
-```
-
-Удалить лобби (хост)
-
-```json
-{
-  "topic": "Lobby",
-  "action": "Delete",
-  "timestamp": "2026-03-18T14:18:57.306565",
-  "payload": {
-    "roomId": "room_id"
-  }
-}
-```
-
-Выйти из лобби
-
-```json
-{
-  "topic": "Lobby",
-  "action": "Leave",
-  "timestamp": "2026-03-18T14:18:57.306565",
-  "payload": {
-    "roomId": "room_id"
-  }
-}
-```
+Действия лобби по WebSocket больше не передаются — для них используются
+HTTP-ручки. По WebSocket клиент отправляет только игровые действия.
 
 ### Игра
 
@@ -152,12 +162,15 @@ Info - просто сообщение
 
 ### Лобби
 
-Подключение пользователя
+`UserJoined` / `UserLeft` отражают изменение состава лобби (HTTP join/leave),
+`UserConnected` / `UserDisconnected` — состояние WebSocket-соединения.
+
+Вход пользователя в лобби
 
 ```json
 {
   "topic": "Lobby",
-  "event": "UserConnect",
+  "event": "UserJoined",
   "timestamp": "2026-03-18T14:18:57.306565",
   "payload": {
     "id": "user_id",
@@ -166,16 +179,57 @@ Info - просто сообщение
 }
 ```
 
-Отключение пользователя
+Выход пользователя из лобби
 
 ```json
 {
   "topic": "Lobby",
-  "event": "UserLeave",
+  "event": "UserLeft",
   "timestamp": "2026-03-18T14:18:57.306565",
   "payload": {
     "id": "user_id",
     "name": "username"
+  }
+}
+```
+
+Подключение пользователя к WebSocket
+
+```json
+{
+  "topic": "Lobby",
+  "event": "UserConnected",
+  "timestamp": "2026-03-18T14:18:57.306565",
+  "payload": {
+    "id": "user_id",
+    "name": "username"
+  }
+}
+```
+
+Отключение пользователя от WebSocket
+
+```json
+{
+  "topic": "Lobby",
+  "event": "UserDisconnected",
+  "timestamp": "2026-03-18T14:18:57.306565",
+  "payload": {
+    "id": "user_id",
+    "name": "username"
+  }
+}
+```
+
+Удаление лобби (например, создатель вышел)
+
+```json
+{
+  "topic": "Lobby",
+  "event": "LobbyDeleted",
+  "timestamp": "2026-03-18T14:18:57.306565",
+  "payload": {
+    "id": "lobby_id"
   }
 }
 ```
@@ -339,9 +393,8 @@ Info - просто сообщение
 ## Значения enum'ов
 
 - `Topic`: `Lobby`, `Game`
-- `LobbyAction`: `Start`, `Kick`, `Delete`, `Leave`
 - `GameAction`: `RoleAction`, `EndTalk`, `Vote`, `Leave`
-- `LobbyEvent`: `UserConnect`, `UserLeave`, `Error`, `GameStarted`
+- `LobbyEvent`: `UserJoined`, `UserLeft`, `UserConnected`, `UserDisconnected`, `LobbyDeleted`, `Error`, `GameStarted`
 - `GameEvent`: `GameFinished`, `Event`, `Info`, `Error`, `ActionRequest`, `StageChanged`, `RoleReceived`, `GameState`
 - `GameStage`: `DayIntro`, `DayTalk`, `DayVote`, `Night`
 - `GameStatus`: `In progress`, `Paused`, `Finished`

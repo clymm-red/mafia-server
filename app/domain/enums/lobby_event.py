@@ -2,7 +2,10 @@ from enum import StrEnum
 
 
 class LobbyEvent(StrEnum):
-    USER_CONNECT = "UserConnect"
-    USER_LEAVE = "UserLeave"
+    USER_JOINED = "UserJoined"
+    USER_LEFT = "UserLeft"
+    USER_CONNECTED = "UserConnected"
+    USER_DISCONNECTED = "UserDisconnected"
+    LOBBY_DELETED = "LobbyDeleted"
     ERROR = "Error"
     GAME_STARTED = "GameStarted"

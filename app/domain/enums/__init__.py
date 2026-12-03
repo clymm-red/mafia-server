@@ -6,7 +6,6 @@ from .game_stage import GameStage
 from .game_action import GameAction
 from .game_status import GameStatus
 from .lobby_event import LobbyEvent
-from .lobby_action import LobbyAction
 from .player_status import PlayerStatus
 
 
@@ -19,6 +18,5 @@ __all__ = [
     "LobbyEvent",
     "GameAction",
     "GameStatus",
-    "LobbyAction",
     "PlayerStatus",
 ]

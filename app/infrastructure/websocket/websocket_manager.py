@@ -72,6 +72,31 @@ class WebSocketManager:
         if connection:
             await connection.websocket.close()
 
+    async def remove_connection(self, room_id: str, user_id: UUID) -> None:
+        """
+        Удаляет соединение пользователя из комнаты и закрывает WebSocket.
+
+        Используется при явном выходе из лобби, кике и удалении лобби, чтобы
+        последующая обработка разрыва соединения не рассылала лишние события.
+        """
+        logger.debug("remove_connection")
+        room_connections = self.active_connections.get(room_id)
+        if not room_connections:
+            return
+
+        connection = room_connections.pop(user_id, None)
+        if not room_connections:
+            self.active_connections.pop(room_id, None)
+
+        if connection:
+            try:
+                await connection.websocket.close()
+            except Exception as e:
+                logger.error(
+                    "Не удалось закрыть соединение пользователя "
+                    f"{user_id} в комнате {room_id}: {e}"
+                )
+
     async def delete_all_connections(self, room_id: str):
         logger.debug("disconnect_all")
         room_connections = self.active_connections.pop(room_id, {})
@@ -127,14 +152,22 @@ class WebSocketManager:
         for user_id in user_ids:
             await self.send_to_one(message, room_id, user_id)
 
-    async def send_broadcast(self, message: OutgoingMessage, room_id: str):
+    async def send_broadcast(
+        self,
+        message: OutgoingMessage,
+        room_id: str,
+        exclude: set[UUID] | None = None,
+    ):
         logger.debug("send_broadcast")
         room_connections = self.active_connections.get(room_id)
         if not room_connections:
             logger.debug(f"send_broadcast: нет подключений в комнате {room_id}")
             return
 
-        all_users = list(room_connections.keys())
+        excluded = exclude or set()
+        all_users = [
+            user_id for user_id in room_connections if user_id not in excluded
+        ]
         logger.debug(all_users)
         await self.send_to_many(message, room_id, all_users)
 

@@ -13,7 +13,7 @@ class UserLeftPayload(BasePayload):
 
 class UserLeft(BaseMessage):
     topic: Literal[Topic.LOBBY] = Topic.LOBBY
-    event: Literal[LobbyEvent.USER_LEAVE] = LobbyEvent.USER_LEAVE
+    event: Literal[LobbyEvent.USER_LEFT] = LobbyEvent.USER_LEFT
     payload: UserLeftPayload
 
     @classmethod

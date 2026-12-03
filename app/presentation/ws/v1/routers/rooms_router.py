@@ -39,11 +39,13 @@ async def room_websocket(
             room_websocket_service = await request_container.get(
                 RoomWebSocketService
             )
-            await room_websocket_service.subscribe_room_webscoket(
+            subscribed = await room_websocket_service.subscribe_room_webscoket(
                 room_id, current_user, websocket
             )
 
-        subscribed = True
+        if not subscribed:
+            return
+
         await _listen_websocket_messages(websocket, container, current_user)
     except WebSocketDisconnect:
         username = current_user.username if current_user else ""

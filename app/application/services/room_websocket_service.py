@@ -1,18 +1,16 @@
-from typing import assert_never
-
 from dishka import FromDishka
 from fastapi import WebSocket
 
 from domain.enums import Topic
-from application.services import UserService, LobbyService
+from domain.exceptions import DomainException
 from infrastructure.logger import get_logger
 from infrastructure.websocket import WebSocketManager
 from presentation.http.v1.requests import CurrentUser
-from application.ws_message_handlers import (
-    LobbyMessageHandler,
-    GameWSMessageHandler,
+from application.ws_message_handlers import GameWSMessageHandler
+from application.services.user_service import UserService
+from application.services.lobby_notification_service import (
+    LobbyNotificationService,
 )
-from infrastructure.websocket.messages import UserLeft, UserEntered
 from infrastructure.websocket.messages.incoming_message import IncomingMessage
 
 
@@ -24,54 +22,63 @@ class RoomWebSocketService:
         self,
         websocket_manager: FromDishka[WebSocketManager],
         game_websocket_handler: FromDishka[GameWSMessageHandler],
-        lobby_websocket_handler: FromDishka[LobbyMessageHandler],
         user_service: FromDishka[UserService],
-        lobby_service: FromDishka[LobbyService],
+        lobby_notification_service: FromDishka[LobbyNotificationService],
     ):
         self._websocket_manager = websocket_manager
         self._game_handler = game_websocket_handler
-        self._lobby_handler = lobby_websocket_handler
         self._user_service = user_service
-        self._lobby_service = lobby_service
+        self._lobby_notification_service = lobby_notification_service
 
     async def subscribe_room_webscoket(
         self, room_id: str, current_user: CurrentUser, websocket: WebSocket
-    ):
+    ) -> bool:
+        """
+        Подключает пользователя к комнате.
+
+        Returns:
+            bool: True, если пользователь состоит в комнате и подключён
+        """
         logger.debug("subscribe_room_webscoket")
+
+        user_joined_room = await self._user_service.get_user_joined_room(
+            current_user.id
+        )
+        if not user_joined_room or user_joined_room.room_id != room_id:
+            logger.warning(
+                f"User {current_user.id} не состоит в комнате {room_id}"
+            )
+            await websocket.close(
+                code=4403,
+                reason="Пользователь не состоит в этой комнате",
+            )
+            return False
+
         await self._websocket_manager.connect(
             websocket, room_id, current_user.id
         )
 
-        await self._lobby_service.join_lobby(room_id, current_user.id)
-
-        message = UserEntered.create(
-            id=current_user.id,
-            name=current_user.username,
+        await self._lobby_notification_service.user_connected(
+            room_id, current_user.id, current_user.username
         )
-        await self._websocket_manager.send_broadcast(message, room_id)
+
+        return True
 
     async def unsubscribe_room_webscoket(
         self, room_id: str, current_user: CurrentUser
     ):
         logger.debug("unsubscribe_room_webscoket")
-        await self._websocket_manager.handle_disconnect(
+
+        connection = await self._websocket_manager.handle_disconnect(
             room_id, current_user.id
         )
-
-        user_joined_room = await self._user_service.get_user_joined_room(
-            current_user.id
-        )
-
-        if not user_joined_room:
-            logger.error("Can't unsubscribe non-existing room")
+        if not connection:
+            logger.debug("Соединение уже удалено, событие не рассылается")
             return
 
-        message = UserLeft.create(
-            id=current_user.id,
-            name=current_user.username,
+        await self._lobby_notification_service.user_disconnected(
+            room_id, current_user.id, current_user.username
         )
-
-        await self._websocket_manager.send_broadcast(message, room_id)
 
     async def handle_message(
         self,
@@ -81,11 +88,11 @@ class RoomWebSocketService:
         logger.debug("handle_message")
 
         match message.topic:
-            case Topic.LOBBY:
-                lobby_message = message.to_lobby_message()
-                await self._lobby_handler.handle_message(lobby_message, user)
             case Topic.GAME:
                 game_message = message.to_game_message()
                 await self._game_handler.handle_message(game_message, user)
-            case _:
-                assert_never(message.topic)
+            case Topic.LOBBY:
+                raise DomainException(
+                    Topic.LOBBY,
+                    "Действия лобби выполняются через HTTP",
+                )

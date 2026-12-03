@@ -1,0 +1,26 @@
+info:
+  name: Start Lobby
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: http://127.0.0.1:8080/lobbies/:lobby_id/start
+  params:
+    - name: lobby_id
+      value: ""
+      type: path
+  body:
+    type: json
+    data: |-
+      {
+        "roleSet": ["MafiaMember", "Citizen", "Doctor"]
+      }
+  auth:
+    type: bearer
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

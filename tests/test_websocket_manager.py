@@ -5,13 +5,13 @@
 """
 
 import asyncio
-from uuid import uuid4
+from uuid import UUID, uuid4
 from typing import cast
 
 from fastapi import WebSocket
 
 from infrastructure.websocket import WebSocketManager
-from infrastructure.websocket.messages import OutgoingMessage
+from infrastructure.websocket.messages import UserConnected, OutgoingMessage
 from infrastructure.websocket.room_connection import RoomConnection
 
 
@@ -19,6 +19,7 @@ class FakeWebSocket:
     def __init__(self, error: Exception | None = None) -> None:
         self.closed = False
         self.reason: str | None = None
+        self.sent: list[str] = []
         self._error = error
 
     async def close(self, code: int = 1000, reason: str | None = None) -> None:
@@ -27,17 +28,23 @@ class FakeWebSocket:
         self.closed = True
         self.reason = reason
 
+    async def send_text(self, data: str) -> None:
+        self.sent.append(data)
+
 
 def _add_connection(
     manager: WebSocketManager,
     room_id: str,
     websocket: FakeWebSocket,
+    user_id: UUID | None = None,
 ) -> RoomConnection:
     connection = RoomConnection(
         cast("WebSocket", websocket),
         asyncio.Queue[OutgoingMessage](),
     )
-    manager.active_connections.setdefault(room_id, {})[uuid4()] = connection
+    manager.active_connections.setdefault(room_id, {})[user_id or uuid4()] = (
+        connection
+    )
     return connection
 
 
@@ -99,3 +106,71 @@ def test_delete_all_connections_ignores_unknown_room() -> None:
     asyncio.run(manager.delete_all_connections("unknown"))
 
     assert manager.active_connections == {}
+
+
+def test_remove_connection_closes_and_forgets_user() -> None:
+    manager = WebSocketManager()
+    socket = FakeWebSocket()
+    user_id = uuid4()
+    _add_connection(manager, "room", socket, user_id)
+
+    asyncio.run(manager.remove_connection("room", user_id))
+
+    assert socket.closed is True
+    assert manager.active_connections == {}
+
+
+def test_remove_connection_keeps_other_users() -> None:
+    manager = WebSocketManager()
+    leaving_socket = FakeWebSocket()
+    staying_socket = FakeWebSocket()
+    leaving_id = uuid4()
+    staying_id = uuid4()
+    _add_connection(manager, "room", leaving_socket, leaving_id)
+    _add_connection(manager, "room", staying_socket, staying_id)
+
+    asyncio.run(manager.remove_connection("room", leaving_id))
+
+    assert leaving_socket.closed is True
+    assert staying_socket.closed is False
+    assert list(manager.active_connections["room"]) == [staying_id]
+
+
+def test_remove_connection_forgets_user_when_close_fails() -> None:
+    manager = WebSocketManager()
+    socket = FakeWebSocket(error=RuntimeError("already closed"))
+    user_id = uuid4()
+    _add_connection(manager, "room", socket, user_id)
+
+    asyncio.run(manager.remove_connection("room", user_id))
+
+    assert manager.active_connections == {}
+
+
+def test_remove_connection_ignores_unknown_user() -> None:
+    manager = WebSocketManager()
+    socket = FakeWebSocket()
+    user_id = uuid4()
+    _add_connection(manager, "room", socket, user_id)
+
+    asyncio.run(manager.remove_connection("room", uuid4()))
+
+    assert socket.closed is False
+    assert user_id in manager.active_connections["room"]
+
+
+def test_send_broadcast_excludes_users() -> None:
+    manager = WebSocketManager()
+    first_socket = FakeWebSocket()
+    second_socket = FakeWebSocket()
+    first_id = uuid4()
+    second_id = uuid4()
+    _add_connection(manager, "room", first_socket, first_id)
+    _add_connection(manager, "room", second_socket, second_id)
+
+    message = UserConnected.create(id=first_id, name="first")
+
+    asyncio.run(manager.send_broadcast(message, "room", exclude={first_id}))
+
+    assert first_socket.sent == []
+    assert second_socket.sent == [message.to_json()]

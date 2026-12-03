@@ -6,16 +6,16 @@ from infrastructure.websocket.messages.base_message import BaseMessage
 from infrastructure.websocket.messages.base_payload import BasePayload
 
 
-class UserEnteredPayload(BasePayload):
+class UserJoinedPayload(BasePayload):
     id: UUID
     name: str
 
 
-class UserEntered(BaseMessage):
+class UserJoined(BaseMessage):
     topic: Literal[Topic.LOBBY] = Topic.LOBBY
-    event: Literal[LobbyEvent.USER_CONNECT] = LobbyEvent.USER_CONNECT
-    payload: UserEnteredPayload
+    event: Literal[LobbyEvent.USER_JOINED] = LobbyEvent.USER_JOINED
+    payload: UserJoinedPayload
 
     @classmethod
     def create(cls, id: UUID, name: str) -> Self:
-        return cls(payload=UserEnteredPayload(id=id, name=name))
+        return cls(payload=UserJoinedPayload(id=id, name=name))
