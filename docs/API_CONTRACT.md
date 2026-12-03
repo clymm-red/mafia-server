@@ -256,18 +256,8 @@ HTTP-ручки. По WebSocket клиент отправляет только �
 }
 ```
 
-Ошибка лобби
-
-```json
-{
-  "topic": "Lobby",
-  "event": "Error",
-  "timestamp": "2026-03-18T14:18:57.306565",
-  "payload": {
-    "text": "Текст ошибки"
-  }
-}
-```
+Ошибки лобби возвращаются по HTTP; отдельного WS-события `Lobby` / `Error`
+нет.
 
 Начало игры (сигнал лобби перейти в игру)
 
@@ -416,7 +406,7 @@ HTTP-ручки. По WebSocket клиент отправляет только �
 
 - `Topic`: `Lobby`, `Game`
 - `GameAction`: `RoleAction`, `EndTalk`, `Vote`, `Leave`
-- `LobbyEvent`: `UserJoined`, `UserLeft`, `UserConnected`, `UserDisconnected`, `UserKicked`, `LobbyDeleted`, `Error`, `GameStarted`
+- `LobbyEvent`: `UserJoined`, `UserLeft`, `UserConnected`, `UserDisconnected`, `UserKicked`, `LobbyDeleted`, `GameStarted`
 - `GameEvent`: `GameFinished`, `Event`, `Info`, `Error`, `ActionRequest`, `StageChanged`, `RoleReceived`, `GameState`
 - `GameStage`: `DayIntro`, `DayTalk`, `DayVote`, `Night`
 - `GameStatus`: `In progress`, `Paused`, `Finished`

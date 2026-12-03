@@ -8,5 +8,4 @@ class LobbyEvent(StrEnum):
     USER_DISCONNECTED = "UserDisconnected"
     USER_KICKED = "UserKicked"
     LOBBY_DELETED = "LobbyDeleted"
-    ERROR = "Error"
     GAME_STARTED = "GameStarted"

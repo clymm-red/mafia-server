@@ -11,7 +11,7 @@ from domain.exceptions import DomainException
 from application.services import SecurityService, RoomWebSocketService
 from infrastructure.logger import get_logger
 from presentation.http.v1.requests import CurrentUser
-from infrastructure.websocket.messages import GameError, LobbyError
+from infrastructure.websocket.messages import GameError
 from infrastructure.websocket.messages.incoming_message import IncomingMessage
 
 
@@ -96,11 +96,9 @@ async def _listen_websocket_messages(
                 f"Error on handling message: {raw_message}\nError: {e.args}"
             )
             match e.topic:
-                case Topic.LOBBY:
-                    error = LobbyError.create(text=e.message)
                 case Topic.GAME:
                     error = GameError.create(text=e.message)
-            await websocket.send_text(error.to_json())
+                    await websocket.send_text(error.to_json())
 
 
 async def _handle_message(

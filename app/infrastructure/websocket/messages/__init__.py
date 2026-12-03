@@ -25,7 +25,6 @@ from .game.outgoing import (
 )
 from .lobby.outgoing import (
     UserLeft,
-    LobbyError,
     UserJoined,
     UserKicked,
     GameStarted,
@@ -61,7 +60,6 @@ __all__ = [
     "Vote",
     "VotePayload",
     "LobbyDeleted",
-    "LobbyError",
     "OutgoingGameMessage",
     "OutgoingLobbyMessage",
     "OutgoingMessage",

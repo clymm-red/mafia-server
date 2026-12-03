@@ -1,5 +1,4 @@
 from .user_left import UserLeft
-from .lobby_error import LobbyError
 from .user_joined import UserJoined
 from .user_kicked import UserKicked
 from .game_started import GameStarted
@@ -15,14 +14,12 @@ OutgoingLobbyMessage = (
     | UserConnected
     | UserDisconnected
     | LobbyDeleted
-    | LobbyError
     | GameStarted
 )
 
 __all__ = [
     "GameStarted",
     "LobbyDeleted",
-    "LobbyError",
     "OutgoingLobbyMessage",
     "UserConnected",
     "UserDisconnected",
