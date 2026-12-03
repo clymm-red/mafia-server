@@ -2,15 +2,17 @@ from dishka import FromDishka
 from fastapi.routing import APIRouter
 from dishka.integrations.fastapi import inject
 
-from domain.ports import EventBus
-from domain.events import (
-    UserLeftEvent,
-    UserJoinedEvent,
-    UserKickedEvent,
-    LobbyDeletedEvent,
-)
-from application.services import LobbyService
 from domain.value_objects import RoleSet
+from application.use_cases import (
+    GetLobbyUseCase,
+    JoinLobbyUseCase,
+    LeaveLobbyUseCase,
+    CreateLobbyUseCase,
+    GetAllLobbiesUseCase,
+    KickLobbyUserUseCase,
+    StartLobbyGameUseCase,
+)
+from presentation.http.v1.mappers import to_lobby_response
 from presentation.http.v1.requests import (
     LobbyKick,
     LobbyStart,
@@ -34,10 +36,10 @@ lobbies_router = APIRouter(prefix="/lobbies", tags=["lobbies"])
 )
 @inject
 async def get_all_lobbies(
-    lobby_service: FromDishka[LobbyService],
+    use_case: FromDishka[GetAllLobbiesUseCase],
 ):
-    lobbies = await lobby_service.get_all()
-    return lobbies
+    lobbies = await use_case.execute()
+    return [to_lobby_response(lobby) for lobby in lobbies]
 
 
 @lobbies_router.post(
@@ -47,11 +49,11 @@ async def get_all_lobbies(
 @inject
 async def create_lobby(
     req: LobbyCreate,
-    lobby_service: FromDishka[LobbyService],
+    use_case: FromDishka[CreateLobbyUseCase],
     current_user: FromDishka[CurrentUser],
 ):
-    result = await lobby_service.create_lobby(req.max_players, current_user.id)
-    return result
+    lobby = await use_case.execute(req.max_players, current_user.id)
+    return to_lobby_response(lobby)
 
 
 @lobbies_router.get(
@@ -61,11 +63,11 @@ async def create_lobby(
 @inject
 async def get_lobby_by_id(
     lobby_id: str,
-    lobby_service: FromDishka[LobbyService],
+    use_case: FromDishka[GetLobbyUseCase],
     _: FromDishka[CurrentUser],
 ):
-    result = await lobby_service.get_lobby(lobby_id)
-    return result
+    lobby = await use_case.execute(lobby_id)
+    return to_lobby_response(lobby)
 
 
 @lobbies_router.post(
@@ -75,24 +77,13 @@ async def get_lobby_by_id(
 @inject
 async def join_lobby(
     lobby_id: str,
-    lobby_service: FromDishka[LobbyService],
-    event_bus: FromDishka[EventBus],
+    use_case: FromDishka[JoinLobbyUseCase],
     current_user: FromDishka[CurrentUser],
 ):
-    result, was_added = await lobby_service.join_lobby(
-        lobby_id, current_user.id
+    result = await use_case.execute(
+        lobby_id, current_user.id, current_user.username
     )
-
-    if was_added:
-        await event_bus.publish(
-            UserJoinedEvent(
-                lobby_id=lobby_id,
-                user_id=current_user.id,
-                username=current_user.username,
-            )
-        )
-
-    return result
+    return to_lobby_response(result.lobby)
 
 
 @lobbies_router.post(
@@ -102,22 +93,10 @@ async def join_lobby(
 @inject
 async def leave_lobby(
     lobby_id: str,
-    lobby_service: FromDishka[LobbyService],
-    event_bus: FromDishka[EventBus],
+    use_case: FromDishka[LeaveLobbyUseCase],
     current_user: FromDishka[CurrentUser],
 ):
-    lobby_deleted = await lobby_service.leave_lobby(current_user.id, lobby_id)
-
-    if lobby_deleted:
-        await event_bus.publish(LobbyDeletedEvent(lobby_id=lobby_id))
-    else:
-        await event_bus.publish(
-            UserLeftEvent(
-                lobby_id=lobby_id,
-                user_id=current_user.id,
-                username=current_user.username,
-            )
-        )
+    await use_case.execute(lobby_id, current_user.id, current_user.username)
 
     return LobbyLeaveResponse(
         message="User successfuly left the lobby",
@@ -133,14 +112,14 @@ async def leave_lobby(
 async def start_lobby_game(
     lobby_id: str,
     req: LobbyStart,
-    lobby_service: FromDishka[LobbyService],
+    use_case: FromDishka[StartLobbyGameUseCase],
     current_user: FromDishka[CurrentUser],
 ):
-    game = await lobby_service.start_game(
+    result = await use_case.execute(
         lobby_id, current_user.id, RoleSet(req.role_set)
     )
 
-    return LobbyStartResponse(game_id=game.id)
+    return LobbyStartResponse(game_id=result.game_id)
 
 
 @lobbies_router.post(
@@ -151,15 +130,9 @@ async def start_lobby_game(
 async def kick_lobby_user(
     lobby_id: str,
     req: LobbyKick,
-    lobby_service: FromDishka[LobbyService],
-    event_bus: FromDishka[EventBus],
+    use_case: FromDishka[KickLobbyUserUseCase],
     current_user: FromDishka[CurrentUser],
 ):
-    await lobby_service.kick_participant(
-        lobby_id, current_user.id, req.target_id
-    )
-    await event_bus.publish(
-        UserKickedEvent(lobby_id=lobby_id, user_id=req.target_id)
-    )
+    await use_case.execute(lobby_id, current_user.id, req.target_id)
 
     return LobbyKickResponse(user_id=req.target_id)

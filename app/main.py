@@ -14,6 +14,11 @@ from domain.exceptions import (
     TokenException,
     DomainException,
     ValidationException,
+    RoomNotFoundException,
+    LobbyNotReadyException,
+    NotLobbyAdminException,
+    CannotKickLobbyAdminException,
+    LobbyParticipantNotFoundException,
 )
 from application.providers import ApplicationProvider
 from infrastructure.logger import get_logger
@@ -99,10 +104,27 @@ def repo_exception_handler(_: Request, exc: RepoException):
     )
 
 
+DOMAIN_EXCEPTION_STATUS_CODES: tuple[tuple[type[DomainException], int], ...] = (
+    (RoomNotFoundException, status.HTTP_404_NOT_FOUND),
+    (NotLobbyAdminException, status.HTTP_403_FORBIDDEN),
+    (CannotKickLobbyAdminException, status.HTTP_400_BAD_REQUEST),
+    (LobbyParticipantNotFoundException, status.HTTP_404_NOT_FOUND),
+    (LobbyNotReadyException, status.HTTP_409_CONFLICT),
+)
+
+
 @app.exception_handler(DomainException)
 def domain_exception_handler(_: Request, exc: DomainException):
+    status_code = next(
+        (
+            code
+            for exception_type, code in DOMAIN_EXCEPTION_STATUS_CODES
+            if isinstance(exc, exception_type)
+        ),
+        status.HTTP_405_METHOD_NOT_ALLOWED,
+    )
     return JSONResponse(
-        status_code=status.HTTP_405_METHOD_NOT_ALLOWED,
+        status_code=status_code,
         content={"detail": exc.message, "topic": exc.topic},
     )
 

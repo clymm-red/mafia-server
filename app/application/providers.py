@@ -6,11 +6,19 @@ from application.services import (
     JWTService,
     GameService,
     UserService,
-    LobbyService,
     AvatarService,
     SecurityService,
     GameManagerService,
     RoomWebSocketService,
+)
+from application.use_cases import (
+    GetLobbyUseCase,
+    JoinLobbyUseCase,
+    LeaveLobbyUseCase,
+    CreateLobbyUseCase,
+    GetAllLobbiesUseCase,
+    KickLobbyUserUseCase,
+    StartLobbyGameUseCase,
 )
 from infrastructure.websocket import WebSocketManager
 from application.ws_message_handlers import GameWSMessageHandler
@@ -63,15 +71,54 @@ class ApplicationProvider(Provider):
         return CommentatorService(llm_client)
 
     @provide(scope=Scope.REQUEST)
-    def lobby_service(
+    def get_all_lobbies_use_case(
+        self, lobby_repo: LobbyRepository
+    ) -> GetAllLobbiesUseCase:
+        return GetAllLobbiesUseCase(lobby_repo)
+
+    @provide(scope=Scope.REQUEST)
+    def create_lobby_use_case(
+        self, lobby_repo: LobbyRepository
+    ) -> CreateLobbyUseCase:
+        return CreateLobbyUseCase(lobby_repo)
+
+    @provide(scope=Scope.REQUEST)
+    def get_lobby_use_case(
+        self, lobby_repo: LobbyRepository
+    ) -> GetLobbyUseCase:
+        return GetLobbyUseCase(lobby_repo)
+
+    @provide(scope=Scope.REQUEST)
+    def join_lobby_use_case(
+        self, lobby_repo: LobbyRepository, event_bus: EventBus
+    ) -> JoinLobbyUseCase:
+        return JoinLobbyUseCase(lobby_repo, event_bus)
+
+    @provide(scope=Scope.REQUEST)
+    def leave_lobby_use_case(
+        self, lobby_repo: LobbyRepository, event_bus: EventBus
+    ) -> LeaveLobbyUseCase:
+        return LeaveLobbyUseCase(lobby_repo, event_bus)
+
+    @provide(scope=Scope.REQUEST)
+    def kick_lobby_user_use_case(
+        self, lobby_repo: LobbyRepository, event_bus: EventBus
+    ) -> KickLobbyUserUseCase:
+        return KickLobbyUserUseCase(lobby_repo, event_bus)
+
+    @provide(scope=Scope.REQUEST)
+    def start_lobby_game_use_case(
         self,
         lobby_repo: LobbyRepository,
         game_service: GameService,
         game_manager: GameManagerService,
         websocket_manager: WebSocketManager,
-    ) -> LobbyService:
-        return LobbyService(
-            lobby_repo, game_service, game_manager, websocket_manager
+    ) -> StartLobbyGameUseCase:
+        return StartLobbyGameUseCase(
+            lobby_repo,
+            game_service,
+            game_manager,
+            websocket_manager,
         )
 
     @provide(scope=Scope.REQUEST)
