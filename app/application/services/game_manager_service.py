@@ -12,6 +12,8 @@ from domain.enums import (
     LobbyEvent,
     PlayerStatus,
 )
+from domain.ports import EventBus
+from domain.events import GameStartedEvent
 from domain.entities import Game, Player
 from domain.exceptions import (
     AppException,
@@ -25,7 +27,6 @@ from infrastructure.websocket.messages import (
     GameInfo,
     GameEvent,
     GameState,
-    GameStarted,
     GameFinished,
     RoleReceived,
     StageChanged,
@@ -55,10 +56,12 @@ class GameManagerService:
         game_service: FromDishka[GameService],
         websocket_manager: FromDishka[WebSocketManager],
         commentator: FromDishka[CommentatorService],
+        event_bus: FromDishka[EventBus],
     ):
         self._game_service = game_service
         self._websocket_manager = websocket_manager
         self._commentator = commentator
+        self._event_bus = event_bus
 
         self._active_game_loops: dict[str, asyncio.Task] = {}
         """game_id -> game_loop (Task)"""
@@ -86,14 +89,14 @@ class GameManagerService:
             game.id
         ] = await self._game_service.get_night_role_action_order()
 
-        await self._websocket_manager.send_broadcast(
-            GameStarted.create(
+        await self._event_bus.publish(
+            GameStartedEvent(
+                lobby_id=game.id,
                 text=await self._commentator.comment(
                     LobbyEvent.GAME_STARTED,
                     example="Игра началась, начинаетcя распределение ролей",
-                )
-            ),
-            game.id,
+                ),
+            )
         )
 
         for player in game.players:

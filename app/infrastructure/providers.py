@@ -5,6 +5,7 @@ from redis.asyncio import Redis
 from botocore.client import BaseClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from domain.ports import EventBus
 from infrastructure.factories import (
     S3ClientFactory,
     DBSessionFactory,
@@ -13,17 +14,33 @@ from infrastructure.factories import (
 from infrastructure.websocket import WebSocketManager
 from infrastructure.s3.repositories import S3Repository
 from infrastructure.redis.repositories import GameRepository, LobbyRepository
+from infrastructure.websocket.event_bus import WebSocketEventBus
 from infrastructure.database.repositories import (
     UserRepository,
     AvatarRepository,
 )
 from infrastructure.llm_client.deep_seek_client import DeepSeekClient
+from infrastructure.websocket.lobby_event_handler import (
+    LobbyWebSocketEventHandler,
+)
 
 
 class InfrastructureProvider(Provider):
     @provide(scope=Scope.APP)
     def websocket_manager(self) -> WebSocketManager:
         return WebSocketManager()
+
+    @provide(scope=Scope.APP)
+    def lobby_event_handler(
+        self, websocket_manager: WebSocketManager
+    ) -> LobbyWebSocketEventHandler:
+        return LobbyWebSocketEventHandler(websocket_manager)
+
+    @provide(scope=Scope.APP)
+    def event_bus(
+        self, lobby_event_handler: LobbyWebSocketEventHandler
+    ) -> EventBus:
+        return WebSocketEventBus(lobby_event_handler)
 
     @provide(scope=Scope.APP)
     def llm_client_manager(self) -> DeepSeekClient:

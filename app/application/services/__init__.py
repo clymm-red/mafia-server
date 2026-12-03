@@ -6,7 +6,6 @@ from .avatar_service import AvatarService
 from .security_service import SecurityService
 from .game_manager_service import GameManagerService
 from .room_websocket_service import RoomWebSocketService
-from .lobby_notification_service import LobbyNotificationService
 
 
 __all__ = [
@@ -14,7 +13,6 @@ __all__ = [
     "GameManagerService",
     "GameService",
     "JWTService",
-    "LobbyNotificationService",
     "LobbyService",
     "RoomWebSocketService",
     "SecurityService",

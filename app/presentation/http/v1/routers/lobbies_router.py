@@ -2,7 +2,14 @@ from dishka import FromDishka
 from fastapi.routing import APIRouter
 from dishka.integrations.fastapi import inject
 
-from application.services import LobbyService, LobbyNotificationService
+from domain.ports import EventBus
+from domain.events import (
+    UserLeftEvent,
+    UserJoinedEvent,
+    UserKickedEvent,
+    LobbyDeletedEvent,
+)
+from application.services import LobbyService
 from domain.value_objects import RoleSet
 from presentation.http.v1.requests import (
     LobbyKick,
@@ -69,7 +76,7 @@ async def get_lobby_by_id(
 async def join_lobby(
     lobby_id: str,
     lobby_service: FromDishka[LobbyService],
-    lobby_notification_service: FromDishka[LobbyNotificationService],
+    event_bus: FromDishka[EventBus],
     current_user: FromDishka[CurrentUser],
 ):
     result, was_added = await lobby_service.join_lobby(
@@ -77,8 +84,12 @@ async def join_lobby(
     )
 
     if was_added:
-        await lobby_notification_service.user_joined(
-            lobby_id, current_user.id, current_user.username
+        await event_bus.publish(
+            UserJoinedEvent(
+                lobby_id=lobby_id,
+                user_id=current_user.id,
+                username=current_user.username,
+            )
         )
 
     return result
@@ -92,16 +103,20 @@ async def join_lobby(
 async def leave_lobby(
     lobby_id: str,
     lobby_service: FromDishka[LobbyService],
-    lobby_notification_service: FromDishka[LobbyNotificationService],
+    event_bus: FromDishka[EventBus],
     current_user: FromDishka[CurrentUser],
 ):
     lobby_deleted = await lobby_service.leave_lobby(current_user.id, lobby_id)
 
     if lobby_deleted:
-        await lobby_notification_service.lobby_deleted(lobby_id)
+        await event_bus.publish(LobbyDeletedEvent(lobby_id=lobby_id))
     else:
-        await lobby_notification_service.user_left(
-            lobby_id, current_user.id, current_user.username
+        await event_bus.publish(
+            UserLeftEvent(
+                lobby_id=lobby_id,
+                user_id=current_user.id,
+                username=current_user.username,
+            )
         )
 
     return LobbyLeaveResponse(
@@ -137,12 +152,14 @@ async def kick_lobby_user(
     lobby_id: str,
     req: LobbyKick,
     lobby_service: FromDishka[LobbyService],
-    lobby_notification_service: FromDishka[LobbyNotificationService],
+    event_bus: FromDishka[EventBus],
     current_user: FromDishka[CurrentUser],
 ):
     await lobby_service.kick_participant(
         lobby_id, current_user.id, req.target_id
     )
-    await lobby_notification_service.user_kicked(lobby_id, req.target_id)
+    await event_bus.publish(
+        UserKickedEvent(lobby_id=lobby_id, user_id=req.target_id)
+    )
 
     return LobbyKickResponse(user_id=req.target_id)

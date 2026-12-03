@@ -2,15 +2,14 @@ from dishka import FromDishka
 from fastapi import WebSocket
 
 from domain.enums import Topic
+from domain.ports import EventBus
+from domain.events import UserConnectedEvent, UserDisconnectedEvent
 from domain.exceptions import DomainException
 from infrastructure.logger import get_logger
 from infrastructure.websocket import WebSocketManager
 from presentation.http.v1.requests import CurrentUser
 from application.ws_message_handlers import GameWSMessageHandler
 from application.services.user_service import UserService
-from application.services.lobby_notification_service import (
-    LobbyNotificationService,
-)
 from infrastructure.websocket.messages.incoming_message import IncomingMessage
 
 
@@ -23,12 +22,12 @@ class RoomWebSocketService:
         websocket_manager: FromDishka[WebSocketManager],
         game_websocket_handler: FromDishka[GameWSMessageHandler],
         user_service: FromDishka[UserService],
-        lobby_notification_service: FromDishka[LobbyNotificationService],
+        event_bus: FromDishka[EventBus],
     ):
         self._websocket_manager = websocket_manager
         self._game_handler = game_websocket_handler
         self._user_service = user_service
-        self._lobby_notification_service = lobby_notification_service
+        self._event_bus = event_bus
 
     async def subscribe_room_webscoket(
         self, room_id: str, current_user: CurrentUser, websocket: WebSocket
@@ -58,8 +57,12 @@ class RoomWebSocketService:
             websocket, room_id, current_user.id
         )
 
-        await self._lobby_notification_service.user_connected(
-            room_id, current_user.id, current_user.username
+        await self._event_bus.publish(
+            UserConnectedEvent(
+                lobby_id=room_id,
+                user_id=current_user.id,
+                username=current_user.username,
+            )
         )
 
         return True
@@ -76,8 +79,12 @@ class RoomWebSocketService:
             logger.debug("Соединение уже удалено, событие не рассылается")
             return
 
-        await self._lobby_notification_service.user_disconnected(
-            room_id, current_user.id, current_user.username
+        await self._event_bus.publish(
+            UserDisconnectedEvent(
+                lobby_id=room_id,
+                user_id=current_user.id,
+                username=current_user.username,
+            )
         )
 
     async def handle_message(

@@ -1,5 +1,6 @@
 from dishka import Scope, Provider, provide
 
+from domain.ports import EventBus
 from domain.services import RoleDistributionService
 from application.services import (
     JWTService,
@@ -10,7 +11,6 @@ from application.services import (
     SecurityService,
     GameManagerService,
     RoomWebSocketService,
-    LobbyNotificationService,
 )
 from infrastructure.websocket import WebSocketManager
 from application.ws_message_handlers import GameWSMessageHandler
@@ -47,9 +47,13 @@ class ApplicationProvider(Provider):
         game_service: GameService,
         websocket_manager: WebSocketManager,
         commentator_service: CommentatorService,
+        event_bus: EventBus,
     ) -> GameManagerService:
         return GameManagerService(
-            game_service, websocket_manager, commentator_service
+            game_service,
+            websocket_manager,
+            commentator_service,
+            event_bus,
         )
 
     @provide(scope=Scope.APP)
@@ -69,12 +73,6 @@ class ApplicationProvider(Provider):
         return LobbyService(
             lobby_repo, game_service, game_manager, websocket_manager
         )
-
-    @provide(scope=Scope.REQUEST)
-    def lobby_notification_service(
-        self, websocket_manager: WebSocketManager
-    ) -> LobbyNotificationService:
-        return LobbyNotificationService(websocket_manager)
 
     @provide(scope=Scope.REQUEST)
     def user_service(
@@ -109,11 +107,11 @@ class ApplicationProvider(Provider):
         websocket_manager: WebSocketManager,
         game_ws_handler: GameWSMessageHandler,
         user_service: UserService,
-        lobby_notification_service: LobbyNotificationService,
+        event_bus: EventBus,
     ) -> RoomWebSocketService:
         return RoomWebSocketService(
             websocket_manager,
             game_ws_handler,
             user_service,
-            lobby_notification_service,
+            event_bus,
         )
