@@ -2,8 +2,6 @@ import random
 import asyncio
 from uuid import UUID
 
-from dishka import FromDishka
-
 from domain.enums import (
     Role,
     Topic,
@@ -53,10 +51,10 @@ class GameManagerService:
 
     def __init__(
         self,
-        game_service: FromDishka[GameService],
-        websocket_manager: FromDishka[WebSocketManager],
-        commentator: FromDishka[CommentatorService],
-        event_bus: FromDishka[EventBus],
+        game_service: GameService,
+        websocket_manager: WebSocketManager,
+        commentator: CommentatorService,
+        event_bus: EventBus,
     ):
         self._game_service = game_service
         self._websocket_manager = websocket_manager

@@ -1,6 +1,5 @@
 from uuid import UUID
 
-from dishka import FromDishka
 from fastapi import UploadFile
 
 from infrastructure.logger import get_logger
@@ -13,7 +12,7 @@ logger = get_logger(f"{__name__}.AvatarService", 20)
 class AvatarService:
     def __init__(
         self,
-        avatar_repository: FromDishka[AvatarRepository],
+        avatar_repository: AvatarRepository,
     ):
         self._avatar_repository = avatar_repository
 

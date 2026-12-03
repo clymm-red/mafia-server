@@ -1,7 +1,5 @@
 from typing import assert_never
 
-from dishka import FromDishka
-
 from domain.enums import Topic, GameStage, GameAction
 from domain.exceptions import DomainException, PlayerDisabledException
 from application.services import GameService, GameManagerService
@@ -24,9 +22,9 @@ logger = get_logger(f"{__name__}.GameWebSocketMessageHandler")
 class GameWSMessageHandler:
     def __init__(
         self,
-        game_service: FromDishka[GameService],
-        game_manager: FromDishka[GameManagerService],
-        websocket_manager: FromDishka[WebSocketManager],
+        game_service: GameService,
+        game_manager: GameManagerService,
+        websocket_manager: WebSocketManager,
     ):
         self._game_service = game_service
         self._game_manager = game_manager

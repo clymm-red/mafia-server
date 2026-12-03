@@ -1,8 +1,6 @@
 from uuid import UUID
 from collections import defaultdict
 
-from dishka import FromDishka
-
 from domain.enums import Role, Topic, GameStage
 from domain.entities import Game, Lobby, Player
 from domain.services import RoleDistributionService
@@ -22,9 +20,9 @@ class GameService:
 
     def __init__(
         self,
-        game_repository: FromDishka[GameRepository],
-        lobby_repository: FromDishka[LobbyRepository],
-        role_distribution_service: FromDishka[RoleDistributionService],
+        game_repository: GameRepository,
+        lobby_repository: LobbyRepository,
+        role_distribution_service: RoleDistributionService,
     ):
         self._game_repository = game_repository
         self._lobby_repository = lobby_repository

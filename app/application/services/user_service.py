@@ -1,6 +1,5 @@
 from uuid import UUID
 
-from dishka import FromDishka
 from fastapi import UploadFile
 
 from infrastructure.logger import get_logger
@@ -16,10 +15,10 @@ logger = get_logger(f"{__name__}.UserService")
 class UserService:
     def __init__(
         self,
-        user_repository: FromDishka[UserRepository],
-        lobby_repository: FromDishka[LobbyRepository],
-        game_repository: FromDishka[GameRepository],
-        avatar_service: FromDishka[AvatarService],
+        user_repository: UserRepository,
+        lobby_repository: LobbyRepository,
+        game_repository: GameRepository,
+        avatar_service: AvatarService,
     ):
         self._user_repository = user_repository
         self._lobby_repository = lobby_repository

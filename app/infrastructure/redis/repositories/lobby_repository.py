@@ -3,7 +3,6 @@ from uuid import UUID
 from typing import Any, cast
 
 import redis.asyncio as redis
-from dishka import FromDishka
 
 from domain.enums import Topic
 from domain.exceptions import (
@@ -26,8 +25,8 @@ logger = get_logger(f"{__name__}.LobbyRepository")
 class LobbyRepository:
     def __init__(
         self,
-        redis_client: FromDishka[redis.Redis],
-        user_repostory: FromDishka[UserRepository],
+        redis_client: redis.Redis,
+        user_repostory: UserRepository,
     ):
         self.redis = redis_client
         self.user_repository = user_repostory

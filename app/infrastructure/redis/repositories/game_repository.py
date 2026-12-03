@@ -2,7 +2,6 @@ import uuid
 from typing import Any, cast
 from datetime import datetime
 
-from dishka import FromDishka
 from redis.asyncio import Redis
 
 from domain.enums import (
@@ -38,8 +37,8 @@ logger = get_logger(f"{__name__}.GameRepository")
 class GameRepository:
     def __init__(
         self,
-        redis_client: FromDishka[Redis],
-        user_repository: FromDishka[UserRepository],
+        redis_client: Redis,
+        user_repository: UserRepository,
     ):
         self.redis = redis_client
         self._user_repository = user_repository

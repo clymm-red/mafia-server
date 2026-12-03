@@ -1,6 +1,5 @@
 import uuid
 
-from dishka import FromDishka
 from pwdlib import PasswordHash
 
 from domain.entities import User
@@ -19,8 +18,8 @@ logger = get_logger(f"{__name__}.SecurityService")
 class SecurityService:
     def __init__(
         self,
-        jwt_service: FromDishka[JWTService],
-        user_repository: FromDishka[UserRepository],
+        jwt_service: JWTService,
+        user_repository: UserRepository,
     ):
         self._jwt_service = jwt_service
         self._user_repository = user_repository

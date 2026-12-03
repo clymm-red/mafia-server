@@ -1,4 +1,3 @@
-from dishka import FromDishka
 from fastapi import WebSocket
 
 from domain.enums import Topic
@@ -19,10 +18,10 @@ logger = get_logger(f"{__name__}.RoomWebSocketService")
 class RoomWebSocketService:
     def __init__(
         self,
-        websocket_manager: FromDishka[WebSocketManager],
-        game_websocket_handler: FromDishka[GameWSMessageHandler],
-        user_service: FromDishka[UserService],
-        event_bus: FromDishka[EventBus],
+        websocket_manager: WebSocketManager,
+        game_websocket_handler: GameWSMessageHandler,
+        user_service: UserService,
+        event_bus: EventBus,
     ):
         self._websocket_manager = websocket_manager
         self._game_handler = game_websocket_handler
