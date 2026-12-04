@@ -23,6 +23,7 @@ from infrastructure.llm_client.deep_seek_client import DeepSeekClient
 from infrastructure.websocket.lobby_event_handler import (
     LobbyWebSocketEventHandler,
 )
+from infrastructure.websocket.lobby_expiry_listener import LobbyExpiryListener
 
 
 class InfrastructureProvider(Provider):
@@ -41,6 +42,12 @@ class InfrastructureProvider(Provider):
         self, lobby_event_handler: LobbyWebSocketEventHandler
     ) -> EventBus:
         return WebSocketEventBus(lobby_event_handler)
+
+    @provide(scope=Scope.APP)
+    def lobby_expiry_listener(
+        self, redis: Redis, event_bus: EventBus
+    ) -> LobbyExpiryListener:
+        return LobbyExpiryListener(redis, event_bus)
 
     @provide(scope=Scope.APP)
     def llm_client_manager(self) -> DeepSeekClient:

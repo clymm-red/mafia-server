@@ -29,6 +29,7 @@ from presentation.ws.v1.routers import rooms_router
 from presentation.http.v1.routers import users_router, lobbies_router
 from infrastructure.s3.repositories import S3Repository
 from infrastructure.factories.db_session_factory import DBSessionFactory
+from infrastructure.websocket.lobby_expiry_listener import LobbyExpiryListener
 
 
 logger = get_logger(__name__, 10)
@@ -46,7 +47,20 @@ async def lifespan(_: FastAPI):
     except Exception as e:
         logger.error(f"Failed to ensure S3 bucket: {e}")
 
+    lobby_expiry_listener: LobbyExpiryListener | None = None
+    try:
+        lobby_expiry_listener = await container.get(LobbyExpiryListener)
+        await lobby_expiry_listener.start()
+    except Exception as e:
+        logger.error(f"Failed to start lobby expiry listener: {e}")
+
     yield
+
+    if lobby_expiry_listener is not None:
+        try:
+            await lobby_expiry_listener.stop()
+        except Exception as e:
+            logger.error(f"Failed to stop lobby expiry listener: {e}")
 
     try:
         websocket_manager = await container.get(WebSocketManager)
