@@ -1,0 +1,26 @@
+info:
+  name: Role Action
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: http://127.0.0.1:8080/games/:game_id/role-action
+  params:
+    - name: game_id
+      value: ""
+      type: path
+  body:
+    type: json
+    data: |-
+      {
+        "targetId": "00000000-0000-0000-0000-000000000000"
+      }
+  auth:
+    type: bearer
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

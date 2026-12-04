@@ -1,18 +1,11 @@
-from typing import Any
-
 from dishka import FromDishka, AsyncContainer
 from fastapi import WebSocket, WebSocketDisconnect
 from fastapi.routing import APIRouter
 from starlette.websockets import WebSocketState
 from dishka.integrations.fastapi import inject
 
-from domain.enums import Topic
-from domain.exceptions import DomainException
 from application.services import SecurityService, RoomWebSocketService
 from infrastructure.logger import get_logger
-from presentation.http.v1.requests import CurrentUser
-from infrastructure.websocket.messages import GameError
-from infrastructure.websocket.messages.incoming_message import IncomingMessage
 
 
 rooms_router = APIRouter(prefix="/rooms", tags=["rooms"])
@@ -46,7 +39,7 @@ async def room_websocket(
         if not subscribed:
             return
 
-        await _listen_websocket_messages(websocket, container, current_user)
+        await _wait_for_disconnect(websocket)
     except WebSocketDisconnect:
         username = current_user.username if current_user else ""
         logger.info(f"{username} разорвал соединение с комнатой {room_id}")
@@ -77,35 +70,13 @@ def _extract_token(websocket: WebSocket):
     return token
 
 
-async def _listen_websocket_messages(
-    websocket: WebSocket,
-    container: FromDishka[AsyncContainer],
-    current_user: CurrentUser,
-):
+async def _wait_for_disconnect(websocket: WebSocket):
+    """
+    WebSocket используется только для серверных событий.
+
+    Цикл нужен, чтобы замечать разрыв соединения клиентом. Входящие
+    сообщения игнорируются: все действия выполняются через HTTP.
+    """
     while websocket.application_state == WebSocketState.CONNECTED:
-        raw_message: dict[str, Any] = await websocket.receive_json()
-        logger.debug(f"{raw_message} {type(raw_message)}")
-
-        message = IncomingMessage.from_dict(raw_message)
-
-        try:
-            if message:
-                await _handle_message(container, current_user, message)
-        except DomainException as e:
-            logger.error(
-                f"Error on handling message: {raw_message}\nError: {e.args}"
-            )
-            match e.topic:
-                case Topic.GAME:
-                    error = GameError.create(text=e.message)
-                    await websocket.send_text(error.to_json())
-
-
-async def _handle_message(
-    container: FromDishka[AsyncContainer],
-    current_user: CurrentUser,
-    ws_message: IncomingMessage,
-):
-    async with container() as request_container:
-        room_service = await request_container.get(RoomWebSocketService)
-        await room_service.handle_message(ws_message, current_user)
+        message = await websocket.receive_text()
+        logger.debug(f"Ignoring inbound WS message: {message}")

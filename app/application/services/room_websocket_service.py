@@ -1,15 +1,11 @@
 from fastapi import WebSocket
 
-from domain.enums import Topic
 from domain.ports import EventBus
 from domain.events import UserConnectedEvent, UserDisconnectedEvent
-from domain.exceptions import DomainException
 from infrastructure.logger import get_logger
 from infrastructure.websocket import WebSocketManager
 from presentation.http.v1.requests import CurrentUser
-from application.ws_message_handlers import GameWSMessageHandler
 from application.services.user_service import UserService
-from infrastructure.websocket.messages.incoming_message import IncomingMessage
 
 
 logger = get_logger(f"{__name__}.RoomWebSocketService")
@@ -19,12 +15,10 @@ class RoomWebSocketService:
     def __init__(
         self,
         websocket_manager: WebSocketManager,
-        game_websocket_handler: GameWSMessageHandler,
         user_service: UserService,
         event_bus: EventBus,
     ):
         self._websocket_manager = websocket_manager
-        self._game_handler = game_websocket_handler
         self._user_service = user_service
         self._event_bus = event_bus
 
@@ -85,20 +79,3 @@ class RoomWebSocketService:
                 username=current_user.username,
             )
         )
-
-    async def handle_message(
-        self,
-        message: IncomingMessage,
-        user: CurrentUser,
-    ):
-        logger.debug("handle_message")
-
-        match message.topic:
-            case Topic.GAME:
-                game_message = message.to_game_message()
-                await self._game_handler.handle_message(game_message, user)
-            case Topic.LOBBY:
-                raise DomainException(
-                    Topic.LOBBY,
-                    "Действия лобби выполняются через HTTP",
-                )

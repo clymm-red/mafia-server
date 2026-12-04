@@ -11,10 +11,12 @@ from .player_disabled import PlayerDisabledException
 from .user_not_in_lobby import UserNotInLobbyException
 from .voted_untargetable import VotedUntargetableException
 from .player_chosen_twice import PlayerChosenTwiceException
+from .unexpected_game_stage import UnexpectedGameStageException
 from .user_already_in_lobby import UserAlreadyInLobbyException
 from .voted_disabled_target import VotedDisabledTargetException
 from .cannot_kick_lobby_admin import CannotKickLobbyAdminException
 from .action_already_performed import ActionAlreadyPerformedException
+from .game_participant_not_found import GameParticipantNotFoundException
 from .lobby_participant_not_found import LobbyParticipantNotFoundException
 from .unexpected_websocket_message_action_type import (
     UnexpectedWebSocketMessageActionType,
@@ -31,6 +33,8 @@ __all__ = [
     "RoomNotFoundException",
     "LobbyNotReadyException",
     "NotLobbyAdminException",
+    "UnexpectedGameStageException",
+    "GameParticipantNotFoundException",
     "CannotKickLobbyAdminException",
     "LobbyParticipantNotFoundException",
     "PlayerDisabledException",

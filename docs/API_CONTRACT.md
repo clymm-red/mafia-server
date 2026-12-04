@@ -95,22 +95,47 @@ Info - просто сообщение
 Кикнутый игрок удаляется из лобби, все подключённые участники получают
 событие `UserKicked`, после чего WebSocket кикнутого закрывается.
 
-## Веб-сокеты
+### Игра
 
-Входящие сообщения (клиент → сервер) описываются парой **action + payload**.
-Исходящие сообщения (сервер → клиент) описываются тройкой
-**topic + event + payload**.
+Игровые действия выполняются через HTTP. `game_id` совпадает с `roomId`
+WebSocket-подключения.
 
-Общий вид входящего сообщения:
+Ночной ход (только в стадии `Night`)
+
+`POST /games/{game_id}/role-action`
 
 ```json
 {
-  "topic": "Lobby" | "Game",
-  "action": "<action>",
-  "timestamp": "2026-03-18T14:18:57.306565",
-  "payload": {}
+  "targetId": "user_id"
 }
 ```
+
+Голосование (только в стадии `DayVote`)
+
+`POST /games/{game_id}/vote`
+
+```json
+{
+  "targetId": "user_id"
+}
+```
+
+Завершить речь (в стадиях `DayIntro` и `DayTalk`)
+
+`POST /games/{game_id}/end-talk`
+
+Выйти из игры; WebSocket пользователя закрывается
+
+`POST /games/{game_id}/leave`
+
+Все ручки требуют авторизацию и возвращают `204 No Content`. Ошибки
+возвращаются HTTP-статусами: `403` — действие запрещено, `404` — игра или
+участник не найдены, `409` — действие недоступно на текущей стадии.
+
+## Веб-сокеты
+
+WebSocket используется только для серверных событий (сервер → клиент).
+Клиент отправляет игровые действия через HTTP.
 
 Общий вид исходящего сообщения:
 
@@ -124,67 +149,6 @@ Info - просто сообщение
 ```
 
 `timestamp` необязателен: если клиент его не передал, сервер подставит текущее время.
-
-## То, что отправляет клиент серверу
-
-Действия лобби по WebSocket больше не передаются — для них используются
-HTTP-ручки. По WebSocket клиент отправляет только игровые действия.
-
-### Игра
-
-Сделать ночной ход
-
-```json
-{
-  "topic": "Game",
-  "action": "RoleAction",
-  "timestamp": "2026-03-18T14:18:57.306565",
-  "payload": {
-    "roomId": "room_id",
-    "targetId": "target_id"
-  }
-}
-```
-
-Пропустить речь
-
-```json
-{
-  "topic": "Game",
-  "action": "EndTalk",
-  "timestamp": "2026-03-18T14:18:57.306565",
-  "payload": {
-    "roomId": "room_id"
-  }
-}
-```
-
-Проголосовать
-
-```json
-{
-  "topic": "Game",
-  "action": "Vote",
-  "timestamp": "2026-03-18T14:18:57.306565",
-  "payload": {
-    "roomId": "room_id",
-    "targetId": "target_id"
-  }
-}
-```
-
-Выйти из игры
-
-```json
-{
-  "topic": "Game",
-  "action": "Leave",
-  "timestamp": "2026-03-18T14:18:57.306565",
-  "payload": {
-    "roomId": "room_id"
-  }
-}
-```
 
 ## То, что отправляет сервер клиенту
 
@@ -431,9 +395,8 @@ HTTP-ручки. По WebSocket клиент отправляет только �
 ## Значения enum'ов
 
 - `Topic`: `Lobby`, `Game`
-- `GameAction`: `RoleAction`, `EndTalk`, `Vote`, `Leave`
 - `LobbyEvent`: `UserJoined`, `UserLeft`, `UserConnected`, `UserDisconnected`, `UserKicked`, `LobbyDeleted`, `GameStarted`
-- `GameEvent`: `GameFinished`, `Event`, `Info`, `Error`, `ActionRequest`, `StageChanged`, `RoleReceived`, `GameState`
+- `GameEvent`: `GameFinished`, `Event`, `Info`, `ActionRequest`, `StageChanged`, `RoleReceived`, `GameState`
 - `GameStage`: `DayIntro`, `DayTalk`, `DayVote`, `Night`
 - `GameStatus`: `In progress`, `Paused`, `Finished`
 - `Team`: `None`, `CitizenTeam`, `MafiaTeam`, `Neutral`

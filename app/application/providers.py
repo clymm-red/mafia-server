@@ -12,16 +12,19 @@ from application.services import (
     RoomWebSocketService,
 )
 from application.use_cases import (
+    VoteUseCase,
+    EndTalkUseCase,
     GetLobbyUseCase,
     JoinLobbyUseCase,
+    LeaveGameUseCase,
     LeaveLobbyUseCase,
+    RoleActionUseCase,
     CreateLobbyUseCase,
     GetAllLobbiesUseCase,
     KickLobbyUserUseCase,
     StartLobbyGameUseCase,
 )
 from infrastructure.websocket import WebSocketManager
-from application.ws_message_handlers import GameWSMessageHandler
 from infrastructure.redis.repositories import GameRepository, LobbyRepository
 from infrastructure.database.repositories import (
     UserRepository,
@@ -122,6 +125,39 @@ class ApplicationProvider(Provider):
         )
 
     @provide(scope=Scope.REQUEST)
+    def role_action_use_case(
+        self,
+        game_service: GameService,
+        game_manager: GameManagerService,
+    ) -> RoleActionUseCase:
+        return RoleActionUseCase(game_service, game_manager)
+
+    @provide(scope=Scope.REQUEST)
+    def vote_use_case(
+        self,
+        game_service: GameService,
+        game_manager: GameManagerService,
+    ) -> VoteUseCase:
+        return VoteUseCase(game_service, game_manager)
+
+    @provide(scope=Scope.REQUEST)
+    def end_talk_use_case(
+        self,
+        game_service: GameService,
+        game_manager: GameManagerService,
+    ) -> EndTalkUseCase:
+        return EndTalkUseCase(game_service, game_manager)
+
+    @provide(scope=Scope.REQUEST)
+    def leave_game_use_case(
+        self,
+        game_service: GameService,
+        game_manager: GameManagerService,
+        websocket_manager: WebSocketManager,
+    ) -> LeaveGameUseCase:
+        return LeaveGameUseCase(game_service, game_manager, websocket_manager)
+
+    @provide(scope=Scope.REQUEST)
     def user_service(
         self,
         user_repo: UserRepository,
@@ -138,27 +174,14 @@ class ApplicationProvider(Provider):
         return SecurityService(jwt_service, user_repo)
 
     @provide(scope=Scope.REQUEST)
-    def game_ws_handler(
-        self,
-        game_service: GameService,
-        game_manager: GameManagerService,
-        websocket_manager: WebSocketManager,
-    ) -> GameWSMessageHandler:
-        return GameWSMessageHandler(
-            game_service, game_manager, websocket_manager
-        )
-
-    @provide(scope=Scope.REQUEST)
     def room_ws_service(
         self,
         websocket_manager: WebSocketManager,
-        game_ws_handler: GameWSMessageHandler,
         user_service: UserService,
         event_bus: EventBus,
     ) -> RoomWebSocketService:
         return RoomWebSocketService(
             websocket_manager,
-            game_ws_handler,
             user_service,
             event_bus,
         )

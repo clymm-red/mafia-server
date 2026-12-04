@@ -4,12 +4,11 @@ from datetime import datetime
 from domain.enums import (
     Role,
     Team,
-    Topic,
     GameStage,
     GameStatus,
     PlayerStatus,
 )
-from domain.exceptions import DomainException
+from domain.exceptions import GameParticipantNotFoundException
 from domain.entities.user import User
 from infrastructure.logger import get_logger
 from domain.entities.player import Player
@@ -97,9 +96,12 @@ class Game:
                 break
 
         if not (actor and target):
-            raise DomainException(
-                Topic.GAME,
-                f"Actor or Target not found in game {self.id}",
+            if not actor:
+                raise GameParticipantNotFoundException(
+                    context_id=self.id, user_id=str(actor_id)
+                )
+            raise GameParticipantNotFoundException(
+                context_id=self.id, user_id=str(target_id)
             )
 
         result = actor.perform_role_action(target)
@@ -122,12 +124,13 @@ class Game:
                 break
 
         if not (actor and target):
-            exc = DomainException(
-                Topic.GAME,
-                f"Actor or Target not found in game {self.id}",
+            if not actor:
+                raise GameParticipantNotFoundException(
+                    context_id=self.id, user_id=str(actor_id)
+                )
+            raise GameParticipantNotFoundException(
+                context_id=self.id, user_id=str(target_id)
             )
-            logger.error(exc)
-            raise exc
 
         actor.set_vote(target)
         logger.debug(

@@ -6,7 +6,6 @@ class GameEvent(StrEnum):
 
     ACTION_REQUEST = "ActionRequest"
     GAME_STATE = "GameState"
-    ERROR = "Error"
     EVENT = "Event"
     GAME_FINISHED = "GameFinished"
     INFO = "Info"

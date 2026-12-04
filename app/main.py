@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from dishka.integrations.fastapi import FastapiProvider, setup_dishka
 
+from domain.enums import Topic
 from domain.providers import DomainProvider
 from domain.exceptions import (
     AppException,
@@ -17,7 +18,13 @@ from domain.exceptions import (
     RoomNotFoundException,
     LobbyNotReadyException,
     NotLobbyAdminException,
+    PlayerDisabledException,
+    PlayerChosenTwiceException,
+    VotedUntargetableException,
+    UnexpectedGameStageException,
+    VotedDisabledTargetException,
     CannotKickLobbyAdminException,
+    GameParticipantNotFoundException,
     LobbyParticipantNotFoundException,
 )
 from application.providers import ApplicationProvider
@@ -26,7 +33,11 @@ from presentation.providers import AuthProvider
 from infrastructure.providers import InfrastructureProvider
 from infrastructure.websocket import WebSocketManager
 from presentation.ws.v1.routers import rooms_router
-from presentation.http.v1.routers import users_router, lobbies_router
+from presentation.http.v1.routers import (
+    games_router,
+    users_router,
+    lobbies_router,
+)
 from infrastructure.s3.repositories import S3Repository
 from infrastructure.factories.db_session_factory import DBSessionFactory
 from infrastructure.websocket.lobby_expiry_listener import LobbyExpiryListener
@@ -120,10 +131,16 @@ def repo_exception_handler(_: Request, exc: RepoException):
 
 DOMAIN_EXCEPTION_STATUS_CODES: tuple[tuple[type[DomainException], int], ...] = (
     (RoomNotFoundException, status.HTTP_404_NOT_FOUND),
+    (GameParticipantNotFoundException, status.HTTP_404_NOT_FOUND),
     (NotLobbyAdminException, status.HTTP_403_FORBIDDEN),
+    (PlayerDisabledException, status.HTTP_403_FORBIDDEN),
     (CannotKickLobbyAdminException, status.HTTP_400_BAD_REQUEST),
     (LobbyParticipantNotFoundException, status.HTTP_404_NOT_FOUND),
     (LobbyNotReadyException, status.HTTP_409_CONFLICT),
+    (UnexpectedGameStageException, status.HTTP_409_CONFLICT),
+    (VotedDisabledTargetException, status.HTTP_409_CONFLICT),
+    (VotedUntargetableException, status.HTTP_409_CONFLICT),
+    (PlayerChosenTwiceException, status.HTTP_409_CONFLICT),
 )
 
 
@@ -135,8 +152,14 @@ def domain_exception_handler(_: Request, exc: DomainException):
             for exception_type, code in DOMAIN_EXCEPTION_STATUS_CODES
             if isinstance(exc, exception_type)
         ),
-        status.HTTP_405_METHOD_NOT_ALLOWED,
+        None,
     )
+    if status_code is None:
+        status_code = (
+            status.HTTP_409_CONFLICT
+            if exc.topic == Topic.GAME
+            else status.HTTP_405_METHOD_NOT_ALLOWED
+        )
     return JSONResponse(
         status_code=status_code,
         content={"detail": exc.message, "topic": exc.topic},
@@ -160,5 +183,6 @@ def app_exception_handler(_: Request, exc: AppException):
 
 
 app.include_router(users_router)
+app.include_router(games_router)
 app.include_router(lobbies_router)
 app.include_router(rooms_router)
