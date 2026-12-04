@@ -1,7 +1,6 @@
 from dishka import FromDishka, AsyncContainer
 from fastapi import WebSocket, WebSocketDisconnect
 from fastapi.routing import APIRouter
-from starlette.websockets import WebSocketState
 from dishka.integrations.fastapi import inject
 
 from application.services import SecurityService, RoomWebSocketService
@@ -70,13 +69,16 @@ def _extract_token(websocket: WebSocket):
     return token
 
 
-async def _wait_for_disconnect(websocket: WebSocket):
+async def _wait_for_disconnect(websocket: WebSocket) -> None:
     """
     WebSocket используется только для серверных событий.
 
     Цикл нужен, чтобы замечать разрыв соединения клиентом. Входящие
     сообщения игнорируются: все действия выполняются через HTTP.
     """
-    while websocket.application_state == WebSocketState.CONNECTED:
-        message = await websocket.receive_text()
-        logger.debug(f"Ignoring inbound WS message: {message}")
+    while True:
+        message = await websocket.receive()
+        if message["type"] == "websocket.disconnect":
+            return
+
+        logger.debug(f"Ignoring inbound WS message: {message.get('text')}")
