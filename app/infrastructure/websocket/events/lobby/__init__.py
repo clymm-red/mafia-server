@@ -1,3 +1,4 @@
+from .base import LobbyEvent
 from .user_left import UserLeft
 from .user_joined import UserJoined
 from .user_kicked import UserKicked
@@ -6,16 +7,6 @@ from .lobby_deleted import LobbyDeleted
 from .user_connected import UserConnected
 from .user_disconnected import UserDisconnected
 
-
-LobbyEvent = (
-    UserJoined
-    | UserLeft
-    | UserKicked
-    | UserConnected
-    | UserDisconnected
-    | LobbyDeleted
-    | GameStarted
-)
 
 __all__ = [
     "GameStarted",

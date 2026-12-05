@@ -4,12 +4,12 @@ from collections.abc import Callable, Awaitable
 
 from fastapi import WebSocket
 
-from infrastructure.websocket.events import WebSocketEvent, GameActionRequest
+from infrastructure.websocket.events import WebSocketEvent, GameActionRequested
 
 
 class RoomConnection:
     send_state_message: Callable[[str, UUID], Awaitable[None]]
-    last_action_request_event: GameActionRequest | None
+    last_action_request_event: GameActionRequested | None
 
     def __init__(
         self,

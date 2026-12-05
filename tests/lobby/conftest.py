@@ -8,8 +8,6 @@ from fastapi.testclient import TestClient
 from starlette.testclient import WebSocketTestSession
 from starlette.websockets import WebSocketDisconnect
 
-from domain.enums import LobbyEvent
-
 
 type Player = dict[str, str]
 
@@ -60,7 +58,7 @@ class LobbyApi:
         return json.loads(session.receive_text())
 
     def expect_event(
-        self, session: WebSocketTestSession, event: LobbyEvent
+        self, session: WebSocketTestSession, event: str
     ) -> dict[str, Any]:
         message = self.receive_event(session)
         assert message["event"] == event, message
@@ -76,7 +74,7 @@ class LobbyApi:
         with self.client.websocket_connect(
             f"rooms/{lobby_id}", headers=self.auth_headers(player)
         ) as session:
-            self.expect_event(session, LobbyEvent.USER_CONNECTED)
+            self.expect_event(session, "UserConnected")
             yield session
 
     def expect_socket_closed(self, session: WebSocketTestSession) -> None:

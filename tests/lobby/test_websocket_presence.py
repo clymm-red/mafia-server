@@ -4,8 +4,6 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from domain.enums import LobbyEvent
-
 
 def test_connect_broadcasts_user_connected_to_existing_members(
     lobby_api, players
@@ -20,7 +18,7 @@ def test_connect_broadcasts_user_connected_to_existing_members(
 
         stack.enter_context(lobby_api.connect(lobby_id, second))
 
-        event = lobby_api.expect_event(admin_ws, LobbyEvent.USER_CONNECTED)
+        event = lobby_api.expect_event(admin_ws, "UserConnected")
         assert event["payload"] == {
             "id": second_info["id"],
             "name": second_info["name"],
@@ -39,9 +37,9 @@ def test_disconnect_broadcasts_user_disconnected(
         admin_ws = stack.enter_context(lobby_api.connect(lobby_id, admin))
 
         with lobby_api.connect(lobby_id, second):
-            lobby_api.expect_event(admin_ws, LobbyEvent.USER_CONNECTED)
+            lobby_api.expect_event(admin_ws, "UserConnected")
 
-        event = lobby_api.expect_event(admin_ws, LobbyEvent.USER_DISCONNECTED)
+        event = lobby_api.expect_event(admin_ws, "UserDisconnected")
         assert event["payload"] == {
             "id": second_info["id"],
             "name": second_info["name"],

@@ -4,8 +4,6 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from domain.enums import LobbyEvent
-
 
 def test_join_adds_participant_and_broadcasts_user_joined(
     client: TestClient, lobby_api, players
@@ -22,7 +20,7 @@ def test_join_adds_participant_and_broadcasts_user_joined(
         ]
         assert second_info["id"] in participant_ids
 
-        event = lobby_api.expect_event(admin_ws, LobbyEvent.USER_JOINED)
+        event = lobby_api.expect_event(admin_ws, "UserJoined")
         assert event["payload"] == {
             "id": second_info["id"],
             "name": second_info["name"],
@@ -38,7 +36,7 @@ def test_repeated_join_is_idempotent(lobby_api, players):
         admin_ws = stack.enter_context(lobby_api.connect(lobby_id, admin))
 
         lobby_api.join(second, lobby_id)
-        lobby_api.expect_event(admin_ws, LobbyEvent.USER_JOINED)
+        lobby_api.expect_event(admin_ws, "UserJoined")
 
         repeated = lobby_api.join(second, lobby_id)
         participant_ids = [
@@ -49,7 +47,7 @@ def test_repeated_join_is_idempotent(lobby_api, players):
         # Если бы повторный join рассылал UserJoined, следующее событие
         # у админа было бы им, а не подключением по WebSocket.
         stack.enter_context(lobby_api.connect(lobby_id, second))
-        event = lobby_api.expect_event(admin_ws, LobbyEvent.USER_CONNECTED)
+        event = lobby_api.expect_event(admin_ws, "UserConnected")
         assert event["payload"]["id"] == second_info["id"]
 
 
@@ -64,14 +62,14 @@ def test_leave_removes_participant_and_broadcasts_user_left(
         admin_ws = stack.enter_context(lobby_api.connect(lobby_id, admin))
 
         lobby_api.join(second, lobby_id)
-        lobby_api.expect_event(admin_ws, LobbyEvent.USER_JOINED)
+        lobby_api.expect_event(admin_ws, "UserJoined")
 
         second_ws = stack.enter_context(lobby_api.connect(lobby_id, second))
-        lobby_api.expect_event(admin_ws, LobbyEvent.USER_CONNECTED)
+        lobby_api.expect_event(admin_ws, "UserConnected")
 
         lobby_api.leave(second, lobby_id)
 
-        left = lobby_api.expect_event(admin_ws, LobbyEvent.USER_LEFT)
+        left = lobby_api.expect_event(admin_ws, "UserLeft")
         assert left["payload"] == {
             "id": second_info["id"],
             "name": second_info["name"],

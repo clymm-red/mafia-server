@@ -8,8 +8,8 @@ class BaseEvent(BaseModel):
     """
     Базовый конверт WebSocket-события.
 
-    Топик задаётся в наследниках, тип события и payload — в конкретном
-    классе события.
+    `topic`, `event` и `payload` задаются в базовых классах событий и в
+    конкретных наследниках.
     """
 
     timestamp: str = Field(default_factory=lambda: datetime.now().isoformat())

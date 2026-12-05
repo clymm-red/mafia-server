@@ -1,22 +1,23 @@
-from typing import Self, Literal
+from uuid import UUID
+from typing import Self
 
-from domain.enums import Topic, GameEvent
-from infrastructure.websocket.events.base_event import BaseEvent
-from infrastructure.websocket.events.game.payloads import (
-    GameTextPayload,
-    GamePlayerRefPayload,
-)
+from infrastructure.websocket.events.game.base import GameEvent
+from infrastructure.websocket.events.base_payload import BasePayload
 
 
-class TalkStartedPayload(GameTextPayload):
-    player: GamePlayerRefPayload
+class TalkStartedPlayerPayload(BasePayload):
+    id: UUID
+    name: str
 
 
-class TalkStarted(BaseEvent):
-    topic: Literal[Topic.GAME] = Topic.GAME
-    event: Literal[GameEvent.TALK_STARTED] = GameEvent.TALK_STARTED
+class TalkStartedPayload(BasePayload):
+    text: str
+    player: TalkStartedPlayerPayload
+
+
+class TalkStarted(GameEvent):
     payload: TalkStartedPayload
 
     @classmethod
-    def create(cls, text: str, player: GamePlayerRefPayload) -> Self:
+    def create(cls, text: str, player: TalkStartedPlayerPayload) -> Self:
         return cls(payload=TalkStartedPayload(text=text, player=player))

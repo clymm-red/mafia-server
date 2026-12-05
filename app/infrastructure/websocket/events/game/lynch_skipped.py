@@ -1,15 +1,16 @@
-from typing import Self, Literal
+from typing import Self
 
-from domain.enums import Topic, GameEvent
-from infrastructure.websocket.events.base_event import BaseEvent
-from infrastructure.websocket.events.game.payloads import GameTextPayload
+from infrastructure.websocket.events.game.base import GameEvent
+from infrastructure.websocket.events.base_payload import BasePayload
 
 
-class LynchSkipped(BaseEvent):
-    topic: Literal[Topic.GAME] = Topic.GAME
-    event: Literal[GameEvent.LYNCH_SKIPPED] = GameEvent.LYNCH_SKIPPED
-    payload: GameTextPayload
+class LynchSkippedPayload(BasePayload):
+    text: str
+
+
+class LynchSkipped(GameEvent):
+    payload: LynchSkippedPayload
 
     @classmethod
     def create(cls, text: str) -> Self:
-        return cls(payload=GameTextPayload(text=text))
+        return cls(payload=LynchSkippedPayload(text=text))

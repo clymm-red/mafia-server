@@ -1,29 +1,30 @@
-from typing import Self, Literal
+from uuid import UUID
+from typing import Self
 
-from domain.enums import Topic, GameEvent
-from infrastructure.websocket.events.base_event import BaseEvent
-from infrastructure.websocket.events.game.payloads import (
-    GameTextPayload,
-    GamePlayerRefPayload,
-)
+from infrastructure.websocket.events.game.base import GameEvent
+from infrastructure.websocket.events.base_payload import BasePayload
 
 
-class VoteCastPayload(GameTextPayload):
-    player: GamePlayerRefPayload
-    target: GamePlayerRefPayload
+class VoteCastPlayerPayload(BasePayload):
+    id: UUID
+    name: str
 
 
-class VoteCast(BaseEvent):
-    topic: Literal[Topic.GAME] = Topic.GAME
-    event: Literal[GameEvent.VOTE_CAST] = GameEvent.VOTE_CAST
+class VoteCastPayload(BasePayload):
+    text: str
+    player: VoteCastPlayerPayload
+    target: VoteCastPlayerPayload
+
+
+class VoteCast(GameEvent):
     payload: VoteCastPayload
 
     @classmethod
     def create(
         cls,
         text: str,
-        player: GamePlayerRefPayload,
-        target: GamePlayerRefPayload,
+        player: VoteCastPlayerPayload,
+        target: VoteCastPlayerPayload,
     ) -> Self:
         return cls(
             payload=VoteCastPayload(text=text, player=player, target=target)

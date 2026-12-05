@@ -1,3 +1,4 @@
+import json
 import asyncio
 from uuid import UUID, uuid4
 from typing import cast
@@ -173,3 +174,13 @@ def test_user_connected_maps_to_lobby_event():
         assert message.payload.id == user_id
 
     asyncio.run(scenario())
+
+
+def test_lobby_event_envelope_uses_class_name_and_topic() -> None:
+    event = UserConnected.create(id=uuid4(), name="Alice")
+
+    dumped = json.loads(event.to_json())
+
+    assert set(dumped) == {"topic", "event", "timestamp", "payload"}
+    assert dumped["topic"] == "Lobby"
+    assert dumped["event"] == "UserConnected"

@@ -1,6 +1,5 @@
-from .game_info import GameInfo
+from .base import GameEvent
 from .vote_cast import VoteCast
-from .game_state import GameState
 from .talk_ended import TalkEnded
 from .night_ended import NightEnded
 from .talk_started import TalkStarted
@@ -9,34 +8,19 @@ from .game_finished import GameFinished
 from .lynch_skipped import LynchSkipped
 from .role_received import RoleReceived
 from .stage_changed import StageChanged
+from .game_info_sent import GameInfoSent
 from .player_lynched import PlayerLynched
-from .game_action_request import GameActionRequest
+from .game_state_sent import GameStateSent
+from .game_action_requested import GameActionRequested
 from .vote_candidates_announced import VoteCandidatesAnnounced
 
 
-GameEvent = (
-    GameFinished
-    | GameInfo
-    | GameActionRequest
-    | StageChanged
-    | RoleReceived
-    | GameState
-    | TalkStarted
-    | TalkEnded
-    | NightEnded
-    | VoteStarted
-    | VoteCast
-    | VoteCandidatesAnnounced
-    | LynchSkipped
-    | PlayerLynched
-)
-
 __all__ = [
-    "GameActionRequest",
+    "GameActionRequested",
     "GameEvent",
     "GameFinished",
-    "GameInfo",
-    "GameState",
+    "GameInfoSent",
+    "GameStateSent",
     "LynchSkipped",
     "NightEnded",
     "PlayerLynched",

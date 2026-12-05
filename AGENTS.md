@@ -164,6 +164,12 @@ toward ports, but do not perform opportunistic refactors without agreement.
 - The socket is server-to-client only: there is no incoming envelope. Player
   actions are HTTP requests.
 - Outgoing envelope: `topic`, `event`, `timestamp`, `payload`.
+- `topic` is a plain string literal (`"Lobby"` or `"Game"`); there is no
+  `Topic` enum.
+- Event classes inherit from `LobbyEvent` or `GameEvent`; `event` is a
+  computed field equal to the class name.
+- Event names are nouns followed by a past-tense verb, e.g. `UserJoined`,
+  `GameStateSent`.
 - `timestamp` is optional and defaults to the current time.
 - JSON is camelCase (`alias_generator=to_camel`) and unknown fields are
   forbidden on events.
@@ -176,17 +182,19 @@ directly by `GameManagerService`.
 
 Checklist for a new outgoing event:
 
-1. Add or reuse the value in `domain/enums/`.
-2. Add the payload and event classes under `events/{lobby,game}`.
-3. Export them in the package `__init__.py` and update `LobbyEvent`,
-   `GameEvent` or `WebSocketEvent`.
+1. Add the payload and event classes under `events/{lobby,game}`; inherit
+   from `LobbyEvent` or `GameEvent`.
+2. Name the class as a noun followed by a past-tense verb; the class name
+   becomes the wire `event`.
+3. Export it in the package `__init__.py` and update `WebSocketEvent`.
 4. Send the event from the matching handler or service.
 5. Update `docs/API_CONTRACT.md`.
 6. Update the Bruno collection if an HTTP endpoint is involved.
 
 Errors: domain exceptions are mapped to HTTP responses in `app/main.py`;
-there is no WebSocket error event. Enum values are part of the wire contract;
-never rename them without updating the client and `docs/API_CONTRACT.md`.
+there is no WebSocket error event. Event class names are part of the wire
+contract; never rename them without updating the client and
+`docs/API_CONTRACT.md`.
 
 ## Code conventions
 

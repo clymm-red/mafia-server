@@ -5,8 +5,6 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from domain.enums import LobbyEvent
-
 
 def _kick(client: TestClient, lobby_api, player, lobby_id, target_id):
     return client.post(
@@ -33,9 +31,9 @@ def test_admin_kick_removes_participant_and_notifies_everyone(
         third_ws = stack.enter_context(lobby_api.connect(lobby_id, third))
 
         # Вычитываем накопленные события подключений.
-        lobby_api.expect_event(admin_ws, LobbyEvent.USER_CONNECTED)
-        lobby_api.expect_event(admin_ws, LobbyEvent.USER_CONNECTED)
-        lobby_api.expect_event(target_ws, LobbyEvent.USER_CONNECTED)
+        lobby_api.expect_event(admin_ws, "UserConnected")
+        lobby_api.expect_event(admin_ws, "UserConnected")
+        lobby_api.expect_event(target_ws, "UserConnected")
 
         response = _kick(
             client,
@@ -50,7 +48,7 @@ def test_admin_kick_removes_participant_and_notifies_everyone(
 
         expected_payload = {"userId": target_info["id"]}
         for session in (admin_ws, target_ws, third_ws):
-            event = lobby_api.expect_event(session, LobbyEvent.USER_KICKED)
+            event = lobby_api.expect_event(session, "UserKicked")
             assert event["payload"] == expected_payload
 
         lobby_api.expect_socket_closed(target_ws)

@@ -1,7 +1,7 @@
-from typing import Self, Literal
+from typing import Self
 
-from domain.enums import Role, Topic, GameEvent
-from infrastructure.websocket.events.base_event import BaseEvent
+from domain.enums import Role
+from infrastructure.websocket.events.game.base import GameEvent
 from infrastructure.websocket.events.base_payload import BasePayload
 
 
@@ -10,9 +10,7 @@ class RoleReceivedPayload(BasePayload):
     role: Role
 
 
-class RoleReceived(BaseEvent):
-    topic: Literal[Topic.GAME] = Topic.GAME
-    event: Literal[GameEvent.ROLE_RECEIVED] = GameEvent.ROLE_RECEIVED
+class RoleReceived(GameEvent):
     payload: RoleReceivedPayload
 
     @classmethod

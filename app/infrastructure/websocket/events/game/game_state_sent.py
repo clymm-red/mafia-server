@@ -1,16 +1,14 @@
 from uuid import UUID
-from typing import Self, Literal
+from typing import Self
 from datetime import datetime
 
 from domain.enums import (
     Role,
     Team,
-    Topic,
-    GameEvent,
     GameStage,
     GameStatus,
 )
-from infrastructure.websocket.events.base_event import BaseEvent
+from infrastructure.websocket.events.game.base import GameEvent
 from infrastructure.websocket.events.base_payload import BasePayload
 
 
@@ -21,7 +19,7 @@ class GamePlayerPayload(BasePayload):
     is_alive: bool
 
 
-class GameStatePayload(BasePayload):
+class GameStateSentPayload(BasePayload):
     id: str
     players: list[GamePlayerPayload]
     admin: GamePlayerPayload
@@ -36,10 +34,8 @@ class GameStatePayload(BasePayload):
     round_count: int
 
 
-class GameState(BaseEvent):
-    topic: Literal[Topic.GAME] = Topic.GAME
-    event: Literal[GameEvent.GAME_STATE] = GameEvent.GAME_STATE
-    payload: GameStatePayload
+class GameStateSent(GameEvent):
+    payload: GameStateSentPayload
 
     @classmethod
     def create(
@@ -56,7 +52,7 @@ class GameState(BaseEvent):
         round_count: int,
     ) -> Self:
         return cls(
-            payload=GameStatePayload(
+            payload=GameStateSentPayload(
                 id=id,
                 players=players,
                 admin=admin,

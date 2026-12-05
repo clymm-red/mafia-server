@@ -2,8 +2,6 @@ from contextlib import ExitStack
 
 from fastapi.testclient import TestClient
 
-from domain.enums import LobbyEvent
-
 
 def test_admin_leave_deletes_lobby_and_notifies_members(
     client: TestClient, redis_client, lobby_api, players
@@ -19,16 +17,12 @@ def test_admin_leave_deletes_lobby_and_notifies_members(
         # Подключение второго участника уже прошло, но его событие ещё
         # лежит в очереди админа — вычитываем, чтобы дальше проверять
         # именно LobbyDeleted.
-        lobby_api.expect_event(admin_ws, LobbyEvent.USER_CONNECTED)
+        lobby_api.expect_event(admin_ws, "UserConnected")
 
         lobby_api.leave(admin, lobby_id)
 
-        admin_deleted = lobby_api.expect_event(
-            admin_ws, LobbyEvent.LOBBY_DELETED
-        )
-        second_deleted = lobby_api.expect_event(
-            second_ws, LobbyEvent.LOBBY_DELETED
-        )
+        admin_deleted = lobby_api.expect_event(admin_ws, "LobbyDeleted")
+        second_deleted = lobby_api.expect_event(second_ws, "LobbyDeleted")
 
         assert admin_deleted["payload"] == {"id": lobby_id}
         assert second_deleted["payload"] == {"id": lobby_id}

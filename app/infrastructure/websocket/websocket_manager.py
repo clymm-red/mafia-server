@@ -6,7 +6,7 @@ from fastapi import WebSocket
 
 from infrastructure.logger import get_logger
 from infrastructure.exceptions import WebSocketException
-from infrastructure.websocket.events import WebSocketEvent, GameActionRequest
+from infrastructure.websocket.events import WebSocketEvent, GameActionRequested
 from infrastructure.websocket.room_connection import RoomConnection
 
 
@@ -203,7 +203,7 @@ class WebSocketManager:
             if not connection.is_callback_set:
                 await self.send_to_one(event, room_id, user_id)
 
-            elif isinstance(event, GameActionRequest):
+            elif isinstance(event, GameActionRequested):
                 connection.last_action_request_event = event
 
             connection.is_disconnected = True

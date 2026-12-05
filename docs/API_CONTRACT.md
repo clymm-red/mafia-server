@@ -1,5 +1,5 @@
 Event - сообщение + отрисовка или изменение чего либо
-Info - просто сообщение
+GameInfoSent - просто сообщение
 
 ## HTTP
 
@@ -195,7 +195,9 @@ WebSocket используется только для серверных соб
 }
 ```
 
-`timestamp` необязателен: если клиент его не передал, сервер подставит текущее время.
+`timestamp` необязателен: если он не передан, сервер подставит текущее
+время. Имя `event` совпадает с именем класса события и строится по схеме
+«существительное + глагол в прошедшем времени».
 
 ## То, что отправляет сервер клиенту
 
@@ -473,7 +475,7 @@ WebSocket используется только для серверных соб
 ```json
 {
   "topic": "Game",
-  "event": "Info",
+  "event": "GameInfoSent",
   "timestamp": "2026-03-18T14:18:57.306565",
   "payload": {
     "text": "Текст сообщения"
@@ -486,7 +488,7 @@ WebSocket используется только для серверных соб
 ```json
 {
   "topic": "Game",
-  "event": "ActionRequest",
+  "event": "GameActionRequested",
   "timestamp": "2026-03-18T14:18:57.306565",
   "payload": {
     "text": "Выберите игрока",
@@ -528,7 +530,7 @@ WebSocket используется только для серверных соб
 ```json
 {
   "topic": "Game",
-  "event": "GameState",
+  "event": "GameStateSent",
   "timestamp": "2026-03-18T14:18:57.306565",
   "payload": {
     "id": "game_id",
@@ -557,11 +559,10 @@ WebSocket используется только для серверных соб
 }
 ```
 
-## Значения enum'ов
+## Значения enum'ов и имена событий
 
-- `Topic`: `Lobby`, `Game`
-- `LobbyEvent`: `UserJoined`, `UserLeft`, `UserConnected`, `UserDisconnected`, `UserKicked`, `LobbyDeleted`, `GameStarted`
-- `GameEvent`: `GameFinished`, `TalkStarted`, `TalkEnded`, `NightEnded`, `VoteStarted`, `VoteCast`, `VoteCandidatesAnnounced`, `LynchSkipped`, `PlayerLynched`, `Info`, `ActionRequest`, `StageChanged`, `RoleReceived`, `GameState`
+- События лобби: `UserJoined`, `UserLeft`, `UserConnected`, `UserDisconnected`, `UserKicked`, `LobbyDeleted`, `GameStarted`
+- События игры: `GameFinished`, `TalkStarted`, `TalkEnded`, `NightEnded`, `VoteStarted`, `VoteCast`, `VoteCandidatesAnnounced`, `LynchSkipped`, `PlayerLynched`, `GameInfoSent`, `GameActionRequested`, `StageChanged`, `RoleReceived`, `GameStateSent`
 - `GameStage`: `DayIntro`, `DayTalk`, `DayVote`, `Night`
 - `GameStatus`: `In progress`, `Paused`, `Finished`
 - `Team`: `None`, `CitizenTeam`, `MafiaTeam`, `Neutral`

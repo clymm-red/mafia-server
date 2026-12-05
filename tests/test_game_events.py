@@ -2,8 +2,8 @@
 
 import json
 from uuid import uuid4
+from collections.abc import Callable
 
-from domain.enums import GameEvent
 from infrastructure.websocket.events import (
     VoteCast,
     TalkEnded,
@@ -11,25 +11,45 @@ from infrastructure.websocket.events import (
     TalkStarted,
     VoteStarted,
     GameFinished,
+    GameInfoSent,
     LynchSkipped,
     PlayerLynched,
+    GameActionRequested,
     VoteCandidatesAnnounced,
 )
-from infrastructure.websocket.events.game.payloads import (
-    GamePlayerRefPayload,
+from infrastructure.websocket.events.game.vote_cast import (
+    VoteCastPlayerPayload,
+)
+from infrastructure.websocket.events.game.talk_ended import (
+    TalkEndedPlayerPayload,
+)
+from infrastructure.websocket.events.game.night_ended import (
+    NightEndedPlayerPayload,
+)
+from infrastructure.websocket.events.game.talk_started import (
+    TalkStartedPlayerPayload,
+)
+from infrastructure.websocket.events.game.vote_started import (
+    VoteStartedPlayerPayload,
+)
+from infrastructure.websocket.events.game.player_lynched import (
+    PlayerLynchedPlayerPayload,
+)
+from infrastructure.websocket.events.game.vote_candidates_announced import (
+    VoteCandidatesAnnouncedPlayerPayload,
 )
 
 
-def _player(name: str) -> GamePlayerRefPayload:
-    return GamePlayerRefPayload(id=uuid4(), name=name)
+def _player[T](name: str, payload_type: Callable[..., T]) -> T:
+    return payload_type(id=uuid4(), name=name)
 
 
 def test_talk_started_has_player() -> None:
-    player = _player("Alice")
+    player = _player("Alice", TalkStartedPlayerPayload)
     event = TalkStarted.create(text="Говорит игрок Alice", player=player)
 
     dumped = json.loads(event.to_json())
-    assert dumped["event"] == GameEvent.TALK_STARTED
+    assert dumped["event"] == "TalkStarted"
     assert dumped["payload"]["player"] == {
         "id": str(player.id),
         "name": "Alice",
@@ -37,22 +57,25 @@ def test_talk_started_has_player() -> None:
 
 
 def test_talk_ended_has_player() -> None:
-    player = _player("Alice")
+    player = _player("Alice", TalkEndedPlayerPayload)
     event = TalkEnded.create(text="Alice закончил говорить", player=player)
 
     dumped = json.loads(event.to_json())
-    assert dumped["event"] == GameEvent.TALK_ENDED
+    assert dumped["event"] == "TalkEnded"
     assert dumped["payload"]["player"]["name"] == "Alice"
 
 
 def test_night_ended_has_dead_players() -> None:
-    dead_players = [_player("Alice"), _player("Bob")]
+    dead_players = [
+        _player("Alice", NightEndedPlayerPayload),
+        _player("Bob", NightEndedPlayerPayload),
+    ]
     event = NightEnded.create(
         text="Ночью выбыли: Alice, Bob", dead_players=dead_players
     )
 
     dumped = json.loads(event.to_json())
-    assert dumped["event"] == GameEvent.NIGHT_ENDED
+    assert dumped["event"] == "NightEnded"
     assert [item["name"] for item in dumped["payload"]["deadPlayers"]] == [
         "Alice",
         "Bob",
@@ -60,17 +83,17 @@ def test_night_ended_has_dead_players() -> None:
 
 
 def test_vote_started_has_player() -> None:
-    player = _player("Alice")
+    player = _player("Alice", VoteStartedPlayerPayload)
     event = VoteStarted.create(text="Голосует игрок Alice", player=player)
 
     dumped = json.loads(event.to_json())
-    assert dumped["event"] == GameEvent.VOTE_STARTED
+    assert dumped["event"] == "VoteStarted"
     assert dumped["payload"]["player"]["name"] == "Alice"
 
 
 def test_vote_cast_has_player_and_target() -> None:
-    player = _player("Alice")
-    target = _player("Bob")
+    player = _player("Alice", VoteCastPlayerPayload)
+    target = _player("Bob", VoteCastPlayerPayload)
     event = VoteCast.create(
         text="Alice проголосовал за Bob",
         player=player,
@@ -78,20 +101,23 @@ def test_vote_cast_has_player_and_target() -> None:
     )
 
     dumped = json.loads(event.to_json())
-    assert dumped["event"] == GameEvent.VOTE_CAST
+    assert dumped["event"] == "VoteCast"
     assert dumped["payload"]["player"]["name"] == "Alice"
     assert dumped["payload"]["target"]["name"] == "Bob"
 
 
 def test_vote_candidates_announced_has_candidates() -> None:
-    candidates = [_player("Alice"), _player("Bob")]
+    candidates = [
+        _player("Alice", VoteCandidatesAnnouncedPlayerPayload),
+        _player("Bob", VoteCandidatesAnnouncedPlayerPayload),
+    ]
     event = VoteCandidatesAnnounced.create(
         text="Кандидаты на выбытие: Alice, Bob",
         candidates=candidates,
     )
 
     dumped = json.loads(event.to_json())
-    assert dumped["event"] == GameEvent.VOTE_CANDIDATES_ANNOUNCED
+    assert dumped["event"] == "VoteCandidatesAnnounced"
     assert [item["name"] for item in dumped["payload"]["candidates"]] == [
         "Alice",
         "Bob",
@@ -104,20 +130,20 @@ def test_lynch_skipped_has_only_text() -> None:
     )
 
     dumped = json.loads(event.to_json())
-    assert dumped["event"] == GameEvent.LYNCH_SKIPPED
+    assert dumped["event"] == "LynchSkipped"
     assert dumped["payload"] == {
         "text": "Город не определился с кандидатом на выбытие"
     }
 
 
 def test_player_lynched_has_player() -> None:
-    player = _player("Alice")
+    player = _player("Alice", PlayerLynchedPlayerPayload)
     event = PlayerLynched.create(
         text="Игрок Alice выбыл из игры", player=player
     )
 
     dumped = json.loads(event.to_json())
-    assert dumped["event"] == GameEvent.PLAYER_LYNCHED
+    assert dumped["event"] == "PlayerLynched"
     assert dumped["payload"]["player"]["name"] == "Alice"
 
 
@@ -125,4 +151,28 @@ def test_game_finished_still_works() -> None:
     event = GameFinished.create(text="Игра окончилась")
 
     dumped = json.loads(event.to_json())
-    assert dumped["event"] == GameEvent.GAME_FINISHED
+    assert dumped["event"] == "GameFinished"
+
+
+def test_game_info_sent_uses_class_name() -> None:
+    event = GameInfoSent.create(text="Информация")
+
+    dumped = json.loads(event.to_json())
+    assert dumped["event"] == "GameInfoSent"
+    assert dumped["topic"] == "Game"
+
+
+def test_game_action_requested_uses_past_tense_name() -> None:
+    event = GameActionRequested.create(text="Выберите игрока", timeout=30)
+
+    dumped = json.loads(event.to_json())
+    assert dumped["event"] == "GameActionRequested"
+    assert dumped["topic"] == "Game"
+
+
+def test_game_event_envelope_shape() -> None:
+    event = GameInfoSent.create(text="Информация")
+
+    dumped = json.loads(event.to_json())
+
+    assert set(dumped) == {"topic", "event", "timestamp", "payload"}

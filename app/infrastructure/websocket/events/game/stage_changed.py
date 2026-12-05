@@ -1,7 +1,7 @@
-from typing import Self, Literal
+from typing import Self
 
-from domain.enums import Topic, GameEvent, GameStage
-from infrastructure.websocket.events.base_event import BaseEvent
+from domain.enums import GameStage
+from infrastructure.websocket.events.game.base import GameEvent
 from infrastructure.websocket.events.base_payload import BasePayload
 
 
@@ -10,9 +10,7 @@ class StageChangedPayload(BasePayload):
     text: str
 
 
-class StageChanged(BaseEvent):
-    topic: Literal[Topic.GAME] = Topic.GAME
-    event: Literal[GameEvent.STAGE_CHANGED] = GameEvent.STAGE_CHANGED
+class StageChanged(GameEvent):
     payload: StageChangedPayload
 
     @classmethod
