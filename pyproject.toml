@@ -31,5 +31,5 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-python_files = ["test_*.py", "*_test.py", "tests.py"]
+python_files = ["test_*.py", "*_test.py"]
 pythonpath = ["app"]

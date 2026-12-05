@@ -56,6 +56,38 @@ def test_login_with_wrong_password_returns_401(client: TestClient) -> None:
     assert body["type"] == "InvalidCredentials"
 
 
+def test_register_rejects_short_username(client: TestClient) -> None:
+    response = client.post(
+        "users/register",
+        json={
+            "username": "ab",
+            "email": f"{_unique_username()}@mafia.local",
+            "password": PASSWORD,
+        },
+    )
+
+    assert response.status_code == 422, response.text
+    body = response.json()
+    assert set(body) == {"type", "message"}
+    assert body["type"] == "InvalidUsername"
+
+
+def test_register_rejects_invalid_email(client: TestClient) -> None:
+    response = client.post(
+        "users/register",
+        json={
+            "username": _unique_username(),
+            "email": "not-an-email",
+            "password": PASSWORD,
+        },
+    )
+
+    assert response.status_code == 422, response.text
+    body = response.json()
+    assert set(body) == {"type", "message"}
+    assert body["type"] == "InvalidEmail"
+
+
 def test_duplicate_register_returns_409(client: TestClient) -> None:
     username = _unique_username()
     _register(client, username)
