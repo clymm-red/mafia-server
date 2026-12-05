@@ -20,7 +20,8 @@ def auth_headers(player: dict[str, str]) -> dict[str, str]:
 def get_user_id(client: TestClient, player: dict[str, str]) -> str:
     response = client.get("users/me", headers=auth_headers(player))
     assert response.status_code == 200, response.text
-    return response.json()["id"]
+    user_id: str = response.json()["id"]
+    return user_id
 
 
 def test_anyone_can_get_avatar_without_token(

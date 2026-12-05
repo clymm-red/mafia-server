@@ -1,9 +1,18 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import redis
 from fastapi.testclient import TestClient
 
 
+if TYPE_CHECKING:
+    from conftest import LobbyApi
+
+
 def test_create_lobby_returns_admin_as_participant(
-    client: TestClient, lobby_api, players
-):
+    client: TestClient, lobby_api: LobbyApi, players: list[dict[str, str]]
+) -> None:
     admin = players[0]
     admin_info = lobby_api.get_me(admin)
 
@@ -22,7 +31,9 @@ def test_create_lobby_returns_admin_as_participant(
     assert lobby["participants"] == [admin_info]
 
 
-def test_created_lobby_is_listed(client: TestClient, lobby_api, players):
+def test_created_lobby_is_listed(
+    client: TestClient, lobby_api: LobbyApi, players: list[dict[str, str]]
+) -> None:
     lobby_id = lobby_api.create(players[0])
 
     response = client.get("lobbies/")
@@ -32,7 +43,11 @@ def test_created_lobby_is_listed(client: TestClient, lobby_api, players):
     assert lobby_id in lobby_ids
 
 
-def test_create_lobby_stores_state_in_redis(redis_client, lobby_api, players):
+def test_create_lobby_stores_state_in_redis(
+    redis_client: redis.Redis,
+    lobby_api: LobbyApi,
+    players: list[dict[str, str]],
+) -> None:
     admin = players[0]
     admin_id = lobby_api.get_me(admin)["id"]
 

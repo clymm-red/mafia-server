@@ -24,7 +24,7 @@ class SqlAlchemyAvatarRepository(AvatarRepository):
         self,
         session_factory: DBSessionFactory,
         s3_repository: ObjectStorage,
-    ):
+    ) -> None:
         self.session_factory = session_factory
         self._s3_repository = s3_repository
 
@@ -141,7 +141,10 @@ class SqlAlchemyAvatarRepository(AvatarRepository):
             row = result.one_or_none()
             if row is None:
                 return None
-            return row.file_key, row.content_type, row.updated_at
+            file_key: str = row.file_key
+            content_type: str = row.content_type
+            updated_at: datetime | None = row.updated_at
+            return file_key, content_type, updated_at
 
     @handle_database_errors
     async def _upsert_avatar_metadata(
@@ -151,7 +154,7 @@ class SqlAlchemyAvatarRepository(AvatarRepository):
         filename: str | None,
         content_type: str | None,
         file_size: int,
-    ):
+    ) -> None:
         """Сохраняет метаданные в БД"""
         session = await self.session_factory.get_session()
         async with session:
@@ -180,7 +183,7 @@ class SqlAlchemyAvatarRepository(AvatarRepository):
                     session.add(avatar_model)
 
     @handle_database_errors
-    async def _delete_avatar_record(self, user_id: UUID):
+    async def _delete_avatar_record(self, user_id: UUID) -> None:
         """Удаляет метаданные из БД"""
         session = await self.session_factory.get_session()
         async with session:

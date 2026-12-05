@@ -1,5 +1,5 @@
 from uuid import UUID
-from typing import Any
+from typing import Any, Self
 from datetime import datetime
 
 
@@ -11,7 +11,7 @@ class LobbyModel:
         max_players: int,
         participant_ids: list[str | UUID],
         created_at: str | None = None,
-    ):
+    ) -> None:
         self.id = id
         self.admin_id = (
             str(admin_id) if isinstance(admin_id, UUID) else admin_id
@@ -25,7 +25,7 @@ class LobbyModel:
                 self.participant_ids.append(user_id)
         self.created_at = created_at or datetime.now().isoformat()
 
-    def to_dict(self):
+    def to_dict(self) -> dict[Any, Any]:
         return {
             "id": self.id,
             "admin_id": self.admin_id,
@@ -34,7 +34,7 @@ class LobbyModel:
         }
 
     @classmethod
-    def from_redis_data(cls, data: dict[str, Any]):
+    def from_redis_data(cls, data: dict[str, Any]) -> Self:
         return cls(
             id=data["id"],
             admin_id=data["admin_id"],

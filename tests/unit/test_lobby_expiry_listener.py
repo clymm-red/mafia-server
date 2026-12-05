@@ -2,6 +2,7 @@ import os
 import asyncio
 from types import SimpleNamespace
 from typing import Any, cast
+from collections.abc import AsyncIterator
 
 from redis.asyncio import Redis, from_url
 
@@ -11,7 +12,7 @@ from infrastructure.websocket.lobby_expiry_listener import LobbyExpiryListener
 
 
 class FakePubSub:
-    def __init__(self, messages: list[dict[str, Any]] | None = None):
+    def __init__(self, messages: list[dict[str, Any]] | None = None) -> None:
         self._messages = messages or []
         self.patterns: list[str] = []
         self.closed = False
@@ -19,7 +20,7 @@ class FakePubSub:
     async def psubscribe(self, pattern: str) -> None:
         self.patterns.append(pattern)
 
-    async def listen(self):
+    async def listen(self) -> AsyncIterator[dict[str, Any]]:
         for message in self._messages:
             yield message
         # Держим цикл запущенным, как настоящий pubsub до отмены задачи.
@@ -35,7 +36,7 @@ class FakeRedis:
         pubsub: FakePubSub,
         config: str = "",
         db: int = 0,
-    ):
+    ) -> None:
         self._pubsub = pubsub
         self._config = config
         self.config_set_calls: list[tuple[str, str]] = []
@@ -53,7 +54,7 @@ class FakeRedis:
 
 
 class RecordingEventBus(EventBus):
-    def __init__(self, fail_first: bool = False):
+    def __init__(self, fail_first: bool = False) -> None:
         self.events: list[LobbyDeletedEvent] = []
         self.published = asyncio.Event()
         self._fail_first = fail_first
@@ -83,7 +84,7 @@ def _make_listener(
     return listener, redis, pubsub, event_bus
 
 
-def test_expired_lobby_key_publishes_lobby_deleted():
+def test_expired_lobby_key_publishes_lobby_deleted() -> None:
     async def scenario() -> None:
         messages = [
             {"type": "psubscribe", "data": "__keyevent@0__:expired"},
@@ -109,7 +110,7 @@ def test_expired_lobby_key_publishes_lobby_deleted():
     asyncio.run(scenario())
 
 
-def test_non_lobby_keys_are_ignored():
+def test_non_lobby_keys_are_ignored() -> None:
     async def scenario() -> None:
         messages = [
             {"type": "pmessage", "data": "lobby_participants:abc123"},
@@ -129,7 +130,7 @@ def test_non_lobby_keys_are_ignored():
     asyncio.run(scenario())
 
 
-def test_stop_cancels_listener_and_closes_pubsub():
+def test_stop_cancels_listener_and_closes_pubsub() -> None:
     async def scenario() -> None:
         listener, _, pubsub, _ = _make_listener()
 
@@ -141,7 +142,7 @@ def test_stop_cancels_listener_and_closes_pubsub():
     asyncio.run(scenario())
 
 
-def test_start_does_not_override_existing_notification_flags():
+def test_start_does_not_override_existing_notification_flags() -> None:
     async def scenario() -> None:
         listener, redis, _, _ = _make_listener(config="KxE")
 
@@ -154,7 +155,7 @@ def test_start_does_not_override_existing_notification_flags():
     asyncio.run(scenario())
 
 
-def test_publish_error_does_not_stop_listener():
+def test_publish_error_does_not_stop_listener() -> None:
     async def scenario() -> None:
         messages = [
             {"type": "pmessage", "data": "lobby:first"},
@@ -173,7 +174,7 @@ def test_publish_error_does_not_stop_listener():
     asyncio.run(scenario())
 
 
-def test_real_redis_expiry_publishes_lobby_deleted():
+def test_real_redis_expiry_publishes_lobby_deleted() -> None:
     async def scenario() -> None:
         url = os.getenv("REDIS_URL", "redis://localhost:6379")
         redis = from_url(url, decode_responses=True)

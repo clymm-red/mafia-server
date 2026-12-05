@@ -2,6 +2,7 @@ import json
 from typing import cast
 
 from fastapi import Request
+from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from fastapi.testclient import TestClient
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -22,8 +23,9 @@ from presentation.http.errors.handlers import (
 REQUEST = cast(Request, None)
 
 
-def _body(response) -> dict[str, str]:
-    return json.loads(response.body)
+def _body(response: JSONResponse) -> dict[str, str]:
+    body: dict[str, str] = json.loads(bytes(response.body))
+    return body
 
 
 def test_every_business_error_has_handler() -> None:

@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Self
 
 from domain.enums import Role
 
@@ -17,14 +17,14 @@ class PlayerModel:
         votes_count: int,
         role_name: Role,
         status_list: str,
-    ):
+    ) -> None:
         self.user_id = user_id
         self.is_alive = is_alive
         self.votes_count = int(votes_count)
         self.role_name = role_name
         self.status_list = status_list
 
-    def to_dict(self):
+    def to_dict(self) -> dict[Any, Any]:
         return {
             "user_id": self.user_id,
             "is_alive": self.is_alive,
@@ -34,7 +34,7 @@ class PlayerModel:
         }
 
     @classmethod
-    def from_redis_data(cls, data: dict[str, Any]):
+    def from_redis_data(cls, data: dict[str, Any]) -> Self:
         return cls(
             user_id=data["user_id"],
             is_alive=data["is_alive"],

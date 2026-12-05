@@ -13,7 +13,7 @@ class LoginUseCase:
         self,
         user_repository: UserRepository,
         security_service: SecurityService,
-    ):
+    ) -> None:
         self._user_repository = user_repository
         self._security_service = security_service
 

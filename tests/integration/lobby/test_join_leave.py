@@ -1,12 +1,20 @@
+from __future__ import annotations
+
 from uuid import uuid4
+from typing import TYPE_CHECKING
 from contextlib import ExitStack
 
+import redis
 from fastapi.testclient import TestClient
 
 
+if TYPE_CHECKING:
+    from conftest import LobbyApi
+
+
 def test_join_adds_participant_and_broadcasts_user_joined(
-    client: TestClient, lobby_api, players
-):
+    client: TestClient, lobby_api: LobbyApi, players: list[dict[str, str]]
+) -> None:
     admin, second = players[0], players[1]
     second_info = lobby_api.get_me(second)
     lobby_id = lobby_api.create(admin)
@@ -26,7 +34,9 @@ def test_join_adds_participant_and_broadcasts_user_joined(
         }
 
 
-def test_repeated_join_is_idempotent(lobby_api, players):
+def test_repeated_join_is_idempotent(
+    lobby_api: LobbyApi, players: list[dict[str, str]]
+) -> None:
     admin, second = players[0], players[1]
     second_info = lobby_api.get_me(second)
     lobby_id = lobby_api.create(admin)
@@ -51,8 +61,11 @@ def test_repeated_join_is_idempotent(lobby_api, players):
 
 
 def test_leave_removes_participant_and_broadcasts_user_left(
-    client: TestClient, redis_client, lobby_api, players
-):
+    client: TestClient,
+    redis_client: redis.Redis,
+    lobby_api: LobbyApi,
+    players: list[dict[str, str]],
+) -> None:
     admin, second = players[0], players[1]
     second_info = lobby_api.get_me(second)
     lobby_id = lobby_api.create(admin)
@@ -88,7 +101,9 @@ def test_leave_removes_participant_and_broadcasts_user_left(
     assert not redis_client.hexists("active_users", second_info["id"])
 
 
-def test_join_unknown_lobby_returns_404(client: TestClient, lobby_api, players):
+def test_join_unknown_lobby_returns_404(
+    client: TestClient, lobby_api: LobbyApi, players: list[dict[str, str]]
+) -> None:
     response = client.post(
         f"lobbies/{uuid4().hex[:8]}/join",
         headers=lobby_api.auth_headers(players[0]),
@@ -98,7 +113,9 @@ def test_join_unknown_lobby_returns_404(client: TestClient, lobby_api, players):
     assert response.json()["type"] == "LobbyNotFound"
 
 
-def test_join_full_lobby_returns_409(client: TestClient, lobby_api, players):
+def test_join_full_lobby_returns_409(
+    client: TestClient, lobby_api: LobbyApi, players: list[dict[str, str]]
+) -> None:
     admin, second = players[0], players[1]
     lobby_id = lobby_api.create(admin, max_players=1)
 
@@ -112,8 +129,8 @@ def test_join_full_lobby_returns_409(client: TestClient, lobby_api, players):
 
 
 def test_join_while_in_another_lobby_returns_409(
-    client: TestClient, lobby_api, players
-):
+    client: TestClient, lobby_api: LobbyApi, players: list[dict[str, str]]
+) -> None:
     first, second = players[0], players[1]
     first_lobby_id = lobby_api.create(first)
     lobby_api.create(second)
@@ -128,8 +145,8 @@ def test_join_while_in_another_lobby_returns_409(
 
 
 def test_leave_unknown_lobby_returns_404(
-    client: TestClient, lobby_api, players
-):
+    client: TestClient, lobby_api: LobbyApi, players: list[dict[str, str]]
+) -> None:
     response = client.post(
         f"lobbies/{uuid4().hex[:8]}/leave",
         headers=lobby_api.auth_headers(players[0]),
@@ -140,8 +157,8 @@ def test_leave_unknown_lobby_returns_404(
 
 
 def test_leave_without_membership_returns_404(
-    client: TestClient, lobby_api, players
-):
+    client: TestClient, lobby_api: LobbyApi, players: list[dict[str, str]]
+) -> None:
     admin, outsider = players[0], players[1]
     lobby_id = lobby_api.create(admin)
 
@@ -154,7 +171,9 @@ def test_leave_without_membership_returns_404(
     assert response.json()["type"] == "UserNotInLobby"
 
 
-def test_leave_revokes_websocket_access(client: TestClient, lobby_api, players):
+def test_leave_revokes_websocket_access(
+    client: TestClient, lobby_api: LobbyApi, players: list[dict[str, str]]
+) -> None:
     admin, second = players[0], players[1]
     lobby_id = lobby_api.create(admin)
 

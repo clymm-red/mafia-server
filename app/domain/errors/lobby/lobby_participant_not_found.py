@@ -9,7 +9,7 @@ class LobbyParticipantNotFoundError(ModelNotFoundError):
         lobby_id: str | None = None,
         user_id: str | None = None,
         message: str | None = None,
-    ):
+    ) -> None:
         self.lobby_id = lobby_id
         self.user_id = user_id
         if message is None and lobby_id is not None and user_id is not None:

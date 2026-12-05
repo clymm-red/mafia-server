@@ -1,10 +1,25 @@
-from uuid import uuid4
+from __future__ import annotations
+
+from uuid import UUID, uuid4
+from typing import TYPE_CHECKING
 from contextlib import ExitStack
 
+import redis
+from httpx2 import Response
 from fastapi.testclient import TestClient
 
 
-def _kick(client: TestClient, lobby_api, player, lobby_id, target_id):
+if TYPE_CHECKING:
+    from conftest import LobbyApi
+
+
+def _kick(
+    client: TestClient,
+    lobby_api: LobbyApi,
+    player: dict[str, str],
+    lobby_id: str,
+    target_id: str | UUID,
+) -> Response:
     return client.post(
         f"lobbies/{lobby_id}/kick",
         json={"targetId": str(target_id)},
@@ -13,8 +28,11 @@ def _kick(client: TestClient, lobby_api, player, lobby_id, target_id):
 
 
 def test_admin_kick_removes_participant_and_notifies_everyone(
-    client: TestClient, redis_client, lobby_api, players
-):
+    client: TestClient,
+    redis_client: redis.Redis,
+    lobby_api: LobbyApi,
+    players: list[dict[str, str]],
+) -> None:
     admin, target, third = players[0], players[1], players[2]
     target_info = lobby_api.get_me(target)
     third_info = lobby_api.get_me(third)
@@ -73,7 +91,9 @@ def test_admin_kick_removes_participant_and_notifies_everyone(
         lobby_api.expect_socket_closed_with_code(session, 4401)
 
 
-def test_non_admin_cannot_kick(client: TestClient, lobby_api, players):
+def test_non_admin_cannot_kick(
+    client: TestClient, lobby_api: LobbyApi, players: list[dict[str, str]]
+) -> None:
     admin, attacker, target = players[0], players[1], players[2]
     target_info = lobby_api.get_me(target)
     lobby_id = lobby_api.create(admin)
@@ -102,7 +122,9 @@ def test_non_admin_cannot_kick(client: TestClient, lobby_api, players):
     assert target_info["id"] in participant_ids
 
 
-def test_admin_cannot_kick_self(client: TestClient, lobby_api, players):
+def test_admin_cannot_kick_self(
+    client: TestClient, lobby_api: LobbyApi, players: list[dict[str, str]]
+) -> None:
     admin = players[0]
     admin_info = lobby_api.get_me(admin)
     lobby_id = lobby_api.create(admin)
@@ -118,7 +140,9 @@ def test_admin_cannot_kick_self(client: TestClient, lobby_api, players):
     assert response.status_code == 400, response.text
 
 
-def test_kick_unknown_participant(client: TestClient, lobby_api, players):
+def test_kick_unknown_participant(
+    client: TestClient, lobby_api: LobbyApi, players: list[dict[str, str]]
+) -> None:
     admin = players[0]
     lobby_id = lobby_api.create(admin)
 
@@ -133,7 +157,9 @@ def test_kick_unknown_participant(client: TestClient, lobby_api, players):
     assert response.status_code == 404, response.text
 
 
-def test_kick_unknown_lobby(client: TestClient, lobby_api, players):
+def test_kick_unknown_lobby(
+    client: TestClient, lobby_api: LobbyApi, players: list[dict[str, str]]
+) -> None:
     response = _kick(
         client,
         lobby_api,

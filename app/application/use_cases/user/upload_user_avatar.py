@@ -8,7 +8,7 @@ logger = get_logger(f"{__name__}.UploadUserAvatarUseCase")
 
 
 class UploadUserAvatarUseCase:
-    def __init__(self, avatar_repository: AvatarRepository):
+    def __init__(self, avatar_repository: AvatarRepository) -> None:
         self._avatar_repository = avatar_repository
 
     async def execute(

@@ -12,7 +12,7 @@ class RefreshTokenUseCase:
         self,
         jwt_service: JWTService,
         security_service: SecurityService,
-    ):
+    ) -> None:
         self._jwt_service = jwt_service
         self._security_service = security_service
 

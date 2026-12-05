@@ -37,7 +37,7 @@ lobbies_router = APIRouter(prefix="/lobbies", tags=["lobbies"])
 @inject
 async def get_all_lobbies(
     use_case: FromDishka[GetAllLobbiesUseCase],
-):
+) -> list[LobbyResponse]:
     lobbies = await use_case.execute()
     return [to_lobby_response(lobby) for lobby in lobbies]
 
@@ -51,7 +51,7 @@ async def create_lobby(
     req: LobbyCreate,
     use_case: FromDishka[CreateLobbyUseCase],
     current_user: FromDishka[CurrentUser],
-):
+) -> LobbyResponse:
     lobby = await use_case.execute(req.max_players, current_user.id)
     return to_lobby_response(lobby)
 
@@ -65,7 +65,7 @@ async def get_lobby_by_id(
     lobby_id: str,
     use_case: FromDishka[GetLobbyUseCase],
     _: FromDishka[CurrentUser],
-):
+) -> LobbyResponse:
     lobby = await use_case.execute(lobby_id)
     return to_lobby_response(lobby)
 
@@ -79,7 +79,7 @@ async def join_lobby(
     lobby_id: str,
     use_case: FromDishka[JoinLobbyUseCase],
     current_user: FromDishka[CurrentUser],
-):
+) -> LobbyResponse:
     result = await use_case.execute(
         lobby_id, current_user.id, current_user.username
     )
@@ -95,7 +95,7 @@ async def leave_lobby(
     lobby_id: str,
     use_case: FromDishka[LeaveLobbyUseCase],
     current_user: FromDishka[CurrentUser],
-):
+) -> LobbyLeaveResponse:
     await use_case.execute(lobby_id, current_user.id, current_user.username)
 
     return LobbyLeaveResponse(
@@ -114,7 +114,7 @@ async def start_lobby_game(
     req: LobbyStart,
     use_case: FromDishka[StartLobbyGameUseCase],
     current_user: FromDishka[CurrentUser],
-):
+) -> LobbyStartResponse:
     result = await use_case.execute(
         lobby_id, current_user.id, RoleSet(req.role_set)
     )
@@ -132,7 +132,7 @@ async def kick_lobby_user(
     req: LobbyKick,
     use_case: FromDishka[KickLobbyUserUseCase],
     current_user: FromDishka[CurrentUser],
-):
+) -> LobbyKickResponse:
     await use_case.execute(lobby_id, current_user.id, req.target_id)
 
     return LobbyKickResponse(user_id=req.target_id)

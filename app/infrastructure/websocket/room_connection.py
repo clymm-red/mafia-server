@@ -17,7 +17,7 @@ class RoomConnection:
         self,
         websocket: WebSocketTransport,
         message_queue: asyncio.Queue[WebSocketMessage],
-    ):
+    ) -> None:
         self.websocket = websocket
         self.message_queue = message_queue
         self.is_disconnected = False

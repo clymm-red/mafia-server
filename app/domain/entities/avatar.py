@@ -25,7 +25,7 @@ class Avatar:
     created_at: datetime | None = None
     updated_at: datetime | None = None
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if not self.content_type.startswith("image/"):
             raise InvalidAvatarError("Only image files are allowed")
 

@@ -3,8 +3,8 @@ fix = true
 src = ['app', 'test']
 
 [lint]
-select = ["I", "F", "FAST", "E", "W", "PERF", "UP"]
-ignore = []
+select = ['ANN', 'E', 'F', 'FAST', 'I', 'N', 'PERF', 'PYI', 'UP', 'W']
+ignore = ["N818"]
 
 [format]
 quote-style = "double"

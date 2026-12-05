@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+from collections.abc import AsyncGenerator
 
 from dishka import make_async_container
 from fastapi import FastAPI
@@ -27,7 +28,7 @@ logger = get_logger(__name__, 10)
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI):
+async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
     logger.debug("Mafia server started")
     db_session_factory = await container.get(DBSessionFactory)
     await db_session_factory.create_tables()

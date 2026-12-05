@@ -13,7 +13,7 @@ logger = get_logger(f"{__name__}.S3ClientFactory")
 
 
 class S3ClientFactory:
-    def __init__(self):
+    def __init__(self) -> None:
         self._client: BaseClient | None = None
         self._operation_count = 0
 
@@ -27,13 +27,14 @@ class S3ClientFactory:
         endpoint_url = env.rustfs.address
         if "://" not in endpoint_url:
             endpoint_url = f"http://{endpoint_url}"
-        return boto3.client(
+        client: BaseClient = boto3.client(
             "s3",
             endpoint_url=endpoint_url,
             aws_access_key_id=env.rustfs.access_key,
             aws_secret_access_key=env.rustfs.secret_key,
             config=config,
         )
+        return client
 
     def create_client(self) -> BaseClient:
         """Возвращает клиент, создавая его лениво (один на фабрику)"""
@@ -43,7 +44,7 @@ class S3ClientFactory:
             logger.info("S3 client created successfully")
         return self._client
 
-    def close_client(self):
+    def close_client(self) -> None:
         if self._client:
             logger.info("Closing S3 client...")
             self._client.close()

@@ -18,7 +18,7 @@ class RoomWebSocketService:
         self,
         websocket_manager: WebSocketNotifier,
         event_bus: EventBus,
-    ):
+    ) -> None:
         self._websocket_manager = websocket_manager
         self._event_bus = event_bus
 
@@ -61,7 +61,7 @@ class RoomWebSocketService:
         room_id: str,
         session: RoomSessionDTO,
         websocket: WebSocketTransport,
-    ):
+    ) -> None:
         logger.debug("unsubscribe_room_webscoket")
 
         connection = await self._websocket_manager.handle_disconnect(

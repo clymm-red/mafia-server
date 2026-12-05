@@ -41,7 +41,7 @@ class Game:
         game_stage: GameStage = GameStage.DAY_INTRO,
         finish_date: datetime | None = None,
         round_count: int = 0,
-    ):
+    ) -> None:
         self.id = id
         self.players = players
         self.admin = admin
@@ -111,7 +111,7 @@ class Game:
         )
         return result if isinstance(result, bool) else None
 
-    async def process_vote(self, actor_id: UUID, target_id: UUID):
+    async def process_vote(self, actor_id: UUID, target_id: UUID) -> None:
         actor = None
         target = None
 
@@ -202,7 +202,7 @@ class Game:
 
         return self.game_stage
 
-    async def manage_players_statuses(self):
+    async def manage_players_statuses(self) -> None:
         for player in self.players:
             if not player.is_alive:
                 continue
@@ -216,7 +216,7 @@ class Game:
                         new_status_list.append(PlayerStatus.DISABLED_PREV)
             player.status_list = new_status_list
 
-    async def clear_players_votes(self):
+    async def clear_players_votes(self) -> None:
         logger.debug(f"{self.id} clear_players_votes")
         for player in self.players:
             player.votes_count = 0

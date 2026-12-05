@@ -1,5 +1,5 @@
 from uuid import UUID
-from typing import Any
+from typing import Any, Self
 from datetime import datetime
 
 from domain.enums import Team, GameStage, GameStatus
@@ -17,7 +17,7 @@ class GameModel:
         game_stage: GameStage,
         winner_team: Team | None,
         finish_date: str | None,
-    ):
+    ) -> None:
         self.id = id
         self.player_ids: list[str] = []
         for player_user_id in player_ids:
@@ -35,7 +35,7 @@ class GameModel:
         self.winner_team = winner_team
         self.finish_date = finish_date
 
-    def to_dict(self):
+    def to_dict(self) -> dict[Any, Any]:
         return {
             "id": self.id,
             "admin_id": self.admin_id,
@@ -48,7 +48,7 @@ class GameModel:
         }
 
     @classmethod
-    def from_redis_data(cls, data: dict[str, Any]):
+    def from_redis_data(cls, data: dict[str, Any]) -> Self:
         return cls(
             id=data["id"],
             player_ids=data["player_ids"],

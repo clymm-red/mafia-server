@@ -1,6 +1,13 @@
 [environment]
 root = ["./app"]
+extra-paths = ["./tests/integration/lobby"]
 
 [rules]
+possibly-unresolved-reference = "error"
+incompatible-method-override = "error"
+dynamic-function-decorator-return = "error"
+unused-ignore-comment = "error"
+blanket-ignore-comment = "error"
+unsound-return = "error"
 missing-argument = "warn"
-invalid-await = "ignore"  # Спасибо тем кто, делал redis-py
+invalid-await = "ignore" # Спасибо тем кто, делал redis-py

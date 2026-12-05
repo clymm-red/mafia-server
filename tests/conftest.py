@@ -28,8 +28,8 @@ class MockProvider(Provider):
             )
 
 
-def _value_factory(value: Any) -> Callable[[], Any]:
-    def factory() -> Any:
+def _value_factory(value: object) -> Callable[[], object]:
+    def factory() -> object:
         return value
 
     return factory

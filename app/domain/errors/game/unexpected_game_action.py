@@ -9,7 +9,7 @@ class UnexpectedGameActionError(InvalidActionError):
         provided: str | None = None,
         expected: str | None = None,
         message: str | None = None,
-    ):
+    ) -> None:
         self.provided = provided
         self.expected = expected
         if message is None and provided is not None and expected is not None:

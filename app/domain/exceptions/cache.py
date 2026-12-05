@@ -7,5 +7,5 @@ class CacheException(DomainException):
     def __init__(
         self,
         message: str = "Ошибка кэша",
-    ):
+    ) -> None:
         super().__init__(message)

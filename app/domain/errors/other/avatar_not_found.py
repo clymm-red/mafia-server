@@ -8,7 +8,7 @@ class AvatarNotFoundError(ModelNotFoundError):
         self,
         user_id: str | None = None,
         message: str | None = None,
-    ):
+    ) -> None:
         self.user_id = user_id
         if message is None and user_id is not None:
             message = f"Аватарка пользователя {user_id} не найдена"

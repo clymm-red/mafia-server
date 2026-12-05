@@ -29,7 +29,7 @@ def _user(user_id: UUID) -> User:
     )
 
 
-def test_get_current_user_rejects_token_without_subject():
+def test_get_current_user_rejects_token_without_subject() -> None:
     async def scenario() -> None:
         jwt_service = AsyncMock(spec=JWTService)
         jwt_service.decode_access_token.return_value = {}
@@ -44,7 +44,7 @@ def test_get_current_user_rejects_token_without_subject():
     asyncio.run(scenario())
 
 
-def test_get_current_user_rejects_unknown_user():
+def test_get_current_user_rejects_unknown_user() -> None:
     async def scenario() -> None:
         jwt_service = AsyncMock(spec=JWTService)
         jwt_service.decode_access_token.return_value = {"sub": "ghost"}
@@ -58,7 +58,7 @@ def test_get_current_user_rejects_unknown_user():
     asyncio.run(scenario())
 
 
-def test_refresh_rejects_token_without_subject():
+def test_refresh_rejects_token_without_subject() -> None:
     async def scenario() -> None:
         jwt_service = AsyncMock(spec=JWTService)
         jwt_service.decode_refresh_token.return_value = {}
@@ -73,7 +73,7 @@ def test_refresh_rejects_token_without_subject():
     asyncio.run(scenario())
 
 
-def test_authenticate_room_token_returns_session():
+def test_authenticate_room_token_returns_session() -> None:
     async def scenario() -> None:
         user_id = uuid4()
         data = {"sub": str(user_id), "room_id": "room-1", "jti": "jti-1"}
@@ -103,7 +103,7 @@ def test_authenticate_room_token_returns_session():
 
 
 @pytest.mark.parametrize("missing", ["room_id", "jti"])
-def test_authenticate_room_token_rejects_incomplete_token(missing: str):
+def test_authenticate_room_token_rejects_incomplete_token(missing: str) -> None:
     async def scenario() -> None:
         data = {
             "sub": str(uuid4()),
@@ -127,7 +127,7 @@ def test_authenticate_room_token_rejects_incomplete_token(missing: str):
     asyncio.run(scenario())
 
 
-def test_authenticate_room_token_rejects_token_without_subject():
+def test_authenticate_room_token_rejects_token_without_subject() -> None:
     async def scenario() -> None:
         jwt_service = AsyncMock(spec=JWTService)
         jwt_service.decode_room_token.return_value = {
@@ -148,7 +148,7 @@ def test_authenticate_room_token_rejects_token_without_subject():
     asyncio.run(scenario())
 
 
-def test_authenticate_room_token_rejects_malformed_subject():
+def test_authenticate_room_token_rejects_malformed_subject() -> None:
     async def scenario() -> None:
         jwt_service = AsyncMock(spec=JWTService)
         jwt_service.decode_room_token.return_value = {
@@ -170,7 +170,7 @@ def test_authenticate_room_token_rejects_malformed_subject():
     asyncio.run(scenario())
 
 
-def test_authenticate_room_token_rejects_unknown_user():
+def test_authenticate_room_token_rejects_unknown_user() -> None:
     async def scenario() -> None:
         user_id = uuid4()
         jwt_service = AsyncMock(spec=JWTService)

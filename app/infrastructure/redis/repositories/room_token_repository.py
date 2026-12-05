@@ -25,7 +25,7 @@ class RedisRoomTokenRepository(RoomTokenRepository):
       было отозвать все токены комнаты при её удалении или завершении игры.
     """
 
-    def __init__(self, redis_client: redis.Redis):
+    def __init__(self, redis_client: redis.Redis) -> None:
         self._redis = redis_client
         self._TOKEN_KEY = "room_token:{user_id}"
         self._ROOM_USERS_KEY = "room_token_users:{room_id}"

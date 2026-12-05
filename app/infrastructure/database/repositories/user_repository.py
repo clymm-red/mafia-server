@@ -18,7 +18,7 @@ logger = get_logger(f"{__name__}.SqlAlchemyUserRepository")
 
 
 class SqlAlchemyUserRepository(UserRepository):
-    def __init__(self, session_factory: DBSessionFactory):
+    def __init__(self, session_factory: DBSessionFactory) -> None:
         self.session_factory = session_factory
 
     @handle_database_errors

@@ -4,7 +4,7 @@ from application.mappers import to_lobby_dto
 
 
 class GetAllLobbiesUseCase:
-    def __init__(self, lobby_repository: LobbyRepository):
+    def __init__(self, lobby_repository: LobbyRepository) -> None:
         self._lobby_repository = lobby_repository
 
     async def execute(self) -> list[LobbyDTO]:

@@ -21,12 +21,12 @@ logger = get_logger(f"{__name__}.RoleDistributionService", 30)
 
 
 class RoleDistributionService:
-    def __init__(self):
+    def __init__(self) -> None:
         pass
 
     async def create_players_with_roles(
         self, users: list[User], role_set: RoleSet
-    ):
+    ) -> list[Player]:
         """
         Получить список Player из списка User, с рапределёнными ролями
         из набора названий ролей
@@ -58,7 +58,7 @@ class RoleDistributionService:
         return players
 
     async def _get_recommended_role_names_by_list(
-        self, player_count, role_set: RoleSet
+        self, player_count: int, role_set: RoleSet
     ) -> list[Role]:
         logger.debug("get_recommended_roles_by_list")
         players_remaining = player_count

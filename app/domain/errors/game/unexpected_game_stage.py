@@ -9,7 +9,7 @@ class UnexpectedGameStageError(ConflictError):
         game_id: str | None = None,
         stage: str | None = None,
         message: str | None = None,
-    ):
+    ) -> None:
         self.game_id = game_id
         self.stage = stage
         if message is None and game_id is not None and stage is not None:

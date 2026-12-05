@@ -33,7 +33,7 @@ class WebSocketEventBus(EventBus):
         self,
         lobby_event_handler: LobbyWebSocketEventHandler,
         game_event_handler: GameWebSocketEventHandler,
-    ):
+    ) -> None:
         self._lobby_event_handler = lobby_event_handler
         self._game_event_handler = game_event_handler
 

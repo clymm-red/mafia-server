@@ -23,7 +23,7 @@ class StartLobbyGameUseCase:
         game_service: GameService,
         game_manager: GameManagerService,
         websocket_manager: WebSocketNotifier,
-    ):
+    ) -> None:
         self._lobby_repository = lobby_repository
         self._game_service = game_service
         self._game_manager = game_manager

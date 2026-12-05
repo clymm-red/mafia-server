@@ -25,7 +25,7 @@ class IssueRoomTokenUseCase:
         jwt_service: JWTService,
         room_token_repository: RoomTokenRepository,
         user_service: UserService,
-    ):
+    ) -> None:
         self._jwt_service = jwt_service
         self._room_token_repository = room_token_repository
         self._user_service = user_service

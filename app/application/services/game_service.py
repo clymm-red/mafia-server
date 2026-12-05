@@ -30,7 +30,7 @@ class GameService:
         role_distribution_service: RoleDistributionService,
         room_token_repository: RoomTokenRepository,
         game_lock_service: GameLockService,
-    ):
+    ) -> None:
         self._game_repository = game_repository
         self._lobby_repository = lobby_repository
         self._role_distribution_service = role_distribution_service
@@ -129,7 +129,7 @@ class GameService:
             raise GameNotFoundError(game_id=game_id)
         return game
 
-    async def delete_game(self, game_id: str):
+    async def delete_game(self, game_id: str) -> None:
         logger.debug(f"delete_game ({game_id})")
         async with self._game_lock_service.acquire(game_id):
             await self._game_repository.delete_game(game_id)
@@ -175,7 +175,7 @@ class GameService:
             await self.save_game(game)
             return game
 
-    async def leave_game(self, game_id: str, player_user_id: UUID):
+    async def leave_game(self, game_id: str, player_user_id: UUID) -> None:
         logger.debug(f"leave_game ({game_id}, {player_user_id}")
         async with self._game_lock_service.acquire(game_id):
             game_deleted = await self._game_repository.remove_player(

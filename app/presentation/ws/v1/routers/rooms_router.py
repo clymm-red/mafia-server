@@ -28,7 +28,7 @@ WS_NOT_A_MEMBER = 4403
 @inject
 async def room_websocket(
     room_id: str, websocket: WebSocket, container: FromDishka[AsyncContainer]
-):
+) -> None:
     logger.debug("room_websocket")
     token, uses_subprotocol = _extract_room_token(websocket)
 
@@ -111,7 +111,7 @@ def _extract_room_token(websocket: WebSocket) -> tuple[str, bool]:
     ``new WebSocket(url, ["room-token", token])``. Заголовок оставлен для
     не-браузерных клиентов и тестов.
     """
-    subprotocols = websocket.scope.get("subprotocols") or []
+    subprotocols: list[str] = websocket.scope.get("subprotocols") or []
     if ROOM_TOKEN_SUBPROTOCOL in subprotocols:
         index = subprotocols.index(ROOM_TOKEN_SUBPROTOCOL)
         if index + 1 < len(subprotocols):

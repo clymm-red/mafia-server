@@ -15,7 +15,7 @@ class UserService:
         user_repository: UserRepository,
         lobby_repository: LobbyRepository,
         game_repository: GameRepository,
-    ):
+    ) -> None:
         self._user_repository = user_repository
         self._lobby_repository = lobby_repository
         self._game_repository = game_repository

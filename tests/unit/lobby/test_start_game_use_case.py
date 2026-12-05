@@ -10,7 +10,7 @@ from domain.value_objects import RoleSet
 from application.use_cases.lobby import StartLobbyGameUseCase
 
 
-def test_start_game_creates_and_starts_game():
+def test_start_game_creates_and_starts_game() -> None:
     async def scenario() -> None:
         admin_id, second_id = uuid4(), uuid4()
         lobby = SimpleNamespace(

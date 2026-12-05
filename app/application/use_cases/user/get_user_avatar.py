@@ -9,7 +9,7 @@ logger = get_logger(f"{__name__}.GetUserAvatarUseCase")
 
 
 class GetUserAvatarUseCase:
-    def __init__(self, avatar_repository: AvatarRepository):
+    def __init__(self, avatar_repository: AvatarRepository) -> None:
         self._avatar_repository = avatar_repository
 
     async def execute(self, user_id: UUID) -> AvatarContent | None:

@@ -7,5 +7,5 @@ class LLMException(DomainException):
     def __init__(
         self,
         message: str = "Ошибка LLM-сервиса",
-    ):
+    ) -> None:
         super().__init__(message)

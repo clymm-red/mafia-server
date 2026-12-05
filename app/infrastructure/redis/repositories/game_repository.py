@@ -37,7 +37,7 @@ class RedisGameRepository(GameRepository):
         self,
         redis_client: Redis,
         user_repository: UserRepository,
-    ):
+    ) -> None:
         self.redis = redis_client
         self._user_repository = user_repository
 
@@ -336,7 +336,7 @@ class RedisGameRepository(GameRepository):
 
         return GameModel.from_redis_data(game_data)
 
-    async def _save_game_to_db(self, game_id: str, lobby: GameModel):
+    async def _save_game_to_db(self, game_id: str, lobby: GameModel) -> None:
         """
         Асинхронное сохранение игры в БД (история).
         Вызывается после создания игры.

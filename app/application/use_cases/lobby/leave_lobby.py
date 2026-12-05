@@ -15,7 +15,7 @@ class LeaveLobbyUseCase:
         self,
         lobby_repository: LobbyRepository,
         event_bus: EventBus,
-    ):
+    ) -> None:
         self._lobby_repository = lobby_repository
         self._event_bus = event_bus
 

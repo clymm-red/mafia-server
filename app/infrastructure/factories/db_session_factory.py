@@ -10,7 +10,7 @@ from infrastructure.environment import env
 from infrastructure.database.models import Base
 
 
-def get_db_url():
+def get_db_url() -> URL:
     pg = env.postgres
 
     db_url: URL = URL.create(
@@ -30,7 +30,7 @@ logger = get_logger(f"{__name__}.DBSessionFactory")
 class DBSessionFactory:
     session_count: int = 0
 
-    def __init__(self):
+    def __init__(self) -> None:
         database_url = get_db_url()
         self.engine = create_async_engine(database_url, echo=False)
         self.session_maker = async_sessionmaker(self.engine)

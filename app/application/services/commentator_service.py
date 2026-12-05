@@ -15,7 +15,7 @@ class CommentatorService:
         game_event: str,
         example: str,
         extra_data: dict[str, str] | None = None,
-    ):
+    ) -> str:
         logger.info(f"Commenting on {game_event}")
         try:
             comment = await self._llm_client.generate_text(

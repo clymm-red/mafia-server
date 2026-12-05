@@ -19,7 +19,7 @@ async def issue_room_token(
     room_id: str,
     use_case: FromDishka[IssueRoomTokenUseCase],
     current_user: FromDishka[CurrentUser],
-):
+) -> RoomTokenResponse:
     issued = await use_case.execute(room_id, current_user.id)
 
     return RoomTokenResponse(

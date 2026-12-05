@@ -1,4 +1,5 @@
 import os
+from collections.abc import Iterator
 
 import redis
 import pytest
@@ -8,24 +9,24 @@ from main import app
 
 
 @pytest.fixture(scope="session")
-def client():
+def client() -> Iterator[TestClient]:
     with TestClient(app, base_url="http://localhost:8000") as c:
         yield c
 
 
 @pytest.fixture(scope="session")
-def redis_client():
+def redis_client() -> redis.Redis:
     url = os.getenv("REDIS_URL", "redis://localhost:6379")
     return redis.Redis.from_url(url, decode_responses=True)
 
 
 @pytest.fixture(scope="session")
-def players(client):
+def players(client: TestClient) -> list[dict[str, str]]:
     """Регистрация и логин пяти игроков.
 
     Возвращает список {access_token, refresh_token}.
     """
-    result = []
+    result: list[dict[str, str]] = []
     for i in range(1, 6):
         username = f"User{i}"
         password = f"Userpwd{i}"
@@ -60,7 +61,7 @@ def players(client):
 
 
 @pytest.fixture(autouse=True)
-def _clean_redis(redis_client):
+def _clean_redis(redis_client: redis.Redis) -> Iterator[None]:
     """Изоляция интеграционных тестов: лобби/активные игроки живут в Redis
     (TTL 20 мин), поэтому чистим до и после каждого теста."""
     redis_client.flushall()

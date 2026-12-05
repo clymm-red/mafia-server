@@ -102,7 +102,7 @@ class WebSocketManager(WebSocketNotifier):
         connection.is_disconnected = True
         return connection
 
-    async def disconnect(self, room_id: str, user_id: UUID):
+    async def disconnect(self, room_id: str, user_id: UUID) -> None:
         logger.debug("disconnect")
         connection = await self.handle_disconnect(room_id, user_id)
         if connection:
@@ -133,7 +133,7 @@ class WebSocketManager(WebSocketNotifier):
                     f"{user_id} в комнате {room_id}: {e}"
                 )
 
-    async def delete_all_connections(self, room_id: str):
+    async def delete_all_connections(self, room_id: str) -> None:
         logger.debug("disconnect_all")
         room_connections = self.active_connections.pop(room_id, {})
 
@@ -160,7 +160,7 @@ class WebSocketManager(WebSocketNotifier):
 
     async def send_to_one(
         self, message: WebSocketMessage, room_id: str, user_id: UUID
-    ):
+    ) -> None:
         """
         Отправить событие игроку user_id в комнате room_id
         """
@@ -183,7 +183,7 @@ class WebSocketManager(WebSocketNotifier):
 
     async def send_to_many(
         self, message: WebSocketMessage, room_id: str, user_ids: list[UUID]
-    ):
+    ) -> None:
         logger.debug("send_to_many")
         for user_id in user_ids:
             await self.send_to_one(message, room_id, user_id)
@@ -193,7 +193,7 @@ class WebSocketManager(WebSocketNotifier):
         message: WebSocketMessage,
         room_id: str,
         exclude: set[UUID] | None = None,
-    ):
+    ) -> None:
         logger.debug("send_broadcast")
         room_connections = self.active_connections.get(room_id)
         if not room_connections:
@@ -212,7 +212,7 @@ class WebSocketManager(WebSocketNotifier):
         room_id: str,
         user_id: UUID,
         callback: Callable[[str, UUID], Awaitable[None]],
-    ):
+    ) -> None:
         connection = await self.get_room_connection(room_id, user_id)
         if not connection:
             logger.error("Невозможно применить callback к подключению")
@@ -225,7 +225,7 @@ class WebSocketManager(WebSocketNotifier):
         connection: RoomConnection,
         room_id: str,
         user_id: UUID,
-    ):
+    ) -> None:
         if connection.is_callback_set:
             # отправить данные об игре вне очереди
             connection.is_disconnected = False
@@ -254,7 +254,7 @@ class WebSocketManager(WebSocketNotifier):
 
     async def clear_last_action_request_event(
         self, room_id: str, user_id: UUID
-    ):
+    ) -> None:
         connection = await self.get_room_connection(room_id, user_id)
         if not connection:
             return

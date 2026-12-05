@@ -8,6 +8,6 @@ class InvalidTokenError(AuthenticationError):
         self,
         message: str | None = None,
         expected_token: str | None = None,
-    ):
+    ) -> None:
         self.expected_token = expected_token
         super().__init__(message)

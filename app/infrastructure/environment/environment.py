@@ -20,7 +20,7 @@ class Environment:
     rustfs: RustFS
     llm: LLMClient
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.postgres = Environment.__load(PostgreSQL)
         self.redis = Environment.__load(Redis)
         self.jwt = Environment.__load(JWT)
@@ -68,7 +68,7 @@ class _LazyEnvironment:
     def __init__(self) -> None:
         self._environment: Environment | None = None
 
-    def __getattr__(self, name: str) -> Any:
+    def __getattr__(self, name: str) -> object:
         environment = self._environment
         if environment is None:
             environment = Environment()

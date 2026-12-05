@@ -36,7 +36,8 @@ class LobbyApi:
             headers=self.auth_headers(player),
         )
         assert response.status_code == 200, response.text
-        return response.json()["id"]
+        lobby_id: str = response.json()["id"]
+        return lobby_id
 
     def join(self, player: Player, lobby_id: str) -> dict[str, Any]:
         response = self.client.post(
@@ -52,9 +53,12 @@ class LobbyApi:
             headers=self.auth_headers(player),
         )
         assert response.status_code == 200, response.text
-        return response.json()["token"]
+        token: str = response.json()["token"]
+        return token
 
-    def connect_with_token(self, room_id: str, token: str):
+    def connect_with_token(
+        self, room_id: str, token: str
+    ) -> WebSocketTestSession:
         return self.client.websocket_connect(
             f"rooms/{room_id}",
             subprotocols=["room-token", token],

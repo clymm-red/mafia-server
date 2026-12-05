@@ -2,6 +2,7 @@
 
 import re
 from pathlib import Path
+from collections.abc import Iterator
 
 
 APP_DIR = Path(__file__).resolve().parents[2] / "app"
@@ -37,7 +38,7 @@ FORBIDDEN_IMPORTS: dict[str, tuple[str, ...]] = {
 }
 
 
-def _iter_python_files(layer: str):
+def _iter_python_files(layer: str) -> Iterator[Path]:
     for path in (APP_DIR / layer).rglob("*.py"):
         if "__pycache__" not in path.parts:
             yield path

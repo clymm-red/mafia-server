@@ -29,7 +29,7 @@ class LobbyWebSocketEventHandler:
         self,
         websocket_manager: WebSocketManager,
         room_token_repository: RoomTokenRepository,
-    ):
+    ) -> None:
         self._websocket_manager = websocket_manager
         self._room_token_repository = room_token_repository
 

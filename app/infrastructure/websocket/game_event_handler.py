@@ -10,7 +10,7 @@ logger = get_logger(f"{__name__}.GameWebSocketEventHandler")
 class GameWebSocketEventHandler:
     """Рассылает доменные события игры участникам комнаты."""
 
-    def __init__(self, websocket_manager: WebSocketManager):
+    def __init__(self, websocket_manager: WebSocketManager) -> None:
         self._websocket_manager = websocket_manager
 
     async def handle(self, event: GameDomainEvent) -> None:

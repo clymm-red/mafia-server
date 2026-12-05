@@ -17,7 +17,7 @@ class LeaveGameUseCase:
         game_service: GameService,
         game_manager: GameManagerService,
         websocket_manager: WebSocketNotifier,
-    ):
+    ) -> None:
         self._game_service = game_service
         self._game_manager = game_manager
         self._websocket_manager = websocket_manager

@@ -15,13 +15,13 @@ logger = get_logger(f"{__name__}.JWTService", 10)
 
 
 class JWTService:
-    def __init__(self, settings: JWTSettings):
+    def __init__(self, settings: JWTSettings) -> None:
         self._secret_key = settings.secret_key
         self._algorithm = settings.algorithm
 
     async def create_access_token(
         self, jwt_claims: dict[str, Any], expires_in_minutes: int
-    ):
+    ) -> str:
         logger.debug("create_access_token")
         payload = jwt_claims.copy()
         expire = datetime.now(UTC) + timedelta(minutes=expires_in_minutes)
@@ -41,7 +41,7 @@ class JWTService:
 
     async def create_refresh_token(
         self, jwt_claims: dict[str, Any], expires_in_days: int
-    ):
+    ) -> str:
         logger.debug("create_refresh_token")
         payload = jwt_claims.copy()
         expire = datetime.now(UTC) + timedelta(days=expires_in_days)

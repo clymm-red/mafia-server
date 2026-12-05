@@ -48,7 +48,7 @@ logger = get_logger(__name__, 10)
 users_router = APIRouter(prefix="/users", tags=["users"])
 
 
-def set_refresh_token_to_cookie(response: Response, refresh_token: str):
+def set_refresh_token_to_cookie(response: Response, refresh_token: str) -> None:
     age_30days = 60 * 60 * 24 * 30
 
     response.set_cookie(
@@ -90,7 +90,7 @@ def _avatar_response(request: Request, avatar: AvatarContent) -> Response:
     )
 
 
-def delete_refresh_token_from_cookie(response: Response):
+def delete_refresh_token_from_cookie(response: Response) -> None:
     response.delete_cookie(
         key="refreshToken",
         httponly=True,
@@ -114,7 +114,7 @@ async def login(
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
     use_case: FromDishka[LoginUseCase],
     response: Response,
-):
+) -> AccessToken:
     logger.debug("/login")
     token_pair = await use_case.execute(form_data.username, form_data.password)
     set_refresh_token_to_cookie(response, token_pair.refresh_token)
@@ -128,7 +128,7 @@ async def register(
     request: UserCreate,
     use_case: FromDishka[RegisterUserUseCase],
     response: Response,
-):
+) -> AccessToken:
     result = await use_case.execute(
         request.username, request.email, request.password
     )
@@ -143,7 +143,7 @@ async def refresh(
     use_case: FromDishka[RefreshTokenUseCase],
     response: Response,
     refresh_token: str | None = Cookie(default=None, alias="refreshToken"),
-):
+) -> AccessToken:
     if refresh_token is None:
         raise MissingTokenError()
 
@@ -160,7 +160,7 @@ async def logout(
     response: Response,
     get_current_user: FromDishka[GetCurrentUserUseCase],
     room_token_repository: FromDishka[RoomTokenRepository],
-):
+) -> dict[str, str]:
     token = request.headers.get("authorization", "").removeprefix("Bearer ")
     if token:
         try:
@@ -204,7 +204,7 @@ async def get_user_avatar(
     user_id: UUID,
     request: Request,
     use_case: FromDishka[GetUserAvatarUseCase],
-):
+) -> Response:
     avatar = await use_case.execute(user_id)
     if not avatar:
         raise AvatarNotFoundError(user_id=str(user_id))
@@ -217,7 +217,7 @@ async def get_avatar(
     request: Request,
     current_user: FromDishka[CurrentUser],
     use_case: FromDishka[GetUserAvatarUseCase],
-):
+) -> Response:
     avatar = await use_case.execute(current_user.id)
     if not avatar:
         raise AvatarNotFoundError(user_id=str(current_user.id))
@@ -232,7 +232,7 @@ async def set_avatar(
     current_user: FromDishka[CurrentUser],
     upload_use_case: FromDishka[UploadUserAvatarUseCase],
     get_use_case: FromDishka[GetUserAvatarUseCase],
-):
+) -> Response:
     if not file or not file.filename:
         raise AvatarFileRequiredError()
 

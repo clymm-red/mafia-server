@@ -26,7 +26,7 @@ class RedisLobbyRepository(LobbyRepository):
         self,
         redis_client: redis.Redis,
         user_repository: UserRepository,
-    ):
+    ) -> None:
         self.redis = redis_client
         self.user_repository = user_repository
         # Ключ для хэша лобби
@@ -356,7 +356,7 @@ class RedisLobbyRepository(LobbyRepository):
     async def _delete_lobby_data(
         self,
         lobby_id: str,
-    ):
+    ) -> None:
         async with self.redis.pipeline(transaction=True) as pipe:
             # Удаляем данные лобби
             await pipe.delete(self.LOBBY_KEY.format(lobby_id=lobby_id))

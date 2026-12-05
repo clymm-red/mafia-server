@@ -19,7 +19,7 @@ class Lobby:
         max_players: int,
         participants: list[User],
         created_at: str,
-    ):
+    ) -> None:
         self.id = id
         self.admin = admin
         self.max_players = max_players

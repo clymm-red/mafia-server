@@ -7,5 +7,5 @@ class StorageException(DomainException):
     def __init__(
         self,
         message: str = "Ошибка файлового хранилища",
-    ):
+    ) -> None:
         super().__init__(message)

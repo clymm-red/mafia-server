@@ -8,7 +8,7 @@ class LobbyNotFoundError(ModelNotFoundError):
         self,
         lobby_id: str | None = None,
         message: str | None = None,
-    ):
+    ) -> None:
         self.lobby_id = lobby_id
         if message is None and lobby_id is not None:
             message = f"Лобби {lobby_id} не найдено"

@@ -48,7 +48,7 @@ def _user_ref(name: str = "Alice") -> UserRef:
     return UserRef(id=uuid4(), username=Username(name))
 
 
-def test_user_joined_maps_to_lobby_message():
+def test_user_joined_maps_to_lobby_message() -> None:
     async def scenario() -> None:
         event_bus, manager = _make_event_bus()
         user = _user_ref()
@@ -64,7 +64,7 @@ def test_user_joined_maps_to_lobby_message():
     asyncio.run(scenario())
 
 
-def test_user_disconnected_excludes_user_from_broadcast():
+def test_user_disconnected_excludes_user_from_broadcast() -> None:
     async def scenario() -> None:
         event_bus, manager = _make_event_bus()
         user = _user_ref()
@@ -82,7 +82,7 @@ def test_user_disconnected_excludes_user_from_broadcast():
     asyncio.run(scenario())
 
 
-def test_user_left_removes_connection_before_broadcast():
+def test_user_left_removes_connection_before_broadcast() -> None:
     async def scenario() -> None:
         event_bus, manager = _make_event_bus()
         user = _user_ref()
@@ -99,7 +99,7 @@ def test_user_left_removes_connection_before_broadcast():
     asyncio.run(scenario())
 
 
-def test_user_kicked_broadcasts_before_removing_connection():
+def test_user_kicked_broadcasts_before_removing_connection() -> None:
     async def scenario() -> None:
         event_bus, manager = _make_event_bus()
         user = _user_ref()
@@ -117,7 +117,7 @@ def test_user_kicked_broadcasts_before_removing_connection():
     asyncio.run(scenario())
 
 
-def test_lobby_deleted_broadcasts_before_closing_connections():
+def test_lobby_deleted_broadcasts_before_closing_connections() -> None:
     async def scenario() -> None:
         event_bus, manager = _make_event_bus()
 
@@ -134,7 +134,7 @@ def test_lobby_deleted_broadcasts_before_closing_connections():
     asyncio.run(scenario())
 
 
-def test_game_started_maps_text():
+def test_game_started_maps_text() -> None:
     async def scenario() -> None:
         event_bus, manager = _make_event_bus()
 
@@ -150,7 +150,7 @@ def test_game_started_maps_text():
     asyncio.run(scenario())
 
 
-def test_user_connected_maps_to_lobby_message():
+def test_user_connected_maps_to_lobby_message() -> None:
     async def scenario() -> None:
         event_bus, manager = _make_event_bus()
         user = _user_ref()

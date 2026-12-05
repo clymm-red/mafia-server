@@ -9,7 +9,7 @@ class NotLobbyAdminError(PermissionDeniedError):
         lobby_id: str | None = None,
         user_id: str | None = None,
         message: str | None = None,
-    ):
+    ) -> None:
         self.lobby_id = lobby_id
         self.user_id = user_id
         super().__init__(message)

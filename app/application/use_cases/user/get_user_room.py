@@ -9,7 +9,7 @@ logger = get_logger(f"{__name__}.GetUserRoomUseCase")
 
 
 class GetUserRoomUseCase:
-    def __init__(self, user_service: UserService):
+    def __init__(self, user_service: UserService) -> None:
         self._user_service = user_service
 
     async def execute(self, user_id: UUID) -> UserRoomDTO | None:

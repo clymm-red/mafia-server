@@ -14,7 +14,7 @@ class GetCurrentUserUseCase:
         self,
         jwt_service: JWTService,
         user_repository: UserRepository,
-    ):
+    ) -> None:
         self._jwt_service = jwt_service
         self._user_repository = user_repository
 

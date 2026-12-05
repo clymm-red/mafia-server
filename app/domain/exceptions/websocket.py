@@ -7,5 +7,5 @@ class WebSocketException(DomainException):
     def __init__(
         self,
         message: str = "Ошибка WebSocket",
-    ):
+    ) -> None:
         super().__init__(message)

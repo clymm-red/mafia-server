@@ -7,5 +7,5 @@ class ConfigurationException(DomainException):
     def __init__(
         self,
         message: str = "Ошибка конфигурации приложения",
-    ):
+    ) -> None:
         super().__init__(message)

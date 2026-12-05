@@ -11,7 +11,7 @@ logger = get_logger(f"{__name__}.S3ObjectStorage")
 
 
 class S3ObjectStorage(ObjectStorage):
-    def __init__(self, s3_client: BaseClient):
+    def __init__(self, s3_client: BaseClient) -> None:
         self.client: BaseClient = s3_client
         self.BUCKET_NAME = env.rustfs.bucket_name
 
@@ -55,17 +55,18 @@ class S3ObjectStorage(ObjectStorage):
 
     @handle_storage_errors
     async def get_url(self, key: str) -> str:
-        return self.client.generate_presigned_url(
+        url: str = self.client.generate_presigned_url(
             "get_object",
             Params={"Bucket": self.BUCKET_NAME, "Key": key},
         )
+        return url
 
     async def get_file(self, file_key: str) -> bytes:
         response = self.client.get_object(
             Bucket=self.BUCKET_NAME,
             Key=file_key,
         )
-        file_bytes = response["Body"].read()
+        file_bytes: bytes = response["Body"].read()
         response["Body"].close()
 
         return file_bytes
@@ -73,7 +74,7 @@ class S3ObjectStorage(ObjectStorage):
     @staticmethod
     def _is_missing_bucket(error: ClientError) -> bool:
         code = str(error.response.get("Error", {}).get("Code", ""))
-        status = error.response.get("ResponseMetadata", {}).get(
+        status: object = error.response.get("ResponseMetadata", {}).get(
             "HTTPStatusCode"
         )
         return code in {"404", "NoSuchBucket"} or status == 404

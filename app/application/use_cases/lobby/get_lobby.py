@@ -9,7 +9,7 @@ logger = get_logger(f"{__name__}.GetLobbyUseCase")
 
 
 class GetLobbyUseCase:
-    def __init__(self, lobby_repository: LobbyRepository):
+    def __init__(self, lobby_repository: LobbyRepository) -> None:
         self._lobby_repository = lobby_repository
 
     async def execute(self, lobby_id: str) -> LobbyDTO:

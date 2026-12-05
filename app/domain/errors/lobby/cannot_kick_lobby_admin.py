@@ -8,6 +8,6 @@ class CannotKickLobbyAdminError(InvalidActionError):
         self,
         lobby_id: str | None = None,
         message: str | None = None,
-    ):
+    ) -> None:
         self.lobby_id = lobby_id
         super().__init__(message)

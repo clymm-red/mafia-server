@@ -9,7 +9,7 @@ class GameParticipantNotFoundError(ModelNotFoundError):
         game_id: str | None = None,
         user_id: str | None = None,
         message: str | None = None,
-    ):
+    ) -> None:
         self.game_id = game_id
         self.user_id = user_id
         if message is None and game_id is not None and user_id is not None:

@@ -15,7 +15,7 @@ class RoleActionUseCase:
         self,
         game_service: GameService,
         game_manager: GameManagerService,
-    ):
+    ) -> None:
         self._game_service = game_service
         self._game_manager = game_manager
 

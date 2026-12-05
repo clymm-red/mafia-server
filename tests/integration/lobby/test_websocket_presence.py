@@ -1,11 +1,19 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 from contextlib import ExitStack
 
+import redis
 from fastapi.testclient import TestClient
 
 
+if TYPE_CHECKING:
+    from conftest import LobbyApi
+
+
 def test_connect_broadcasts_user_connected_to_existing_members(
-    lobby_api, players
-):
+    lobby_api: LobbyApi, players: list[dict[str, str]]
+) -> None:
     admin, second = players[0], players[1]
     second_info = lobby_api.get_me(second)
     lobby_id = lobby_api.create(admin)
@@ -24,8 +32,11 @@ def test_connect_broadcasts_user_connected_to_existing_members(
 
 
 def test_disconnect_broadcasts_user_disconnected(
-    client: TestClient, redis_client, lobby_api, players
-):
+    client: TestClient,
+    redis_client: redis.Redis,
+    lobby_api: LobbyApi,
+    players: list[dict[str, str]],
+) -> None:
     admin, second = players[0], players[1]
     second_info = lobby_api.get_me(second)
     lobby_id = lobby_api.create(admin)
@@ -58,8 +69,11 @@ def test_disconnect_broadcasts_user_disconnected(
 
 
 def test_connect_without_membership_is_rejected(
-    client: TestClient, redis_client, lobby_api, players
-):
+    client: TestClient,
+    redis_client: redis.Redis,
+    lobby_api: LobbyApi,
+    players: list[dict[str, str]],
+) -> None:
     outsider = players[1]
     outsider_info = lobby_api.get_me(outsider)
     lobby_id = lobby_api.create(outsider)

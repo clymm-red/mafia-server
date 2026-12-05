@@ -1,11 +1,22 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 from contextlib import ExitStack
 
+import redis
 from fastapi.testclient import TestClient
 
 
+if TYPE_CHECKING:
+    from conftest import LobbyApi
+
+
 def test_admin_leave_deletes_lobby_and_notifies_members(
-    client: TestClient, redis_client, lobby_api, players
-):
+    client: TestClient,
+    redis_client: redis.Redis,
+    lobby_api: LobbyApi,
+    players: list[dict[str, str]],
+) -> None:
     admin, second = players[0], players[1]
     lobby_id = lobby_api.create(admin)
     lobby_api.join(second, lobby_id)

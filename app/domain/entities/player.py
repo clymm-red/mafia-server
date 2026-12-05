@@ -31,23 +31,23 @@ class Player:
         user: User,
         role: "BaseRole",
         status_list: list[PlayerStatus],
-        is_alive=True,
-        votes_count=0,
-    ):
+        is_alive: bool = True,
+        votes_count: int = 0,
+    ) -> None:
         self.user = user
         self.role = role
         self.status_list = status_list
         self.is_alive = is_alive
         self.votes_count = int(votes_count)
 
-    def __getitem__(self, status: str | PlayerStatus):
+    def __getitem__(self, status: str | PlayerStatus) -> int:
         return self.status_list.count(PlayerStatus(status))
 
-    def __iadd__(self, status: str | PlayerStatus):
+    def __iadd__(self, status: str | PlayerStatus) -> Self:
         self.status_list.append(PlayerStatus(status))
         return self
 
-    def __str__(self):
+    def __str__(self) -> str:
         return (
             f"{self.user.username} ({self.role.role_name.value}) "
             f"{str(self.user.id)}\n{'=' * 80}\n\t"
@@ -75,7 +75,7 @@ class Player:
         if isinstance(actionresult, bool):
             return actionresult
 
-    def set_vote(self, target_player: Self):
+    def set_vote(self, target_player: Self) -> None:
         logger.debug(
             f"{self.user.username} set_vote {target_player.user.username}"
         )
@@ -98,7 +98,7 @@ class Player:
 
         target_player.votes_count += 1
 
-    def die(self):
+    def die(self) -> None:
         logger.debug(f"{self.user.username} died")
         self.is_alive = False
 
@@ -205,7 +205,7 @@ class Sheriff(BaseRole):
     team: Team = Team.CITIZEN_TEAM
 
     def perform_action(
-        self, target_player: Player, alt_mode=False
+        self, target_player: Player, alt_mode: bool = False
     ) -> bool | None:
         """
         Get information whether target_player is from Mafia team

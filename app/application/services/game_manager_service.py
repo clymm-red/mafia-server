@@ -66,7 +66,7 @@ class GameManagerService:
         commentator: CommentatorService,
         event_bus: EventBus,
         game_lock_service: GameLockService,
-    ):
+    ) -> None:
         self._game_service = game_service
         self._websocket_manager = websocket_manager
         self._commentator = commentator
@@ -85,7 +85,7 @@ class GameManagerService:
         self._game_night_role_aciton_orders: dict[str, list[Role]] = {}
         """game_id -> game_night_role_aciton_order (list[Role])"""
 
-    async def start_game(self, game: Game):
+    async def start_game(self, game: Game) -> None:
         """
         Запускает Game и сохраняет её Game Loop в памяти
         """
@@ -127,7 +127,7 @@ class GameManagerService:
             )
         )
 
-    async def wakeup_game_loop(self, game_id):
+    async def wakeup_game_loop(self, game_id: str) -> None:
         logger.debug(f"emit_update_signal {game_id}")
         update_listener = self._game_stage_update_listeners.get(game_id)
         if update_listener:
@@ -140,7 +140,7 @@ class GameManagerService:
             logger.exception(exc)
             raise exc
 
-    async def set_event(self, game_id: str, event: str):
+    async def set_event(self, game_id: str, event: str) -> None:
         logger.debug(f"set_event {event} in {game_id}")
         event_listener = self._game_event_listeners.get(game_id)
         logger.debug(f"listeners {event_listener} {event}")
@@ -267,7 +267,9 @@ class GameManagerService:
             logger.error("G A M E L O O P    E R R O R")
             raise
 
-    async def _on_game_loop_done(self, game_id: str, task: asyncio.Task):
+    async def _on_game_loop_done(
+        self, game_id: str, task: asyncio.Task
+    ) -> None:
         """
         Обрабатывает конец игры
         """
@@ -314,7 +316,7 @@ class GameManagerService:
 
     async def conduct_day_talk_stage(
         self, game_id: str, talk_timeout: int = 90
-    ):
+    ) -> None:
         """
         Ведение стадии обсуждений
         """
@@ -425,7 +427,9 @@ class GameManagerService:
         logger.info(str(game))
         await self.wakeup_game_loop(game.id)
 
-    async def conduct_night_stage(self, game_id: str, turn_timeout=120):
+    async def conduct_night_stage(
+        self, game_id: str, turn_timeout: int = 120
+    ) -> None:
         """
         Ведение ночной стадией игры
         """
@@ -563,9 +567,9 @@ class GameManagerService:
     async def conduct_day_vote_stage(
         self,
         game_id: str,
-        vote_timeout=90,
+        vote_timeout: int = 90,
         second_stage_candidates: list[Player] | None = None,
-    ):
+    ) -> None:
         """
         Ведение стадии голосования
         """
@@ -775,7 +779,7 @@ class GameManagerService:
         logger.info(str(game))
         await self.wakeup_game_loop(game.id)
 
-    async def show_roles(self, game: Game):
+    async def show_roles(self, game: Game) -> None:
         for player in game.players:
             await self._event_bus.publish(
                 RoleReceivedEvent(
@@ -795,7 +799,7 @@ class GameManagerService:
 
     async def announce_new_stage(
         self, game_id: str, new_stage: GameStage, message: str
-    ):
+    ) -> None:
         await self._event_bus.publish(
             StageChangedEvent(
                 game_id=game_id, new_stage=new_stage, text=message
@@ -839,7 +843,7 @@ class GameManagerService:
             finally:
                 event_listener.task_done()
 
-    async def send_game_state(self, game_id: str, user_id: UUID):
+    async def send_game_state(self, game_id: str, user_id: UUID) -> None:
         game = await self._game_service.get_game_by_id(game_id)
         admin_player = next(
             (

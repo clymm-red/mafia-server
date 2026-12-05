@@ -1,11 +1,17 @@
 import asyncio
+from typing import Any
 from unittest.mock import AsyncMock
+from collections.abc import Mapping, Callable
+
+from dishka import AsyncContainer
 
 from domain.ports import EventBus, LobbyRepository, AvatarRepository
 from application.use_cases import JoinLobbyUseCase, GetUserAvatarUseCase
 
 
-def test_container_factory_overrides_dependencies(container_factory) -> None:
+def test_container_factory_overrides_dependencies(
+    container_factory: Callable[[Mapping[Any, Any] | None], AsyncContainer],
+) -> None:
     async def scenario() -> None:
         lobby_repository = AsyncMock(spec=LobbyRepository)
         avatar_repository = AsyncMock(spec=AvatarRepository)

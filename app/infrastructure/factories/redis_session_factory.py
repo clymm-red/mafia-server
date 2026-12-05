@@ -13,7 +13,7 @@ logger = get_logger(f"{__name__}.RedisClientFactory")
 class RedisClientFactory:
     def __init__(
         self,
-    ):
+    ) -> None:
         self._client: Redis | None = None
         self._operation_count = 0
 
@@ -31,7 +31,7 @@ class RedisClientFactory:
             logger.info("Redis client created successfully")
         return self._client
 
-    async def close_client(self):
+    async def close_client(self) -> None:
         if self._client:
             logger.info("Closing Redis client...")
             await self._client.aclose()

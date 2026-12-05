@@ -40,7 +40,7 @@ def _game_manager() -> AsyncMock:
     return AsyncMock(spec=GameManagerService)
 
 
-def test_role_action_sets_event_with_result():
+def test_role_action_sets_event_with_result() -> None:
     async def scenario() -> None:
         actor_id, target_id = uuid4(), uuid4()
         game = _game(GameStage.NIGHT, (actor_id, target_id))
@@ -62,7 +62,7 @@ def test_role_action_sets_event_with_result():
     asyncio.run(scenario())
 
 
-def test_role_action_consumes_turn_on_wrong_stage():
+def test_role_action_consumes_turn_on_wrong_stage() -> None:
     async def scenario() -> None:
         actor_id, target_id = uuid4(), uuid4()
         game = _game(GameStage.DAY_TALK, (actor_id, target_id))
@@ -82,7 +82,7 @@ def test_role_action_consumes_turn_on_wrong_stage():
     asyncio.run(scenario())
 
 
-def test_role_action_consumes_turn_on_domain_error():
+def test_role_action_consumes_turn_on_domain_error() -> None:
     async def scenario() -> None:
         actor_id, target_id = uuid4(), uuid4()
         game = _game(GameStage.NIGHT, (actor_id, target_id))
@@ -102,7 +102,7 @@ def test_role_action_consumes_turn_on_domain_error():
     asyncio.run(scenario())
 
 
-def test_vote_sets_event_with_target():
+def test_vote_sets_event_with_target() -> None:
     async def scenario() -> None:
         actor_id, target_id = uuid4(), uuid4()
         game = _game(GameStage.DAY_VOTE, (actor_id, target_id))
@@ -120,7 +120,7 @@ def test_vote_sets_event_with_target():
     asyncio.run(scenario())
 
 
-def test_vote_consumes_turn_when_player_disabled():
+def test_vote_consumes_turn_when_player_disabled() -> None:
     async def scenario() -> None:
         actor_id, target_id = uuid4(), uuid4()
         game = _game(GameStage.DAY_VOTE, (actor_id, target_id))
@@ -140,7 +140,7 @@ def test_vote_consumes_turn_when_player_disabled():
     asyncio.run(scenario())
 
 
-def test_vote_does_not_consume_turn_on_other_error():
+def test_vote_does_not_consume_turn_on_other_error() -> None:
     async def scenario() -> None:
         actor_id, target_id = uuid4(), uuid4()
         game = _game(GameStage.DAY_VOTE, (actor_id, target_id))
@@ -158,7 +158,7 @@ def test_vote_does_not_consume_turn_on_other_error():
     asyncio.run(scenario())
 
 
-def test_vote_rejects_wrong_stage():
+def test_vote_rejects_wrong_stage() -> None:
     async def scenario() -> None:
         actor_id, target_id = uuid4(), uuid4()
         game = _game(GameStage.NIGHT, (actor_id, target_id))
@@ -176,7 +176,7 @@ def test_vote_rejects_wrong_stage():
     asyncio.run(scenario())
 
 
-def test_end_talk_sets_event():
+def test_end_talk_sets_event() -> None:
     async def scenario() -> None:
         user_id = uuid4()
         game = _game(GameStage.DAY_TALK, (user_id,))
@@ -194,7 +194,7 @@ def test_end_talk_sets_event():
     asyncio.run(scenario())
 
 
-def test_end_talk_rejects_wrong_stage():
+def test_end_talk_rejects_wrong_stage() -> None:
     async def scenario() -> None:
         user_id = uuid4()
         game = _game(GameStage.NIGHT, (user_id,))
@@ -211,7 +211,7 @@ def test_end_talk_rejects_wrong_stage():
     asyncio.run(scenario())
 
 
-def test_end_talk_rejects_non_participant():
+def test_end_talk_rejects_non_participant() -> None:
     async def scenario() -> None:
         user_id = uuid4()
         game = _game(GameStage.DAY_TALK, (uuid4(),))
@@ -228,7 +228,7 @@ def test_end_talk_rejects_non_participant():
     asyncio.run(scenario())
 
 
-def test_leave_sets_event_and_disconnects():
+def test_leave_sets_event_and_disconnects() -> None:
     async def scenario() -> None:
         user_id = uuid4()
         game = _game(GameStage.DAY_TALK, (user_id,))
@@ -250,7 +250,7 @@ def test_leave_sets_event_and_disconnects():
     asyncio.run(scenario())
 
 
-def test_leave_rejects_non_participant():
+def test_leave_rejects_non_participant() -> None:
     async def scenario() -> None:
         user_id = uuid4()
         game = _game(GameStage.DAY_TALK, (uuid4(),))

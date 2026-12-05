@@ -9,7 +9,7 @@ logger = get_logger(f"{__name__}.SecurityService")
 
 
 class SecurityService:
-    def __init__(self, jwt_service: JWTService):
+    def __init__(self, jwt_service: JWTService) -> None:
         self._jwt_service = jwt_service
         self._pwd_context = PasswordHash.recommended()
         self._fake_hash = self._pwd_context.hash("nan1kanopasuwaad0")
