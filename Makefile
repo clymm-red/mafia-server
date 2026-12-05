@@ -1,7 +1,7 @@
 .SILENT:
 .PHONY: dev lint fmt typecheck fix test
 
-all: typecheck lint fmt
+all: fmt lint typecheck test
 
 dev:
 	-uv run uvicorn main:app --app-dir app --reload --log-config logging.json
