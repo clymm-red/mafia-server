@@ -11,6 +11,7 @@ from domain.enums import (
     GameStatus,
     PlayerStatus,
 )
+from domain.ports import GameRepository, UserRepository
 from domain.entities.game import Game
 from infrastructure.logger import get_logger
 from domain.entities.player import (
@@ -26,13 +27,12 @@ from domain.entities.player import (
 from infrastructure.exceptions import CacheException, DatabaseException
 from infrastructure.redis.models import GameModel, PlayerModel
 from infrastructure.error_handling import handle_redis_errors
-from infrastructure.database.repositories import UserRepository
 
 
-logger = get_logger(f"{__name__}.GameRepository")
+logger = get_logger(f"{__name__}.RedisGameRepository")
 
 
-class GameRepository:
+class RedisGameRepository(GameRepository):
     def __init__(
         self,
         redis_client: Redis,
@@ -62,7 +62,7 @@ class GameRepository:
         return await self._model_to_domain(game_model) if game_model else None
 
     @handle_redis_errors
-    async def create_game(self, game: Game):
+    async def create_game(self, game: Game) -> None:
         """
         Создание новой игры
         """
@@ -124,7 +124,7 @@ class GameRepository:
             await pipe.execute()
 
     @handle_redis_errors
-    async def save_game(self, game: Game):
+    async def save_game(self, game: Game) -> Game:
         """
         Сохранение Game в Redis
         """

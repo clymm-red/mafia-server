@@ -1,10 +1,8 @@
 import asyncio
 from unittest.mock import AsyncMock
 
-from domain.ports import EventBus
+from domain.ports import EventBus, LobbyRepository, AvatarRepository
 from application.use_cases import JoinLobbyUseCase, GetUserAvatarUseCase
-from infrastructure.redis.repositories import LobbyRepository
-from infrastructure.database.repositories import AvatarRepository
 
 
 def test_container_factory_overrides_dependencies(container_factory) -> None:

@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from domain.enums import GameStage, GameAction
+from domain.ports import WebSocketNotifier
 from domain.errors import (
     PlayerDisabledError,
     PlayerChosenTwiceError,
@@ -13,6 +14,7 @@ from domain.errors import (
     GameParticipantNotFoundError,
 )
 from domain.exceptions import DomainException
+from application.services import GameService, GameManagerService
 from application.use_cases.game import (
     VoteUseCase,
     EndTalkUseCase,
@@ -35,14 +37,14 @@ def _game(
 
 
 def _game_manager() -> AsyncMock:
-    return AsyncMock()
+    return AsyncMock(spec=GameManagerService)
 
 
 def test_role_action_sets_event_with_result():
     async def scenario() -> None:
         actor_id, target_id = uuid4(), uuid4()
         game = _game(GameStage.NIGHT, (actor_id, target_id))
-        game_service = AsyncMock()
+        game_service = AsyncMock(spec=GameService)
         game_service.get_game_by_id.return_value = game
         game_service.process_role_action.return_value = True
         game_manager = _game_manager()
@@ -64,7 +66,7 @@ def test_role_action_consumes_turn_on_wrong_stage():
     async def scenario() -> None:
         actor_id, target_id = uuid4(), uuid4()
         game = _game(GameStage.DAY_TALK, (actor_id, target_id))
-        game_service = AsyncMock()
+        game_service = AsyncMock(spec=GameService)
         game_service.get_game_by_id.return_value = game
         game_manager = _game_manager()
         use_case = RoleActionUseCase(game_service, game_manager)
@@ -84,7 +86,7 @@ def test_role_action_consumes_turn_on_domain_error():
     async def scenario() -> None:
         actor_id, target_id = uuid4(), uuid4()
         game = _game(GameStage.NIGHT, (actor_id, target_id))
-        game_service = AsyncMock()
+        game_service = AsyncMock(spec=GameService)
         game_service.get_game_by_id.return_value = game
         game_service.process_role_action.side_effect = PlayerChosenTwiceError()
         game_manager = _game_manager()
@@ -104,7 +106,7 @@ def test_vote_sets_event_with_target():
     async def scenario() -> None:
         actor_id, target_id = uuid4(), uuid4()
         game = _game(GameStage.DAY_VOTE, (actor_id, target_id))
-        game_service = AsyncMock()
+        game_service = AsyncMock(spec=GameService)
         game_service.get_game_by_id.return_value = game
         game_manager = _game_manager()
         use_case = VoteUseCase(game_service, game_manager)
@@ -122,7 +124,7 @@ def test_vote_consumes_turn_when_player_disabled():
     async def scenario() -> None:
         actor_id, target_id = uuid4(), uuid4()
         game = _game(GameStage.DAY_VOTE, (actor_id, target_id))
-        game_service = AsyncMock()
+        game_service = AsyncMock(spec=GameService)
         game_service.get_game_by_id.return_value = game
         game_service.process_vote.side_effect = PlayerDisabledError()
         game_manager = _game_manager()
@@ -142,7 +144,7 @@ def test_vote_does_not_consume_turn_on_other_error():
     async def scenario() -> None:
         actor_id, target_id = uuid4(), uuid4()
         game = _game(GameStage.DAY_VOTE, (actor_id, target_id))
-        game_service = AsyncMock()
+        game_service = AsyncMock(spec=GameService)
         game_service.get_game_by_id.return_value = game
         game_service.process_vote.side_effect = DomainException("boom")
         game_manager = _game_manager()
@@ -160,7 +162,7 @@ def test_vote_rejects_wrong_stage():
     async def scenario() -> None:
         actor_id, target_id = uuid4(), uuid4()
         game = _game(GameStage.NIGHT, (actor_id, target_id))
-        game_service = AsyncMock()
+        game_service = AsyncMock(spec=GameService)
         game_service.get_game_by_id.return_value = game
         game_manager = _game_manager()
         use_case = VoteUseCase(game_service, game_manager)
@@ -178,7 +180,7 @@ def test_end_talk_sets_event():
     async def scenario() -> None:
         user_id = uuid4()
         game = _game(GameStage.DAY_TALK, (user_id,))
-        game_service = AsyncMock()
+        game_service = AsyncMock(spec=GameService)
         game_service.get_game_by_id.return_value = game
         game_manager = _game_manager()
         use_case = EndTalkUseCase(game_service, game_manager)
@@ -196,7 +198,7 @@ def test_end_talk_rejects_wrong_stage():
     async def scenario() -> None:
         user_id = uuid4()
         game = _game(GameStage.NIGHT, (user_id,))
-        game_service = AsyncMock()
+        game_service = AsyncMock(spec=GameService)
         game_service.get_game_by_id.return_value = game
         game_manager = _game_manager()
         use_case = EndTalkUseCase(game_service, game_manager)
@@ -213,7 +215,7 @@ def test_end_talk_rejects_non_participant():
     async def scenario() -> None:
         user_id = uuid4()
         game = _game(GameStage.DAY_TALK, (uuid4(),))
-        game_service = AsyncMock()
+        game_service = AsyncMock(spec=GameService)
         game_service.get_game_by_id.return_value = game
         game_manager = _game_manager()
         use_case = EndTalkUseCase(game_service, game_manager)
@@ -230,10 +232,10 @@ def test_leave_sets_event_and_disconnects():
     async def scenario() -> None:
         user_id = uuid4()
         game = _game(GameStage.DAY_TALK, (user_id,))
-        game_service = AsyncMock()
+        game_service = AsyncMock(spec=GameService)
         game_service.get_game_by_id.return_value = game
         game_manager = _game_manager()
-        websocket_manager = AsyncMock()
+        websocket_manager = AsyncMock(spec=WebSocketNotifier)
         use_case = LeaveGameUseCase(
             game_service, game_manager, websocket_manager
         )
@@ -252,10 +254,10 @@ def test_leave_rejects_non_participant():
     async def scenario() -> None:
         user_id = uuid4()
         game = _game(GameStage.DAY_TALK, (uuid4(),))
-        game_service = AsyncMock()
+        game_service = AsyncMock(spec=GameService)
         game_service.get_game_by_id.return_value = game
         game_manager = _game_manager()
-        websocket_manager = AsyncMock()
+        websocket_manager = AsyncMock(spec=WebSocketNotifier)
         use_case = LeaveGameUseCase(
             game_service, game_manager, websocket_manager
         )

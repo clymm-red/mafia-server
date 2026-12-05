@@ -1,11 +1,10 @@
 from uuid import UUID
 
-from domain.ports import EventBus
+from domain.ports import EventBus, LobbyRepository
 from domain.events import UserLeftEvent, LobbyDeletedEvent
 from application.dto import LeaveLobbyResult
 from domain.value_objects import UserRef, Username
 from infrastructure.logger import get_logger
-from infrastructure.redis.repositories import LobbyRepository
 
 
 logger = get_logger(f"{__name__}.LeaveLobbyUseCase")

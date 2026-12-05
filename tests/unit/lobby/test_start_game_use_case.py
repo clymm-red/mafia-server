@@ -4,6 +4,8 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 from domain.enums import Role
+from domain.ports import LobbyRepository, WebSocketNotifier
+from application.services import GameService, GameManagerService
 from domain.value_objects import RoleSet
 from application.use_cases.lobby import StartLobbyGameUseCase
 
@@ -19,15 +21,15 @@ def test_start_game_creates_and_starts_game():
                 SimpleNamespace(id=second_id),
             ],
         )
-        lobby_repository = AsyncMock()
+        lobby_repository = AsyncMock(spec=LobbyRepository)
         lobby_repository.get_lobby_by_id.return_value = lobby
 
         game = SimpleNamespace(id="lobby-1")
-        game_service = AsyncMock()
+        game_service = AsyncMock(spec=GameService)
         game_service.create_game_from_lobby.return_value = game
 
-        game_manager = AsyncMock()
-        websocket_manager = AsyncMock()
+        game_manager = AsyncMock(spec=GameManagerService)
+        websocket_manager = AsyncMock(spec=WebSocketNotifier)
         websocket_manager.get_room_connection.return_value = SimpleNamespace(
             is_disconnected=False
         )

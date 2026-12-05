@@ -12,11 +12,9 @@ from .lobby import (
     LeaveLobbyResult,
     StartLobbyGameResult,
 )
-from .avatar import AvatarFile
 
 
 __all__ = [
-    "AvatarFile",
     "AuthenticatedUserDTO",
     "IssuedRoomTokenDTO",
     "JoinLobbyResult",

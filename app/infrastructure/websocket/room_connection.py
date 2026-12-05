@@ -2,8 +2,7 @@ import asyncio
 from uuid import UUID
 from collections.abc import Callable, Awaitable
 
-from fastapi import WebSocket
-
+from domain.ports import WebSocketTransport
 from infrastructure.websocket.messages import (
     WebSocketMessage,
     GameActionRequestedMessage,
@@ -16,7 +15,7 @@ class RoomConnection:
 
     def __init__(
         self,
-        websocket: WebSocket,
+        websocket: WebSocketTransport,
         message_queue: asyncio.Queue[WebSocketMessage],
     ):
         self.websocket = websocket

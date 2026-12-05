@@ -1,6 +1,6 @@
+from domain.ports import LobbyRepository
 from application.dto import LobbyDTO
 from application.mappers import to_lobby_dto
-from infrastructure.redis.repositories import LobbyRepository
 
 
 class GetAllLobbiesUseCase:

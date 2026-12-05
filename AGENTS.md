@@ -103,7 +103,7 @@ New repositories and external clients must be declared as an `ABC` with
 services and use cases depend on the port, never on the concrete adapter.
 
 ```python
-# domain/repositories/lobby_repository.py
+# domain/ports/lobby_repository.py
 from abc import ABC, abstractmethod
 from uuid import UUID
 
@@ -112,10 +112,12 @@ from domain.entities.lobby import Lobby
 
 class LobbyRepository(ABC):
     @abstractmethod
-    async def get_by_id(self, lobby_id: str) -> Lobby | None: ...
+    async def get_lobby_by_id(self, lobby_id: str) -> Lobby | None: ...
 
     @abstractmethod
-    async def add_participant(self, lobby_id: str, user_id: UUID) -> Lobby: ...
+    async def add_participant(
+        self, lobby_id: str, user_id: UUID
+    ) -> tuple[Lobby, bool]: ...
 ```
 
 ```python
@@ -123,8 +125,9 @@ class LobbyRepository(ABC):
 class RedisLobbyRepository(LobbyRepository): ...
 ```
 
-Do not migrate existing concrete repositories to ports unless the task asks
-for it.
+Application services and use cases depend on ports; concrete adapters are
+selected only in `infrastructure/providers.py` (and the composition root).
+Tests replace ports through the `container_factory` fixture.
 
 ### DTOs and mappers
 
@@ -152,9 +155,10 @@ for it.
 The code does not yet fully follow the dependency rule:
 
 - `domain` imports `infrastructure.logger`.
-- `application` imports concrete `infrastructure.repositories` and
-  `presentation` DTOs.
-- Repository ports do not exist yet.
+- `application` still imports `infrastructure.logger`,
+  `infrastructure.exceptions` and the global `env` (`JWTService`).
+- Factories and `LobbyExpiryListener` accept raw Redis/S3 clients instead of
+  ports.
 
 Do not add new outward dependencies. When touching these files, prefer moving
 toward ports, but do not perform opportunistic refactors without agreement.

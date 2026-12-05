@@ -1,10 +1,12 @@
 import asyncio
-from enum import StrEnum
 from uuid import UUID
 from collections.abc import Callable, Awaitable
 
-from fastapi import WebSocket
-
+from domain.ports import (
+    ConnectStatus,
+    WebSocketNotifier,
+    WebSocketTransport,
+)
 from infrastructure.logger import get_logger
 from infrastructure.exceptions import WebSocketException
 from infrastructure.websocket.messages import (
@@ -17,15 +19,7 @@ from infrastructure.websocket.room_connection import RoomConnection
 logger = get_logger(f"{__name__}.WebSocketManager")
 
 
-class ConnectStatus(StrEnum):
-    """Результат подключения пользователя к комнате."""
-
-    NEW = "new"
-    RECONNECTED = "reconnected"
-    REPLACED = "replaced"
-
-
-class WebSocketManager:
+class WebSocketManager(WebSocketNotifier):
     """
     Хранит активные подключения комнат.
 
@@ -49,7 +43,7 @@ class WebSocketManager:
 
     async def connect(
         self,
-        ws: WebSocket,
+        websocket: WebSocketTransport,
         room_id: str,
         user_id: UUID,
         subprotocol: str | None = None,
@@ -57,11 +51,11 @@ class WebSocketManager:
         logger.debug("connect")
 
         existing = await self.get_room_connection(room_id, user_id)
-        await ws.accept(subprotocol=subprotocol)
+        await websocket.accept(subprotocol=subprotocol)
 
         # первое подключение
         if not existing:
-            connection = RoomConnection(ws, asyncio.Queue())
+            connection = RoomConnection(websocket, asyncio.Queue())
             if room_id not in self.active_connections:
                 self.active_connections[room_id] = {}
 
@@ -71,9 +65,9 @@ class WebSocketManager:
         # повторное подключение или вытеснение старой вкладки
         was_disconnected = existing.is_disconnected
         old_websocket = existing.websocket
-        existing.websocket = ws
+        existing.websocket = websocket
 
-        if old_websocket is not ws:
+        if old_websocket is not websocket:
             try:
                 await old_websocket.close(
                     code=4001,
@@ -92,7 +86,7 @@ class WebSocketManager:
         self,
         room_id: str,
         user_id: UUID,
-        websocket: WebSocket | None = None,
+        websocket: WebSocketTransport | None = None,
     ) -> RoomConnection | None:
         logger.debug("handle_disconnect")
         connection = await self.get_room_connection(room_id, user_id)

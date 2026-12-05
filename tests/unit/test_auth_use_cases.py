@@ -4,13 +4,14 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from domain.ports import RoomTokenState
+from domain.ports import RoomTokenState, UserRepository, RoomTokenRepository
 from domain.errors import (
     InvalidTokenError,
     RoomSessionInvalidError,
 )
 from application.dto import UserRoomDTO
 from domain.entities import User
+from application.services import JWTService, UserService, SecurityService
 from domain.value_objects import Email, Username
 from application.use_cases import (
     RefreshTokenUseCase,
@@ -30,9 +31,9 @@ def _user(user_id: UUID) -> User:
 
 def test_get_current_user_rejects_token_without_subject():
     async def scenario() -> None:
-        jwt_service = AsyncMock()
+        jwt_service = AsyncMock(spec=JWTService)
         jwt_service.decode_access_token.return_value = {}
-        user_repository = AsyncMock()
+        user_repository = AsyncMock(spec=UserRepository)
         use_case = GetCurrentUserUseCase(jwt_service, user_repository)
 
         with pytest.raises(InvalidTokenError):
@@ -45,9 +46,9 @@ def test_get_current_user_rejects_token_without_subject():
 
 def test_get_current_user_rejects_unknown_user():
     async def scenario() -> None:
-        jwt_service = AsyncMock()
+        jwt_service = AsyncMock(spec=JWTService)
         jwt_service.decode_access_token.return_value = {"sub": "ghost"}
-        user_repository = AsyncMock()
+        user_repository = AsyncMock(spec=UserRepository)
         user_repository.get_user_by_username.return_value = None
         use_case = GetCurrentUserUseCase(jwt_service, user_repository)
 
@@ -59,9 +60,9 @@ def test_get_current_user_rejects_unknown_user():
 
 def test_refresh_rejects_token_without_subject():
     async def scenario() -> None:
-        jwt_service = AsyncMock()
+        jwt_service = AsyncMock(spec=JWTService)
         jwt_service.decode_refresh_token.return_value = {}
-        security_service = AsyncMock()
+        security_service = AsyncMock(spec=SecurityService)
         use_case = RefreshTokenUseCase(jwt_service, security_service)
 
         with pytest.raises(InvalidTokenError):
@@ -76,13 +77,13 @@ def test_authenticate_room_token_returns_session():
     async def scenario() -> None:
         user_id = uuid4()
         data = {"sub": str(user_id), "room_id": "room-1", "jti": "jti-1"}
-        jwt_service = AsyncMock()
+        jwt_service = AsyncMock(spec=JWTService)
         jwt_service.decode_room_token.return_value = data
-        room_tokens = AsyncMock()
+        room_tokens = AsyncMock(spec=RoomTokenRepository)
         room_tokens.get.return_value = RoomTokenState(
             room_id="room-1", jti="jti-1"
         )
-        user_service = AsyncMock()
+        user_service = AsyncMock(spec=UserService)
         user_service.get_user_by_id.return_value = _user(user_id)
         user_service.get_user_joined_room.return_value = UserRoomDTO(
             room_id="room-1", is_lobby=True
@@ -110,10 +111,10 @@ def test_authenticate_room_token_rejects_incomplete_token(missing: str):
             "jti": "jti-1",
         }
         del data[missing]
-        jwt_service = AsyncMock()
+        jwt_service = AsyncMock(spec=JWTService)
         jwt_service.decode_room_token.return_value = data
-        room_tokens = AsyncMock()
-        user_service = AsyncMock()
+        room_tokens = AsyncMock(spec=RoomTokenRepository)
+        user_service = AsyncMock(spec=UserService)
         use_case = AuthenticateRoomTokenUseCase(
             jwt_service, room_tokens, user_service
         )
@@ -128,13 +129,13 @@ def test_authenticate_room_token_rejects_incomplete_token(missing: str):
 
 def test_authenticate_room_token_rejects_token_without_subject():
     async def scenario() -> None:
-        jwt_service = AsyncMock()
+        jwt_service = AsyncMock(spec=JWTService)
         jwt_service.decode_room_token.return_value = {
             "room_id": "room-1",
             "jti": "jti-1",
         }
-        room_tokens = AsyncMock()
-        user_service = AsyncMock()
+        room_tokens = AsyncMock(spec=RoomTokenRepository)
+        user_service = AsyncMock(spec=UserService)
         use_case = AuthenticateRoomTokenUseCase(
             jwt_service, room_tokens, user_service
         )
@@ -149,14 +150,14 @@ def test_authenticate_room_token_rejects_token_without_subject():
 
 def test_authenticate_room_token_rejects_malformed_subject():
     async def scenario() -> None:
-        jwt_service = AsyncMock()
+        jwt_service = AsyncMock(spec=JWTService)
         jwt_service.decode_room_token.return_value = {
             "sub": "not-a-uuid",
             "room_id": "room-1",
             "jti": "jti-1",
         }
-        room_tokens = AsyncMock()
-        user_service = AsyncMock()
+        room_tokens = AsyncMock(spec=RoomTokenRepository)
+        user_service = AsyncMock(spec=UserService)
         use_case = AuthenticateRoomTokenUseCase(
             jwt_service, room_tokens, user_service
         )
@@ -172,17 +173,17 @@ def test_authenticate_room_token_rejects_malformed_subject():
 def test_authenticate_room_token_rejects_unknown_user():
     async def scenario() -> None:
         user_id = uuid4()
-        jwt_service = AsyncMock()
+        jwt_service = AsyncMock(spec=JWTService)
         jwt_service.decode_room_token.return_value = {
             "sub": str(user_id),
             "room_id": "room-1",
             "jti": "jti-1",
         }
-        room_tokens = AsyncMock()
+        room_tokens = AsyncMock(spec=RoomTokenRepository)
         room_tokens.get.return_value = RoomTokenState(
             room_id="room-1", jti="jti-1"
         )
-        user_service = AsyncMock()
+        user_service = AsyncMock(spec=UserService)
         user_service.get_user_by_id.return_value = None
         use_case = AuthenticateRoomTokenUseCase(
             jwt_service, room_tokens, user_service

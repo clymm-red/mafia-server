@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from domain.ports import EventBus
+from domain.ports import EventBus, LobbyRepository
 from domain.errors import (
     LobbyNotFoundError,
     NotLobbyAdminError,
@@ -10,7 +10,6 @@ from domain.errors import (
 from domain.events import UserKickedEvent
 from domain.value_objects import UserRef
 from infrastructure.logger import get_logger
-from infrastructure.redis.repositories import LobbyRepository
 
 
 logger = get_logger(f"{__name__}.KickLobbyUserUseCase")

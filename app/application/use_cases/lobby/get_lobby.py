@@ -1,8 +1,8 @@
+from domain.ports import LobbyRepository
 from domain.errors import LobbyNotFoundError
 from application.dto import LobbyDTO
 from application.mappers import to_lobby_dto
 from infrastructure.logger import get_logger
-from infrastructure.redis.repositories import LobbyRepository
 
 
 logger = get_logger(f"{__name__}.GetLobbyUseCase")

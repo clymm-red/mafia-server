@@ -5,23 +5,33 @@ from redis.asyncio import Redis
 from botocore.client import BaseClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from domain.ports import EventBus, RoomTokenRepository
+from domain.ports import (
+    EventBus,
+    LLMClient,
+    ObjectStorage,
+    GameRepository,
+    UserRepository,
+    LobbyRepository,
+    AvatarRepository,
+    WebSocketNotifier,
+    RoomTokenRepository,
+)
 from infrastructure.factories import (
     S3ClientFactory,
     DBSessionFactory,
     RedisClientFactory,
 )
 from infrastructure.websocket import WebSocketManager
-from infrastructure.s3.repositories import S3Repository
+from infrastructure.s3.repositories import S3ObjectStorage
 from infrastructure.redis.repositories import (
-    GameRepository,
-    LobbyRepository,
+    RedisGameRepository,
+    RedisLobbyRepository,
     RedisRoomTokenRepository,
 )
 from infrastructure.websocket.event_bus import WebSocketEventBus
 from infrastructure.database.repositories import (
-    UserRepository,
-    AvatarRepository,
+    SqlAlchemyUserRepository,
+    SqlAlchemyAvatarRepository,
 )
 from infrastructure.llm_client.deep_seek_client import DeepSeekClient
 from infrastructure.websocket.game_event_handler import (
@@ -37,6 +47,12 @@ class InfrastructureProvider(Provider):
     @provide(scope=Scope.APP)
     def websocket_manager(self) -> WebSocketManager:
         return WebSocketManager()
+
+    @provide(scope=Scope.APP)
+    def websocket_notifier(
+        self, websocket_manager: WebSocketManager
+    ) -> WebSocketNotifier:
+        return websocket_manager
 
     @provide(scope=Scope.APP)
     def lobby_event_handler(
@@ -70,7 +86,7 @@ class InfrastructureProvider(Provider):
         return LobbyExpiryListener(redis, event_bus)
 
     @provide(scope=Scope.APP)
-    def llm_client_manager(self) -> DeepSeekClient:
+    def llm_client_manager(self) -> LLMClient:
         return DeepSeekClient()
 
     # F A C T O R I E S
@@ -120,32 +136,32 @@ class InfrastructureProvider(Provider):
     def user_repository(
         self, session_factory: DBSessionFactory
     ) -> UserRepository:
-        return UserRepository(session_factory)
+        return SqlAlchemyUserRepository(session_factory)
 
     @provide(scope=Scope.REQUEST)
     def avatar_repository(
         self,
         session_factory: DBSessionFactory,
-        s3_repository: S3Repository,
+        s3_repository: ObjectStorage,
     ) -> AvatarRepository:
-        return AvatarRepository(session_factory, s3_repository)
+        return SqlAlchemyAvatarRepository(session_factory, s3_repository)
 
     @provide(scope=Scope.APP)
     def game_repository(
         self, redis: Redis, user_repo: UserRepository
     ) -> GameRepository:
-        return GameRepository(redis, user_repo)
+        return RedisGameRepository(redis, user_repo)
 
     @provide(scope=Scope.APP)
     def lobby_repository(
         self, redis: Redis, user_repo: UserRepository
     ) -> LobbyRepository:
-        return LobbyRepository(redis, user_repo)
+        return RedisLobbyRepository(redis, user_repo)
 
     @provide(scope=Scope.APP)
     def room_token_repository(self, redis: Redis) -> RoomTokenRepository:
         return RedisRoomTokenRepository(redis)
 
     @provide(scope=Scope.APP)
-    def s3_repository(self, s3_client: BaseClient) -> S3Repository:
-        return S3Repository(s3_client)
+    def s3_repository(self, s3_client: BaseClient) -> ObjectStorage:
+        return S3ObjectStorage(s3_client)

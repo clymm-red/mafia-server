@@ -1,6 +1,15 @@
 from dishka import Scope, Provider, provide
 
-from domain.ports import EventBus, RoomTokenRepository
+from domain.ports import (
+    EventBus,
+    LLMClient,
+    GameRepository,
+    UserRepository,
+    LobbyRepository,
+    AvatarRepository,
+    WebSocketNotifier,
+    RoomTokenRepository,
+)
 from domain.services import RoleDistributionService
 from application.services import (
     JWTService,
@@ -32,14 +41,7 @@ from application.use_cases import (
     UploadUserAvatarUseCase,
     AuthenticateRoomTokenUseCase,
 )
-from infrastructure.websocket import WebSocketManager
-from infrastructure.redis.repositories import GameRepository, LobbyRepository
-from infrastructure.database.repositories import (
-    UserRepository,
-    AvatarRepository,
-)
 from application.services.commentator_service import CommentatorService
-from infrastructure.llm_client.deep_seek_client import DeepSeekClient
 
 
 class ApplicationProvider(Provider):
@@ -142,7 +144,7 @@ class ApplicationProvider(Provider):
     def game_manager(
         self,
         game_service: GameService,
-        websocket_manager: WebSocketManager,
+        websocket_manager: WebSocketNotifier,
         commentator_service: CommentatorService,
         event_bus: EventBus,
     ) -> GameManagerService:
@@ -154,9 +156,7 @@ class ApplicationProvider(Provider):
         )
 
     @provide(scope=Scope.APP)
-    def commentator_service(
-        self, llm_client: DeepSeekClient
-    ) -> CommentatorService:
+    def commentator_service(self, llm_client: LLMClient) -> CommentatorService:
         return CommentatorService(llm_client)
 
     @provide(scope=Scope.REQUEST)
@@ -201,7 +201,7 @@ class ApplicationProvider(Provider):
         lobby_repo: LobbyRepository,
         game_service: GameService,
         game_manager: GameManagerService,
-        websocket_manager: WebSocketManager,
+        websocket_manager: WebSocketNotifier,
     ) -> StartLobbyGameUseCase:
         return StartLobbyGameUseCase(
             lobby_repo,
@@ -239,7 +239,7 @@ class ApplicationProvider(Provider):
         self,
         game_service: GameService,
         game_manager: GameManagerService,
-        websocket_manager: WebSocketManager,
+        websocket_manager: WebSocketNotifier,
     ) -> LeaveGameUseCase:
         return LeaveGameUseCase(game_service, game_manager, websocket_manager)
 
@@ -259,7 +259,7 @@ class ApplicationProvider(Provider):
     @provide(scope=Scope.REQUEST)
     def room_ws_service(
         self,
-        websocket_manager: WebSocketManager,
+        websocket_manager: WebSocketNotifier,
         event_bus: EventBus,
     ) -> RoomWebSocketService:
         return RoomWebSocketService(

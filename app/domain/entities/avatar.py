@@ -5,6 +5,15 @@ from dataclasses import dataclass
 from domain.errors import InvalidAvatarError
 
 
+@dataclass(frozen=True, slots=True)
+class AvatarContent:
+    """Содержимое аватарки, готовое к отдаче клиенту."""
+
+    data: bytes
+    content_type: str
+    updated_at: datetime | None = None
+
+
 @dataclass
 class Avatar:
     user_id: UUID

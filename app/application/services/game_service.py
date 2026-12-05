@@ -2,13 +2,16 @@ from uuid import UUID
 from collections import defaultdict
 
 from domain.enums import Role, GameStage
-from domain.ports import RoomTokenRepository
+from domain.ports import (
+    GameRepository,
+    LobbyRepository,
+    RoomTokenRepository,
+)
 from domain.errors import GameNotFoundError, GameTargetRequiredError
 from domain.entities import Game, Lobby, Player
 from domain.services import RoleDistributionService
 from domain.value_objects import RoleSet
 from infrastructure.logger import get_logger
-from infrastructure.redis.repositories import GameRepository, LobbyRepository
 
 
 logger = get_logger(f"{__name__}.GameService", 10)

@@ -1,9 +1,9 @@
 from uuid import UUID
 
 from domain.enums import GameAction
+from domain.ports import WebSocketNotifier
 from domain.errors import GameParticipantNotFoundError
 from infrastructure.logger import get_logger
-from infrastructure.websocket import WebSocketManager
 from application.services.game_service import GameService
 from application.services.game_manager_service import GameManagerService
 
@@ -16,7 +16,7 @@ class LeaveGameUseCase:
         self,
         game_service: GameService,
         game_manager: GameManagerService,
-        websocket_manager: WebSocketManager,
+        websocket_manager: WebSocketNotifier,
     ):
         self._game_service = game_service
         self._game_manager = game_manager

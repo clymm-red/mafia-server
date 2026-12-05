@@ -1,11 +1,13 @@
-from fastapi import WebSocket
-
-from domain.ports import EventBus
+from domain.ports import (
+    EventBus,
+    ConnectStatus,
+    WebSocketNotifier,
+    WebSocketTransport,
+)
 from domain.events import UserConnectedEvent, UserDisconnectedEvent
 from application.dto import RoomSessionDTO
 from domain.value_objects import UserRef, Username
 from infrastructure.logger import get_logger
-from infrastructure.websocket import ConnectStatus, WebSocketManager
 
 
 logger = get_logger(f"{__name__}.RoomWebSocketService")
@@ -14,7 +16,7 @@ logger = get_logger(f"{__name__}.RoomWebSocketService")
 class RoomWebSocketService:
     def __init__(
         self,
-        websocket_manager: WebSocketManager,
+        websocket_manager: WebSocketNotifier,
         event_bus: EventBus,
     ):
         self._websocket_manager = websocket_manager
@@ -24,7 +26,7 @@ class RoomWebSocketService:
         self,
         room_id: str,
         session: RoomSessionDTO,
-        websocket: WebSocket,
+        websocket: WebSocketTransport,
         subprotocol: str | None = None,
     ) -> ConnectStatus:
         """Подключает пользователя к комнате.
@@ -58,7 +60,7 @@ class RoomWebSocketService:
         self,
         room_id: str,
         session: RoomSessionDTO,
-        websocket: WebSocket,
+        websocket: WebSocketTransport,
     ):
         logger.debug("unsubscribe_room_webscoket")
 

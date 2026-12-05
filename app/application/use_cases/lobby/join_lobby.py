@@ -1,12 +1,11 @@
 from uuid import UUID
 
-from domain.ports import EventBus
+from domain.ports import EventBus, LobbyRepository
 from domain.events import UserJoinedEvent
 from application.dto import JoinLobbyResult
 from application.mappers import to_lobby_dto
 from domain.value_objects import UserRef, Username
 from infrastructure.logger import get_logger
-from infrastructure.redis.repositories import LobbyRepository
 
 
 logger = get_logger(f"{__name__}.JoinLobbyUseCase")

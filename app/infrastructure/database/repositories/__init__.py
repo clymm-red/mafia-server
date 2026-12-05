@@ -1,8 +1,8 @@
-from .user_repository import UserRepository
-from .avatar_repository import AvatarRepository
+from .user_repository import SqlAlchemyUserRepository
+from .avatar_repository import SqlAlchemyAvatarRepository
 
 
 __all__ = [
-    "AvatarRepository",
-    "UserRepository",
+    "SqlAlchemyAvatarRepository",
+    "SqlAlchemyUserRepository",
 ]

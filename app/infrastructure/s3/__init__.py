@@ -1,6 +1,6 @@
-from .repositories import S3Repository
+from .repositories import S3ObjectStorage
 
 
 __all__ = [
-    "S3Repository",
+    "S3ObjectStorage",
 ]

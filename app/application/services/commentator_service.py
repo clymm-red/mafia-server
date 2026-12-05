@@ -1,13 +1,13 @@
+from domain.ports import LLMClient
 from infrastructure.logger import get_logger
 from infrastructure.exceptions import LLMException
-from infrastructure.llm_client.deep_seek_client import DeepSeekClient
 
 
 logger = get_logger(f"{__name__}.CommentatorService")
 
 
 class CommentatorService:
-    def __init__(self, llm_client: DeepSeekClient) -> None:
+    def __init__(self, llm_client: LLMClient) -> None:
         self._llm_client = llm_client
 
     async def comment(

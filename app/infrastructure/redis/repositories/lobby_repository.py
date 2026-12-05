@@ -4,6 +4,7 @@ from typing import Any, cast
 
 import redis.asyncio as redis
 
+from domain.ports import UserRepository, LobbyRepository
 from domain.errors import (
     LobbyFullError,
     LobbyNotFoundError,
@@ -14,21 +15,20 @@ from domain.errors import (
 from domain.entities.lobby import Lobby
 from infrastructure.logger import get_logger
 from infrastructure.error_handling import handle_redis_errors
-from infrastructure.database.repositories import UserRepository
 from infrastructure.redis.models.lobby_model import LobbyModel
 
 
-logger = get_logger(f"{__name__}.LobbyRepository")
+logger = get_logger(f"{__name__}.RedisLobbyRepository")
 
 
-class LobbyRepository:
+class RedisLobbyRepository(LobbyRepository):
     def __init__(
         self,
         redis_client: redis.Redis,
-        user_repostory: UserRepository,
+        user_repository: UserRepository,
     ):
         self.redis = redis_client
-        self.user_repository = user_repostory
+        self.user_repository = user_repository
         # Ключ для хэша лобби
         self.LOBBY_KEY = "lobby:{lobby_id}"
         # Ключ для сета lobby: [user]
@@ -129,7 +129,7 @@ class LobbyRepository:
         return await self._model_to_domain(lobby_model)
 
     @handle_redis_errors
-    async def get_all(self):
+    async def get_all(self) -> list[Lobby | None]:
         """Получение всех лобби"""
         lobby_keys_b = self.redis.scan_iter(match="lobby:*")
         lobbies = []
@@ -347,7 +347,7 @@ class LobbyRepository:
             await pipe.execute()
 
     @handle_redis_errors
-    async def prepare_for_game(self, lobby_id: str):
+    async def prepare_for_game(self, lobby_id: str) -> None:
         """
         Удалить данные о лобби, сохранив активных юзеров
         """

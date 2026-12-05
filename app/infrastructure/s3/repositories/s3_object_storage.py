@@ -1,15 +1,16 @@
 from botocore.client import BaseClient
 from botocore.exceptions import ClientError
 
+from domain.ports import ObjectStorage
 from infrastructure.logger import get_logger
 from infrastructure.environment import env
 from infrastructure.error_handling import handle_storage_errors
 
 
-logger = get_logger(f"{__name__}.S3Repository")
+logger = get_logger(f"{__name__}.S3ObjectStorage")
 
 
-class S3Repository:
+class S3ObjectStorage(ObjectStorage):
     def __init__(self, s3_client: BaseClient):
         self.client: BaseClient = s3_client
         self.BUCKET_NAME = env.rustfs.bucket_name

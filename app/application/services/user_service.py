@@ -1,10 +1,9 @@
 from uuid import UUID
 
+from domain.ports import GameRepository, UserRepository, LobbyRepository
 from application.dto import UserRoomDTO
 from domain.entities import User
 from infrastructure.logger import get_logger
-from infrastructure.redis.repositories import GameRepository, LobbyRepository
-from infrastructure.database.repositories import UserRepository
 
 
 logger = get_logger(f"{__name__}.UserService")

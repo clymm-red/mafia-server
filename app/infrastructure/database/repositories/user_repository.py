@@ -3,6 +3,7 @@ from uuid import UUID
 import sqlalchemy.exc as exc
 from sqlalchemy import select
 
+from domain.ports import UserRepository
 from domain.errors import UserAlreadyExistsError
 from domain.entities.user import User
 from domain.value_objects import Email, Username
@@ -13,10 +14,10 @@ from infrastructure.error_handling import handle_database_errors
 from infrastructure.database.models.user_model import UserModel
 
 
-logger = get_logger(f"{__name__}.UserRepository")
+logger = get_logger(f"{__name__}.SqlAlchemyUserRepository")
 
 
-class UserRepository:
+class SqlAlchemyUserRepository(UserRepository):
     def __init__(self, session_factory: DBSessionFactory):
         self.session_factory = session_factory
 

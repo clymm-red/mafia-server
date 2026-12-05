@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from dishka.integrations.fastapi import FastapiProvider, setup_dishka
 
+from domain.ports import ObjectStorage
 from domain.providers import DomainProvider
 from application.providers import ApplicationProvider
 from infrastructure.logger import get_logger
@@ -19,7 +20,6 @@ from presentation.http.v1.routers import (
     lobbies_router,
     room_tokens_router,
 )
-from infrastructure.s3.repositories import S3Repository
 from infrastructure.factories.db_session_factory import DBSessionFactory
 from infrastructure.websocket.lobby_expiry_listener import LobbyExpiryListener
 
@@ -33,7 +33,7 @@ async def lifespan(_: FastAPI):
     db_session_factory = await container.get(DBSessionFactory)
     await db_session_factory.create_tables()
 
-    s3_repository = await container.get(S3Repository)
+    s3_repository = await container.get(ObjectStorage)
     try:
         await s3_repository.ensure_bucket()
     except Exception as e:

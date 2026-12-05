@@ -1,5 +1,6 @@
 from uuid import UUID
 
+from domain.ports import LobbyRepository, WebSocketNotifier
 from domain.errors import (
     LobbyNotFoundError,
     LobbyNotReadyError,
@@ -8,9 +9,7 @@ from domain.errors import (
 from application.dto import StartLobbyGameResult
 from domain.value_objects import RoleSet
 from infrastructure.logger import get_logger
-from infrastructure.websocket import WebSocketManager
 from application.services.game_service import GameService
-from infrastructure.redis.repositories import LobbyRepository
 from application.services.game_manager_service import GameManagerService
 
 
@@ -23,7 +22,7 @@ class StartLobbyGameUseCase:
         lobby_repository: LobbyRepository,
         game_service: GameService,
         game_manager: GameManagerService,
-        websocket_manager: WebSocketManager,
+        websocket_manager: WebSocketNotifier,
     ):
         self._lobby_repository = lobby_repository
         self._game_service = game_service

@@ -22,7 +22,7 @@ from domain.errors import (
     AvatarNotFoundError,
     AvatarFileRequiredError,
 )
-from application.dto import AvatarFile
+from domain.entities import AvatarContent
 from application.use_cases import (
     LoginUseCase,
     GetUserRoomUseCase,
@@ -72,7 +72,7 @@ def set_refresh_token_to_cookie(response: Response, refresh_token: str):
     )
 
 
-def _avatar_response(request: Request, avatar: AvatarFile) -> Response:
+def _avatar_response(request: Request, avatar: AvatarContent) -> Response:
     headers = {"Cache-Control": "public, max-age=300"}
 
     if avatar.updated_at is not None:
@@ -237,7 +237,17 @@ async def set_avatar(
         raise AvatarFileRequiredError()
 
     try:
-        success = await upload_use_case.execute(current_user.id, file)
+        data = await file.read()
+    except OSError as e:
+        raise StorageException("Не удалось прочитать файл") from e
+
+    try:
+        success = await upload_use_case.execute(
+            current_user.id,
+            data,
+            file.filename,
+            file.content_type,
+        )
     except ValueError as e:
         raise InvalidAvatarError() from e
 

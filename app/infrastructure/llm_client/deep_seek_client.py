@@ -1,5 +1,6 @@
 from openai import AsyncOpenAI, OpenAIError
 
+from domain.ports import LLMClient
 from infrastructure.logger import get_logger
 from infrastructure.exceptions import LLMException
 from infrastructure.environment import env
@@ -8,7 +9,7 @@ from infrastructure.environment import env
 logger = get_logger(f"{__name__}.DeepSeekClient")
 
 
-class DeepSeekClient:
+class DeepSeekClient(LLMClient):
     def __init__(self) -> None:
         self.client = AsyncOpenAI(
             api_key=env.llm.api_key,

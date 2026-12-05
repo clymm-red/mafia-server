@@ -8,7 +8,7 @@ from domain.enums import (
     GameAction,
     PlayerStatus,
 )
-from domain.ports import EventBus
+from domain.ports import EventBus, WebSocketNotifier
 from domain.errors import GameAlreadyStartedError, UnexpectedGameActionError
 from domain.events import (
     VoteCastEvent,
@@ -33,7 +33,6 @@ from domain.entities import Game, Player
 from domain.exceptions import DomainException
 from domain.value_objects import PlayerRef, GamePlayerState
 from infrastructure.logger import get_logger
-from infrastructure.websocket import WebSocketManager
 from application.services.game_service import GameService
 from application.services.commentator_service import CommentatorService
 
@@ -62,7 +61,7 @@ class GameManagerService:
     def __init__(
         self,
         game_service: GameService,
-        websocket_manager: WebSocketManager,
+        websocket_manager: WebSocketNotifier,
         commentator: CommentatorService,
         event_bus: EventBus,
     ):
