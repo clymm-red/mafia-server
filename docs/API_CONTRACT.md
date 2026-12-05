@@ -1,5 +1,6 @@
 Event - сообщение + отрисовка или изменение чего либо
-GameInfoSent - просто сообщение
+RoleTurnStarted / RoleTurnEnded - начало и конец хода роли
+RoleActionResultSent - результат ночного действия роли
 
 ## HTTP
 
@@ -470,15 +471,41 @@ WebSocket используется только для серверных соб
 }
 ```
 
-Информационное сообщение
+Начало хода роли
 
 ```json
 {
   "topic": "Game",
-  "event": "GameInfoSent",
+  "event": "RoleTurnStarted",
   "timestamp": "2026-03-18T14:18:57.306565",
   "payload": {
-    "text": "Текст сообщения"
+    "text": "Роль начинает свой ход"
+  }
+}
+```
+
+Конец хода роли
+
+```json
+{
+  "topic": "Game",
+  "event": "RoleTurnEnded",
+  "timestamp": "2026-03-18T14:18:57.306565",
+  "payload": {
+    "text": "Роль завершила свой ход и засыпает"
+  }
+}
+```
+
+Результат ночного действия роли (только актёрам роли)
+
+```json
+{
+  "topic": "Game",
+  "event": "RoleActionResultSent",
+  "timestamp": "2026-03-18T14:18:57.306565",
+  "payload": {
+    "text": "Результат проверки: True"
   }
 }
 ```
@@ -562,7 +589,7 @@ WebSocket используется только для серверных соб
 ## Значения enum'ов и имена событий
 
 - События лобби: `UserJoined`, `UserLeft`, `UserConnected`, `UserDisconnected`, `UserKicked`, `LobbyDeleted`, `GameStarted`
-- События игры: `GameFinished`, `TalkStarted`, `TalkEnded`, `NightEnded`, `VoteStarted`, `VoteCast`, `VoteCandidatesAnnounced`, `LynchSkipped`, `PlayerLynched`, `GameInfoSent`, `GameActionRequested`, `StageChanged`, `RoleReceived`, `GameStateSent`
+- События игры: `GameFinished`, `TalkStarted`, `TalkEnded`, `NightEnded`, `VoteStarted`, `VoteCast`, `VoteCandidatesAnnounced`, `LynchSkipped`, `PlayerLynched`, `RoleTurnStarted`, `RoleTurnEnded`, `RoleActionResultSent`, `GameActionRequested`, `StageChanged`, `RoleReceived`, `GameStateSent`
 - `GameStage`: `DayIntro`, `DayTalk`, `DayVote`, `Night`
 - `GameStatus`: `In progress`, `Paused`, `Finished`
 - `Team`: `None`, `CitizenTeam`, `MafiaTeam`, `Neutral`

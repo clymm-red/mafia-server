@@ -11,10 +11,12 @@ from infrastructure.websocket.events import (
     TalkStarted,
     VoteStarted,
     GameFinished,
-    GameInfoSent,
     LynchSkipped,
     PlayerLynched,
+    RoleTurnEnded,
+    RoleTurnStarted,
     GameActionRequested,
+    RoleActionResultSent,
     VoteCandidatesAnnounced,
 )
 from infrastructure.websocket.events.game.vote_cast import (
@@ -154,12 +156,31 @@ def test_game_finished_still_works() -> None:
     assert dumped["event"] == "GameFinished"
 
 
-def test_game_info_sent_uses_class_name() -> None:
-    event = GameInfoSent.create(text="Информация")
+def test_role_turn_started_uses_class_name() -> None:
+    event = RoleTurnStarted.create(text="Начинает свой ход")
 
     dumped = json.loads(event.to_json())
-    assert dumped["event"] == "GameInfoSent"
+    assert dumped["event"] == "RoleTurnStarted"
     assert dumped["topic"] == "Game"
+    assert dumped["payload"] == {"text": "Начинает свой ход"}
+
+
+def test_role_turn_ended_uses_class_name() -> None:
+    event = RoleTurnEnded.create(text="Завершил свой ход и засыпает")
+
+    dumped = json.loads(event.to_json())
+    assert dumped["event"] == "RoleTurnEnded"
+    assert dumped["topic"] == "Game"
+    assert dumped["payload"] == {"text": "Завершил свой ход и засыпает"}
+
+
+def test_role_action_result_sent_uses_class_name() -> None:
+    event = RoleActionResultSent.create(text="Результат проверки: True")
+
+    dumped = json.loads(event.to_json())
+    assert dumped["event"] == "RoleActionResultSent"
+    assert dumped["topic"] == "Game"
+    assert dumped["payload"] == {"text": "Результат проверки: True"}
 
 
 def test_game_action_requested_uses_past_tense_name() -> None:
@@ -171,7 +192,7 @@ def test_game_action_requested_uses_past_tense_name() -> None:
 
 
 def test_game_event_envelope_shape() -> None:
-    event = GameInfoSent.create(text="Информация")
+    event = RoleTurnStarted.create(text="Информация")
 
     dumped = json.loads(event.to_json())
 

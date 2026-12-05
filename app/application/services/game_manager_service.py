@@ -23,13 +23,15 @@ from infrastructure.websocket.events import (
     TalkStarted,
     VoteStarted,
     GameFinished,
-    GameInfoSent,
     LynchSkipped,
     RoleReceived,
     StageChanged,
     GameStateSent,
     PlayerLynched,
+    RoleTurnEnded,
+    RoleTurnStarted,
     GameActionRequested,
+    RoleActionResultSent,
     VoteCandidatesAnnounced,
 )
 from application.services.game_service import GameService
@@ -352,7 +354,7 @@ class GameManagerService:
             talk_event_message = TalkStarted.create(
                 # text=f"Говорит игрок {game.players[i].user.username}",
                 text=await self._commentator.comment(
-                    "GameInfoSent",
+                    "TalkStarted",
                     example=f"Говорит игрок {game.players[i].user.username}",
                     extra_data={"action_request_type": "speech"},
                 ),
@@ -451,10 +453,10 @@ class GameManagerService:
                 continue
 
             # Broadcast message
-            role_action_websocket_message = GameInfoSent.create(
+            role_action_websocket_message = RoleTurnStarted.create(
                 # text=f"Ход {role_name.value}"
                 text=await self._commentator.comment(
-                    "GameInfoSent",
+                    "RoleTurnStarted",
                     example=f"{role_name.value} начинает свой ход",
                     extra_data={"role": role_name.value},
                 )
@@ -496,7 +498,7 @@ class GameManagerService:
                     )
 
                 if extra_data:
-                    result_message = GameInfoSent.create(
+                    result_message = RoleActionResultSent.create(
                         text=f"Результат проверки: {extra_data}"
                     )
                     await self._websocket_manager.send_to_many(
@@ -510,10 +512,10 @@ class GameManagerService:
                 logger.debug("RoleAction Timeout")
 
             finally:
-                action_finish_message = GameInfoSent.create(
+                action_finish_message = RoleTurnEnded.create(
                     # text=f"Конец хода {role_name}. {role_name} засыпает"
                     text=await self._commentator.comment(
-                        "GameInfoSent",
+                        "RoleTurnEnded",
                         example=f"{role_name} завершил свой ход и засыпает",
                         extra_data={"role": role_name},
                     )
@@ -535,7 +537,7 @@ class GameManagerService:
             text = "Ночью никто не выбыл"
         died_players_message = NightEnded.create(
             text=await self._commentator.comment(
-                "GameInfoSent",
+                "NightEnded",
                 example=text,
             ),
             dead_players=[
@@ -550,7 +552,7 @@ class GameManagerService:
         died_personal_message = NightEnded.create(
             # text="Вы выбыли этой ночью",
             text=await self._commentator.comment(
-                "GameInfoSent",
+                "NightEnded",
                 example="Вы выбыли этой ночью",
             ),
             dead_players=[
@@ -605,7 +607,7 @@ class GameManagerService:
             vote_event_message = VoteStarted.create(
                 # text=f"Голосует игрок {player.user.username}",
                 text=await self._commentator.comment(
-                    "GameInfoSent",
+                    "VoteStarted",
                     example=f"Голосует игрок {player.user.username}",
                     extra_data={
                         "player": player.user.username,
@@ -787,7 +789,7 @@ class GameManagerService:
             show_role_message = RoleReceived.create(
                 # text=f"Вам досталась роль {player.role.role_name}",
                 text=await self._commentator.comment(
-                    "GameInfoSent",
+                    "RoleReceived",
                     example=f"Вам досталась роль {player.role.role_name}",
                     extra_data={
                         "given_role": player.role.role_name,
