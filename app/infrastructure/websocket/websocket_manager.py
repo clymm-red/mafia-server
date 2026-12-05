@@ -6,7 +6,10 @@ from fastapi import WebSocket
 
 from infrastructure.logger import get_logger
 from infrastructure.exceptions import WebSocketException
-from infrastructure.websocket.events import WebSocketEvent, GameActionRequested
+from infrastructure.websocket.messages import (
+    WebSocketMessage,
+    GameActionRequested,
+)
 from infrastructure.websocket.room_connection import RoomConnection
 
 
@@ -123,14 +126,14 @@ class WebSocketManager:
         self.active_connections.clear()
 
     async def send_to_one(
-        self, event: WebSocketEvent, room_id: str, user_id: UUID
+        self, message: WebSocketMessage, room_id: str, user_id: UUID
     ):
         """
         Отправить событие игроку user_id в комнате room_id
         """
         logger.debug("send_to_one")
         logger.info(
-            "\n".join([f"{k}:\t{v}" for k, v in event.model_dump().items()])
+            "\n".join([f"{k}:\t{v}" for k, v in message.model_dump().items()])
         )
         connection = await self.get_room_connection(room_id, user_id)
         if not connection:
@@ -140,21 +143,21 @@ class WebSocketManager:
 
         if connection.is_disconnected:
             logger.info("enqueue")
-            await connection.event_queue.put(event)
+            await connection.message_queue.put(message)
         else:
             logger.info("send")
-            await connection.websocket.send_text(event.to_json())
+            await connection.websocket.send_text(message.to_json())
 
     async def send_to_many(
-        self, event: WebSocketEvent, room_id: str, user_ids: list[UUID]
+        self, message: WebSocketMessage, room_id: str, user_ids: list[UUID]
     ):
         logger.debug("send_to_many")
         for user_id in user_ids:
-            await self.send_to_one(event, room_id, user_id)
+            await self.send_to_one(message, room_id, user_id)
 
     async def send_broadcast(
         self,
-        event: WebSocketEvent,
+        message: WebSocketMessage,
         room_id: str,
         exclude: set[UUID] | None = None,
     ):
@@ -169,7 +172,7 @@ class WebSocketManager:
             user_id for user_id in room_connections if user_id not in excluded
         ]
         logger.debug(all_users)
-        await self.send_to_many(event, room_id, all_users)
+        await self.send_to_many(message, room_id, all_users)
 
     async def set_callback(
         self,
@@ -196,19 +199,19 @@ class WebSocketManager:
             await connection.send_state_message(room_id, user_id)
             connection.is_disconnected = True
 
-        while not connection.event_queue.empty():
-            event: WebSocketEvent = connection.event_queue.get_nowait()
+        while not connection.message_queue.empty():
+            message: WebSocketMessage = connection.message_queue.get_nowait()
             # во время отправки события разблокировать получение
             connection.is_disconnected = False
             if not connection.is_callback_set:
-                await self.send_to_one(event, room_id, user_id)
+                await self.send_to_one(message, room_id, user_id)
 
-            elif isinstance(event, GameActionRequested):
-                connection.last_action_request_event = event
+            elif isinstance(message, GameActionRequested):
+                connection.last_action_request_event = message
 
             connection.is_disconnected = True
 
-            connection.event_queue.task_done()
+            connection.message_queue.task_done()
 
         connection.is_disconnected = False
         if connection.last_action_request_event:

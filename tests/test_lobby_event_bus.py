@@ -14,7 +14,7 @@ from domain.events import (
     UserDisconnectedEvent,
 )
 from domain.value_objects import UserRef, Username
-from infrastructure.websocket.events import (
+from infrastructure.websocket.messages import (
     UserLeft,
     UserJoined,
     UserKicked,
@@ -44,7 +44,7 @@ def _user_ref(name: str = "Alice") -> UserRef:
     return UserRef(id=uuid4(), username=Username(name))
 
 
-def test_user_joined_maps_to_lobby_event():
+def test_user_joined_maps_to_lobby_message():
     async def scenario() -> None:
         event_bus, manager = _make_event_bus()
         user = _user_ref()
@@ -146,7 +146,7 @@ def test_game_started_maps_text():
     asyncio.run(scenario())
 
 
-def test_user_connected_maps_to_lobby_event():
+def test_user_connected_maps_to_lobby_message():
     async def scenario() -> None:
         event_bus, manager = _make_event_bus()
         user = _user_ref()

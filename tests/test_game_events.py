@@ -4,7 +4,7 @@ import json
 from uuid import uuid4
 from collections.abc import Callable
 
-from infrastructure.websocket.events import (
+from infrastructure.websocket.messages import (
     VoteCast,
     TalkEnded,
     NightEnded,
@@ -19,25 +19,25 @@ from infrastructure.websocket.events import (
     RoleActionResultSent,
     VoteCandidatesAnnounced,
 )
-from infrastructure.websocket.events.game.vote_cast import (
+from infrastructure.websocket.messages.game.vote_cast import (
     VoteCastPlayerPayload,
 )
-from infrastructure.websocket.events.game.talk_ended import (
+from infrastructure.websocket.messages.game.talk_ended import (
     TalkEndedPlayerPayload,
 )
-from infrastructure.websocket.events.game.night_ended import (
+from infrastructure.websocket.messages.game.night_ended import (
     NightEndedPlayerPayload,
 )
-from infrastructure.websocket.events.game.talk_started import (
+from infrastructure.websocket.messages.game.talk_started import (
     TalkStartedPlayerPayload,
 )
-from infrastructure.websocket.events.game.vote_started import (
+from infrastructure.websocket.messages.game.vote_started import (
     VoteStartedPlayerPayload,
 )
-from infrastructure.websocket.events.game.player_lynched import (
+from infrastructure.websocket.messages.game.player_lynched import (
     PlayerLynchedPlayerPayload,
 )
-from infrastructure.websocket.events.game.vote_candidates_announced import (
+from infrastructure.websocket.messages.game.vote_candidates_announced import (
     VoteCandidatesAnnouncedPlayerPayload,
 )
 

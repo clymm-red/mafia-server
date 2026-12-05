@@ -4,7 +4,10 @@ from collections.abc import Callable, Awaitable
 
 from fastapi import WebSocket
 
-from infrastructure.websocket.events import WebSocketEvent, GameActionRequested
+from infrastructure.websocket.messages import (
+    WebSocketMessage,
+    GameActionRequested,
+)
 
 
 class RoomConnection:
@@ -14,10 +17,10 @@ class RoomConnection:
     def __init__(
         self,
         websocket: WebSocket,
-        event_queue: asyncio.Queue[WebSocketEvent],
+        message_queue: asyncio.Queue[WebSocketMessage],
     ):
         self.websocket = websocket
-        self.event_queue = event_queue
+        self.message_queue = message_queue
         self.is_disconnected = False
         self.is_callback_set = False
         self.last_action_request_event = None

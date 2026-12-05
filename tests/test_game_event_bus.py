@@ -29,7 +29,7 @@ from domain.value_objects import (
     PlayerRef,
     GamePlayerState,
 )
-from infrastructure.websocket.events import (
+from infrastructure.websocket.messages import (
     VoteCast,
     TalkEnded,
     NightEnded,
