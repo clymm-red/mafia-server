@@ -1,68 +1,70 @@
-import os
+from typing import Any
+from collections.abc import Mapping, Callable
 
-import redis
 import pytest
-from fastapi.testclient import TestClient
+from dishka import Scope, Provider, AsyncContainer, make_async_container
+from dishka.integrations.fastapi import FastapiProvider
 
-from main import app
-
-
-@pytest.fixture(scope="session")
-def client():
-    with TestClient(app, base_url="http://localhost:8000") as c:
-        yield c
+from domain.providers import DomainProvider
+from application.providers import ApplicationProvider
+from presentation.providers import AuthProvider
+from infrastructure.providers import InfrastructureProvider
 
 
-@pytest.fixture(scope="session")
-def redis_client():
-    url = os.getenv("REDIS_URL", "redis://localhost:6379")
-    return redis.Redis.from_url(url, decode_responses=True)
+class MockProvider(Provider):
+    """Регистрирует готовые объекты вместо реальных реализаций.
 
-
-@pytest.fixture(scope="session")
-def players(client):
-    """Регистрация и логин пяти игроков.
-
-    Возвращает список {access_token, refresh_token}.
+    Провайдер подменяет зависимости по их типам, поэтому в тестах можно
+    передавать ``AsyncMock(spec=...)``, фейки или обычные объекты.
     """
-    result = []
-    for i in range(1, 6):
-        username = f"User{i}"
-        password = f"Userpwd{i}"
 
-        register_response = client.post(
-            "users/register/",
-            json={
-                "username": username,
-                "email": f"user{i}@mafia.local",
-                "password": password,
-            },
-        )
-        # 409 — пользователь уже создан в предыдущем прогоне
-        assert register_response.status_code in (200, 409), (
-            register_response.text
-        )
-        if register_response.status_code == 200:
-            assert register_response.json()["accessToken"]
-
-        response = client.post(
-            "users/login/",
-            data={"username": username, "password": password},
-        )
-        assert response.status_code == 200, response.text
-        result.append(
-            {
-                "access_token": response.json()["accessToken"],
-                "refresh_token": response.cookies["refreshToken"],
-            }
-        )
-    return result
+    def __init__(self, overrides: Mapping[Any, Any]) -> None:
+        super().__init__()
+        for dependency_type, value in overrides.items():
+            self.provide(
+                _value_factory(value),
+                provides=dependency_type,
+                scope=Scope.APP,
+                override=True,
+            )
 
 
-@pytest.fixture(autouse=True)
-def _clean_redis(redis_client):
-    """Изоляция тестов: лобби/активные игроки живут в Redis (TTL 20 мин),
-    поэтому чистим до и после каждого теста."""
-    redis_client.flushall()
-    yield
-    redis_client.flushall()
+def _value_factory(value: Any) -> Callable[[], Any]:
+    def factory() -> Any:
+        return value
+
+    return factory
+
+
+def make_test_container(
+    overrides: Mapping[Any, Any] | None = None,
+) -> AsyncContainer:
+    """Собирает контейнер приложения с подменёнными зависимостями.
+
+    Контейнер нужно использовать как асинхронный контекстный менеджер::
+
+        async with make_test_container({UserRepository: repo}) as container:
+            async with container() as request_container:
+                use_case = await request_container.get(LoginUseCase)
+
+    ``overrides`` — отображение ``тип зависимости -> объект``. Каждая
+    подмена регистрируется в ``Scope.APP``, поэтому один и тот же объект
+    доступен всем scope.
+    """
+    providers: list[Provider] = [
+        FastapiProvider(),
+        InfrastructureProvider(),
+        DomainProvider(),
+        ApplicationProvider(),
+        AuthProvider(),
+    ]
+    if overrides:
+        providers.append(MockProvider(overrides))
+
+    return make_async_container(*providers)
+
+
+@pytest.fixture
+def container_factory() -> Callable[[Mapping[Any, Any] | None], AsyncContainer]:
+    """Фабрика контейнера с mock-провайдерами для unit-тестов."""
+    return make_test_container

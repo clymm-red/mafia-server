@@ -1,5 +1,4 @@
-import sys
-from typing import Any, Self
+from typing import Any, cast
 from collections.abc import Mapping
 
 from pydantic import ValidationError
@@ -27,13 +26,6 @@ class Environment:
         self.jwt = Environment.__load(JWT)
         self.rustfs = Environment.__load(RustFS)
         self.llm = Environment.__load(LLMClient)
-
-    @classmethod
-    def read_or_exit(cls) -> Self:
-        try:
-            return cls()
-        except ConfigurationException:
-            sys.exit(1)
 
     @staticmethod
     def __load[T: BaseEnv](model: type[T]) -> T:
@@ -63,4 +55,26 @@ class Environment:
         return ".".join(str(p) for p in details["loc"])
 
 
-env = Environment.read_or_exit()
+class _LazyEnvironment:
+    """Читает настройки при первом обращении к атрибуту.
+
+    Благодаря этому модуль можно импортировать без заполненного окружения:
+    ``ConfigurationException`` возникает только тогда, когда настройки
+    действительно нужны (при создании клиентов и сервисов).
+    """
+
+    __slots__ = ("_environment",)
+
+    def __init__(self) -> None:
+        self._environment: Environment | None = None
+
+    def __getattr__(self, name: str) -> Any:
+        environment = self._environment
+        if environment is None:
+            environment = Environment()
+            self._environment = environment
+
+        return getattr(environment, name)
+
+
+env: Environment = cast(Environment, _LazyEnvironment())

@@ -30,12 +30,15 @@ Notes:
   Always inspect the output instead of trusting the exit code.
 - Infrastructure: `docker compose --profile db up -d` starts Postgres, Redis
   and RustFS; `--profile all` starts the full stack including the backend.
-- A `.env` file is required. Settings are declared in
-  `app/infrastructure/environment.py` (`POSTGRES_*`, `REDIS_URL`, `JWT_*`,
-  `RUSTFS_*`, `DEBUG`). Never commit `.env`.
-- Tests need Postgres, Redis and RustFS running: the FastAPI lifespan creates
-  the tables and ensures the S3 bucket. There is no Alembic; the schema is
-  created by `create_tables()` on startup.
+- A `.env` file is required to run the app and integration tests. Settings are
+  declared in `app/infrastructure/environment/environment.py` (`POSTGRES_*`,
+  `REDIS_URL`, `JWT_*`, `RUSTFS_*`, `DEBUG`). Never commit `.env`. Settings
+  load lazily, so importing the app does not read `.env`.
+- `tests/unit` does not need infrastructure or `.env`: dependencies are
+  replaced through the `container_factory` fixture (Dishka mock providers).
+- `tests/integration` needs Postgres, Redis and RustFS running: the FastAPI
+  lifespan creates the tables and ensures the S3 bucket. There is no Alembic;
+  the schema is created by `create_tables()` on startup.
 
 ## Architecture: Clean Architecture + DDD
 
