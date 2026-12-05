@@ -5,7 +5,7 @@ from redis.asyncio import Redis
 from botocore.client import BaseClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from domain.ports import EventBus
+from domain.ports import EventBus, RoomTokenRepository
 from infrastructure.factories import (
     S3ClientFactory,
     DBSessionFactory,
@@ -13,7 +13,11 @@ from infrastructure.factories import (
 )
 from infrastructure.websocket import WebSocketManager
 from infrastructure.s3.repositories import S3Repository
-from infrastructure.redis.repositories import GameRepository, LobbyRepository
+from infrastructure.redis.repositories import (
+    GameRepository,
+    LobbyRepository,
+    RedisRoomTokenRepository,
+)
 from infrastructure.websocket.event_bus import WebSocketEventBus
 from infrastructure.database.repositories import (
     UserRepository,
@@ -36,9 +40,14 @@ class InfrastructureProvider(Provider):
 
     @provide(scope=Scope.APP)
     def lobby_event_handler(
-        self, websocket_manager: WebSocketManager
+        self,
+        websocket_manager: WebSocketManager,
+        room_token_repository: RoomTokenRepository,
     ) -> LobbyWebSocketEventHandler:
-        return LobbyWebSocketEventHandler(websocket_manager)
+        return LobbyWebSocketEventHandler(
+            websocket_manager,
+            room_token_repository,
+        )
 
     @provide(scope=Scope.APP)
     def game_event_handler(
@@ -132,6 +141,10 @@ class InfrastructureProvider(Provider):
         self, redis: Redis, user_repo: UserRepository
     ) -> LobbyRepository:
         return LobbyRepository(redis, user_repo)
+
+    @provide(scope=Scope.APP)
+    def room_token_repository(self, redis: Redis) -> RoomTokenRepository:
+        return RedisRoomTokenRepository(redis)
 
     @provide(scope=Scope.APP)
     def s3_repository(self, s3_client: BaseClient) -> S3Repository:

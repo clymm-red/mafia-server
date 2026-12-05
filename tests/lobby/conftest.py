@@ -46,6 +46,20 @@ class LobbyApi:
         assert response.status_code == 200, response.text
         return response.json()
 
+    def issue_room_token(self, player: Player, room_id: str) -> str:
+        response = self.client.post(
+            f"rooms/{room_id}/ws-token",
+            headers=self.auth_headers(player),
+        )
+        assert response.status_code == 200, response.text
+        return response.json()["token"]
+
+    def connect_with_token(self, room_id: str, token: str):
+        return self.client.websocket_connect(
+            f"rooms/{room_id}",
+            subprotocols=["room-token", token],
+        )
+
     def leave(self, player: Player, lobby_id: str) -> dict[str, Any]:
         response = self.client.post(
             f"lobbies/{lobby_id}/leave",
@@ -71,9 +85,8 @@ class LobbyApi:
         """Подключает игрока к комнате и вычитывает его собственный
         `UserConnectedMessage`, чтобы дальнейшие события шли в известном
         порядке."""
-        with self.client.websocket_connect(
-            f"rooms/{lobby_id}", headers=self.auth_headers(player)
-        ) as session:
+        token = self.issue_room_token(player, lobby_id)
+        with self.connect_with_token(lobby_id, token) as session:
             self.expect_event(session, "UserConnected")
             yield session
 
@@ -81,6 +94,14 @@ class LobbyApi:
         with pytest.raises(WebSocketDisconnect):
             while True:
                 session.receive_text()
+
+    def expect_socket_closed_with_code(
+        self, session: WebSocketTestSession, code: int
+    ) -> None:
+        with pytest.raises(WebSocketDisconnect) as exc_info:
+            while True:
+                session.receive_text()
+        assert exc_info.value.code == code
 
 
 @pytest.fixture

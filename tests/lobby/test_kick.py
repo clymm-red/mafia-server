@@ -1,9 +1,7 @@
 from uuid import uuid4
 from contextlib import ExitStack
 
-import pytest
 from fastapi.testclient import TestClient
-from starlette.websockets import WebSocketDisconnect
 
 
 def _kick(client: TestClient, lobby_api, player, lobby_id, target_id):
@@ -71,14 +69,8 @@ def test_admin_kick_removes_participant_and_notifies_everyone(
     assert not redis_client.hexists("active_users", target_info["id"])
     assert redis_client.hexists("active_users", third_info["id"])
 
-    with pytest.raises(WebSocketDisconnect) as exc_info:
-        with client.websocket_connect(
-            f"rooms/{lobby_id}",
-            headers=lobby_api.auth_headers(target),
-        ):
-            pass
-
-    assert exc_info.value.code == 4403
+    with client.websocket_connect(f"rooms/{lobby_id}") as session:
+        lobby_api.expect_socket_closed_with_code(session, 4401)
 
 
 def test_non_admin_cannot_kick(client: TestClient, lobby_api, players):

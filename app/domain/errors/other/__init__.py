@@ -7,9 +7,12 @@ from .invalid_avatar import InvalidAvatarError
 from .user_not_found import UserNotFoundError
 from .avatar_not_found import AvatarNotFoundError
 from .invalid_username import InvalidUsernameError
+from .room_access_denied import RoomAccessDeniedError
 from .invalid_credentials import InvalidCredentialsError
 from .user_already_exists import UserAlreadyExistsError
 from .avatar_file_required import AvatarFileRequiredError
+from .room_session_invalid import RoomSessionInvalidError
+from .room_session_replaced import RoomSessionReplacedError
 
 
 OTHER_ERRORS: tuple[type[DomainError], ...] = (
@@ -23,6 +26,9 @@ OTHER_ERRORS: tuple[type[DomainError], ...] = (
     AvatarNotFoundError,
     AvatarFileRequiredError,
     InvalidAvatarError,
+    RoomAccessDeniedError,
+    RoomSessionInvalidError,
+    RoomSessionReplacedError,
 )
 
 
@@ -36,6 +42,9 @@ __all__ = [
     "InvalidTokenError",
     "InvalidUsernameError",
     "MissingTokenError",
+    "RoomAccessDeniedError",
+    "RoomSessionInvalidError",
+    "RoomSessionReplacedError",
     "UserAlreadyExistsError",
     "UserNotFoundError",
 ]

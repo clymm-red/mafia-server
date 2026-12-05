@@ -1,0 +1,20 @@
+info:
+  name: Issue Room Token
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://127.0.0.1:8080/rooms/:room_id/ws-token
+  params:
+    - name: room_id
+      value: ""
+      type: path
+  auth:
+    type: bearer
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

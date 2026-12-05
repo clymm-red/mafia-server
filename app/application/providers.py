@@ -1,6 +1,6 @@
 from dishka import Scope, Provider, provide
 
-from domain.ports import EventBus
+from domain.ports import EventBus, RoomTokenRepository
 from domain.services import RoleDistributionService
 from application.services import (
     JWTService,
@@ -27,8 +27,10 @@ from application.use_cases import (
     GetUserAvatarUseCase,
     KickLobbyUserUseCase,
     GetCurrentUserUseCase,
+    IssueRoomTokenUseCase,
     StartLobbyGameUseCase,
     UploadUserAvatarUseCase,
+    AuthenticateRoomTokenUseCase,
 )
 from infrastructure.websocket import WebSocketManager
 from infrastructure.redis.repositories import GameRepository, LobbyRepository
@@ -78,6 +80,32 @@ class ApplicationProvider(Provider):
         return GetCurrentUserUseCase(jwt_service, user_repo)
 
     @provide(scope=Scope.REQUEST)
+    def issue_room_token_use_case(
+        self,
+        jwt_service: JWTService,
+        room_token_repository: RoomTokenRepository,
+        user_service: UserService,
+    ) -> IssueRoomTokenUseCase:
+        return IssueRoomTokenUseCase(
+            jwt_service,
+            room_token_repository,
+            user_service,
+        )
+
+    @provide(scope=Scope.REQUEST)
+    def authenticate_room_token_use_case(
+        self,
+        jwt_service: JWTService,
+        room_token_repository: RoomTokenRepository,
+        user_service: UserService,
+    ) -> AuthenticateRoomTokenUseCase:
+        return AuthenticateRoomTokenUseCase(
+            jwt_service,
+            room_token_repository,
+            user_service,
+        )
+
+    @provide(scope=Scope.REQUEST)
     def get_user_room_use_case(
         self, user_service: UserService
     ) -> GetUserRoomUseCase:
@@ -101,8 +129,14 @@ class ApplicationProvider(Provider):
         game_repo: GameRepository,
         lobby_repo: LobbyRepository,
         role_distribution: RoleDistributionService,
+        room_token_repository: RoomTokenRepository,
     ) -> GameService:
-        return GameService(game_repo, lobby_repo, role_distribution)
+        return GameService(
+            game_repo,
+            lobby_repo,
+            role_distribution,
+            room_token_repository,
+        )
 
     @provide(scope=Scope.APP)
     def game_manager(
@@ -226,11 +260,9 @@ class ApplicationProvider(Provider):
     def room_ws_service(
         self,
         websocket_manager: WebSocketManager,
-        user_service: UserService,
         event_bus: EventBus,
     ) -> RoomWebSocketService:
         return RoomWebSocketService(
             websocket_manager,
-            user_service,
             event_bus,
         )

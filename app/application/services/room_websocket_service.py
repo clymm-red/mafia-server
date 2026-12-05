@@ -2,11 +2,10 @@ from fastapi import WebSocket
 
 from domain.ports import EventBus
 from domain.events import UserConnectedEvent, UserDisconnectedEvent
-from application.dto import AuthenticatedUserDTO
+from application.dto import RoomSessionDTO
 from domain.value_objects import UserRef, Username
 from infrastructure.logger import get_logger
-from infrastructure.websocket import WebSocketManager
-from application.services.user_service import UserService
+from infrastructure.websocket import ConnectStatus, WebSocketManager
 
 
 logger = get_logger(f"{__name__}.RoomWebSocketService")
@@ -16,74 +15,68 @@ class RoomWebSocketService:
     def __init__(
         self,
         websocket_manager: WebSocketManager,
-        user_service: UserService,
         event_bus: EventBus,
     ):
         self._websocket_manager = websocket_manager
-        self._user_service = user_service
         self._event_bus = event_bus
 
     async def subscribe_room_webscoket(
         self,
         room_id: str,
-        current_user: AuthenticatedUserDTO,
+        session: RoomSessionDTO,
         websocket: WebSocket,
-    ) -> bool:
-        """
-        Подключает пользователя к комнате.
+        subprotocol: str | None = None,
+    ) -> ConnectStatus:
+        """Подключает пользователя к комнате.
 
-        Returns:
-            bool: True, если пользователь состоит в комнате и подключён
+        Членство в комнате уже проверено при аутентификации room-токена.
+        При вытеснении старой вкладки presence-события не рассылаются.
         """
         logger.debug("subscribe_room_webscoket")
 
-        user_joined_room = await self._user_service.get_user_joined_room(
-            current_user.id
-        )
-        if not user_joined_room or user_joined_room.room_id != room_id:
-            logger.warning(
-                f"User {current_user.id} не состоит в комнате {room_id}"
-            )
-            await websocket.close(
-                code=4403,
-                reason="Пользователь не состоит в этой комнате",
-            )
-            return False
-
-        await self._websocket_manager.connect(
-            websocket, room_id, current_user.id
+        status = await self._websocket_manager.connect(
+            websocket,
+            room_id,
+            session.user_id,
+            subprotocol=subprotocol,
         )
 
-        await self._event_bus.publish(
-            UserConnectedEvent(
-                lobby_id=room_id,
-                user=UserRef(
-                    id=current_user.id,
-                    username=Username(current_user.username),
-                ),
+        if status is not ConnectStatus.REPLACED:
+            await self._event_bus.publish(
+                UserConnectedEvent(
+                    lobby_id=room_id,
+                    user=UserRef(
+                        id=session.user_id,
+                        username=Username(session.username),
+                    ),
+                )
             )
-        )
 
-        return True
+        return status
 
     async def unsubscribe_room_webscoket(
-        self, room_id: str, current_user: AuthenticatedUserDTO
+        self,
+        room_id: str,
+        session: RoomSessionDTO,
+        websocket: WebSocket,
     ):
         logger.debug("unsubscribe_room_webscoket")
 
         connection = await self._websocket_manager.handle_disconnect(
-            room_id, current_user.id
+            room_id,
+            session.user_id,
+            websocket,
         )
         if not connection:
-            logger.debug("Соединение уже удалено, событие не рассылается")
+            logger.debug("Соединение уже заменено, событие не рассылается")
             return
 
         await self._event_bus.publish(
             UserDisconnectedEvent(
                 lobby_id=room_id,
                 user=UserRef(
-                    id=current_user.id,
-                    username=Username(current_user.username),
+                    id=session.user_id,
+                    username=Username(session.username),
                 ),
             )
         )

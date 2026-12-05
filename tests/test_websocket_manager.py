@@ -10,7 +10,7 @@ from typing import cast
 
 from fastapi import WebSocket
 
-from infrastructure.websocket import WebSocketManager
+from infrastructure.websocket import ConnectStatus, WebSocketManager
 from infrastructure.websocket.messages import (
     WebSocketMessage,
     UserConnectedMessage,
@@ -21,14 +21,22 @@ from infrastructure.websocket.room_connection import RoomConnection
 class FakeWebSocket:
     def __init__(self, error: Exception | None = None) -> None:
         self.closed = False
+        self.code: int | None = None
         self.reason: str | None = None
+        self.accepted = False
+        self.subprotocol: str | None = None
         self.sent: list[str] = []
         self._error = error
+
+    async def accept(self, subprotocol: str | None = None) -> None:
+        self.accepted = True
+        self.subprotocol = subprotocol
 
     async def close(self, code: int = 1000, reason: str | None = None) -> None:
         if self._error is not None:
             raise self._error
         self.closed = True
+        self.code = code
         self.reason = reason
 
     async def send_text(self, data: str) -> None:
@@ -177,3 +185,94 @@ def test_send_broadcast_excludes_users() -> None:
 
     assert first_socket.sent == []
     assert second_socket.sent == [message.to_json()]
+
+
+def test_connect_new_connection_accepts_subprotocol() -> None:
+    manager = WebSocketManager()
+    socket = FakeWebSocket()
+    user_id = uuid4()
+
+    status = asyncio.run(
+        manager.connect(
+            cast("WebSocket", socket),
+            "room",
+            user_id,
+            subprotocol="room-token",
+        )
+    )
+
+    assert status is ConnectStatus.NEW
+    assert socket.accepted is True
+    assert socket.subprotocol == "room-token"
+    assert user_id in manager.active_connections["room"]
+
+
+def test_connect_replaces_connection_and_closes_old_with_4001() -> None:
+    manager = WebSocketManager()
+    user_id = uuid4()
+    old_socket = FakeWebSocket()
+    new_socket = FakeWebSocket()
+
+    asyncio.run(manager.connect(cast("WebSocket", old_socket), "room", user_id))
+    status = asyncio.run(
+        manager.connect(cast("WebSocket", new_socket), "room", user_id)
+    )
+
+    assert status is ConnectStatus.REPLACED
+    assert old_socket.closed is True
+    assert old_socket.code == 4001
+    assert manager.active_connections["room"][user_id].websocket is new_socket
+
+
+def test_connect_after_disconnect_returns_reconnected() -> None:
+    manager = WebSocketManager()
+    user_id = uuid4()
+    old_socket = FakeWebSocket()
+    new_socket = FakeWebSocket()
+
+    asyncio.run(manager.connect(cast("WebSocket", old_socket), "room", user_id))
+    asyncio.run(
+        manager.handle_disconnect(
+            "room", user_id, cast("WebSocket", old_socket)
+        )
+    )
+    status = asyncio.run(
+        manager.connect(cast("WebSocket", new_socket), "room", user_id)
+    )
+
+    assert status is ConnectStatus.RECONNECTED
+
+
+def test_handle_disconnect_ignores_stale_websocket() -> None:
+    manager = WebSocketManager()
+    user_id = uuid4()
+    old_socket = FakeWebSocket()
+    new_socket = FakeWebSocket()
+
+    asyncio.run(manager.connect(cast("WebSocket", old_socket), "room", user_id))
+    asyncio.run(manager.connect(cast("WebSocket", new_socket), "room", user_id))
+
+    result = asyncio.run(
+        manager.handle_disconnect(
+            "room", user_id, cast("WebSocket", old_socket)
+        )
+    )
+
+    assert result is None
+    connection = asyncio.run(manager.get_room_connection("room", user_id))
+    assert connection is not None
+    assert connection.is_disconnected is False
+
+
+def test_handle_disconnect_marks_current_websocket() -> None:
+    manager = WebSocketManager()
+    user_id = uuid4()
+    socket = FakeWebSocket()
+
+    asyncio.run(manager.connect(cast("WebSocket", socket), "room", user_id))
+    result = asyncio.run(
+        manager.handle_disconnect("room", user_id, cast("WebSocket", socket))
+    )
+
+    assert result is not None
+    assert result.is_disconnected is True

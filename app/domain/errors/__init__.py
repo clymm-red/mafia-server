@@ -34,9 +34,12 @@ from .other import (
     InvalidAvatarError,
     AvatarNotFoundError,
     InvalidUsernameError,
+    RoomAccessDeniedError,
     UserAlreadyExistsError,
     AvatarFileRequiredError,
     InvalidCredentialsError,
+    RoomSessionInvalidError,
+    RoomSessionReplacedError,
 )
 from .abstract import (
     ABSTRACT_ERRORS,
@@ -96,6 +99,9 @@ __all__ = [
     "PermissionDeniedError",
     "PlayerChosenTwiceError",
     "PlayerDisabledError",
+    "RoomAccessDeniedError",
+    "RoomSessionInvalidError",
+    "RoomSessionReplacedError",
     "UnexpectedGameActionError",
     "UnexpectedGameStageError",
     "UserAlreadyExistsError",

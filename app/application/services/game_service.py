@@ -2,6 +2,7 @@ from uuid import UUID
 from collections import defaultdict
 
 from domain.enums import Role, GameStage
+from domain.ports import RoomTokenRepository
 from domain.errors import GameNotFoundError, GameTargetRequiredError
 from domain.entities import Game, Lobby, Player
 from domain.services import RoleDistributionService
@@ -23,10 +24,12 @@ class GameService:
         game_repository: GameRepository,
         lobby_repository: LobbyRepository,
         role_distribution_service: RoleDistributionService,
+        room_token_repository: RoomTokenRepository,
     ):
         self._game_repository = game_repository
         self._lobby_repository = lobby_repository
         self._role_distribution_service = role_distribution_service
+        self._room_token_repository = room_token_repository
         self._night_role_action_order = [
             Role.PROSTITUTE,
             Role.MAFIA_MEMBER,
@@ -114,6 +117,7 @@ class GameService:
     async def delete_game(self, game_id: str):
         logger.debug(f"delete_game ({game_id})")
         await self._game_repository.delete_game(game_id)
+        await self._room_token_repository.delete_for_room(game_id)
 
     async def get_night_action_player_groups(
         self, game: Game
@@ -155,9 +159,13 @@ class GameService:
 
     async def leave_game(self, game_id: str, player_user_id: UUID):
         logger.debug(f"leave_game ({game_id}, {player_user_id}")
-        await self._game_repository.remove_player(
+        game_deleted = await self._game_repository.remove_player(
             game_id=game_id, player_user_id=str(player_user_id)
         )
+        if game_deleted:
+            await self._room_token_repository.delete_for_room(game_id)
+        else:
+            await self._room_token_repository.delete(player_user_id)
 
     async def get_most_voted_players(self, game: Game) -> list[Player]:
         logger.debug(f"get_most_voted_players ({game.id})")

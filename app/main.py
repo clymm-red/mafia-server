@@ -12,11 +12,12 @@ from presentation.providers import AuthProvider
 from infrastructure.providers import InfrastructureProvider
 from infrastructure.websocket import WebSocketManager
 from presentation.http.errors import register_error_handlers
-from presentation.ws.v1.routers import rooms_router
+from presentation.ws.v1.routers import rooms_router as ws_rooms_router
 from presentation.http.v1.routers import (
     games_router,
     users_router,
     lobbies_router,
+    room_tokens_router,
 )
 from infrastructure.s3.repositories import S3Repository
 from infrastructure.factories.db_session_factory import DBSessionFactory
@@ -90,4 +91,5 @@ register_error_handlers(app)
 app.include_router(users_router)
 app.include_router(games_router)
 app.include_router(lobbies_router)
-app.include_router(rooms_router)
+app.include_router(room_tokens_router)
+app.include_router(ws_rooms_router)

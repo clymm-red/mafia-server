@@ -1,8 +1,6 @@
 from contextlib import ExitStack
 
-import pytest
 from fastapi.testclient import TestClient
-from starlette.websockets import WebSocketDisconnect
 
 
 def test_connect_broadcasts_user_connected_to_existing_members(
@@ -59,17 +57,16 @@ def test_disconnect_broadcasts_user_disconnected(
     assert redis_client.hget("active_users", second_info["id"]) == lobby_id
 
 
-def test_connect_without_join_is_rejected(
-    client: TestClient, lobby_api, players
+def test_connect_without_membership_is_rejected(
+    client: TestClient, redis_client, lobby_api, players
 ):
-    admin, outsider = players[0], players[1]
-    lobby_id = lobby_api.create(admin)
+    outsider = players[1]
+    outsider_info = lobby_api.get_me(outsider)
+    lobby_id = lobby_api.create(outsider)
+    token = lobby_api.issue_room_token(outsider, lobby_id)
 
-    with pytest.raises(WebSocketDisconnect) as exc_info:
-        with client.websocket_connect(
-            f"rooms/{lobby_id}",
-            headers=lobby_api.auth_headers(outsider),
-        ):
-            pass
+    # Токен ещё валиден, но членство в комнате уже потеряно.
+    redis_client.hdel("active_users", outsider_info["id"])
 
-    assert exc_info.value.code == 4403
+    with lobby_api.connect_with_token(lobby_id, token) as session:
+        lobby_api.expect_socket_closed_with_code(session, 4403)

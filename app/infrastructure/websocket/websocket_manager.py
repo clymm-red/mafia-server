@@ -1,4 +1,5 @@
 import asyncio
+from enum import StrEnum
 from uuid import UUID
 from collections.abc import Callable, Awaitable
 
@@ -14,6 +15,14 @@ from infrastructure.websocket.room_connection import RoomConnection
 
 
 logger = get_logger(f"{__name__}.WebSocketManager")
+
+
+class ConnectStatus(StrEnum):
+    """Результат подключения пользователя к комнате."""
+
+    NEW = "new"
+    RECONNECTED = "reconnected"
+    REPLACED = "replaced"
 
 
 class WebSocketManager:
@@ -38,32 +47,62 @@ class WebSocketManager:
         connection = room_connections.get(user_id)
         return connection
 
-    async def connect(self, ws: WebSocket, room_id: str, user_id: UUID):
+    async def connect(
+        self,
+        ws: WebSocket,
+        room_id: str,
+        user_id: UUID,
+        subprotocol: str | None = None,
+    ) -> ConnectStatus:
         logger.debug("connect")
 
-        await ws.accept()
+        existing = await self.get_room_connection(room_id, user_id)
+        await ws.accept(subprotocol=subprotocol)
 
-        connection = await self.get_room_connection(room_id, user_id)
         # первое подключение
-        if not connection:
+        if not existing:
             connection = RoomConnection(ws, asyncio.Queue())
-            # если подключие админа
             if room_id not in self.active_connections:
                 self.active_connections[room_id] = {}
 
             self.active_connections[room_id][user_id] = connection
-        # повторное подключение
-        else:
-            connection.websocket = ws
-            await self.handle_reconnect(connection, room_id, user_id)
+            return ConnectStatus.NEW
+
+        # повторное подключение или вытеснение старой вкладки
+        was_disconnected = existing.is_disconnected
+        old_websocket = existing.websocket
+        existing.websocket = ws
+
+        if old_websocket is not ws:
+            try:
+                await old_websocket.close(
+                    code=4001,
+                    reason="Сессия открыта в другой вкладке",
+                )
+            except Exception as e:
+                logger.debug(f"Не удалось закрыть старое соединение: {e}")
+
+        await self.handle_reconnect(existing, room_id, user_id)
+
+        if was_disconnected:
+            return ConnectStatus.RECONNECTED
+        return ConnectStatus.REPLACED
 
     async def handle_disconnect(
-        self, room_id: str, user_id: UUID
+        self,
+        room_id: str,
+        user_id: UUID,
+        websocket: WebSocket | None = None,
     ) -> RoomConnection | None:
         logger.debug("handle_disconnect")
         connection = await self.get_room_connection(room_id, user_id)
         if not connection:
             logger.warning("handle_disconnect: подключения не существует")
+            return None
+
+        # Старое соединение не должно помечать новое как отключённое.
+        if websocket is not None and connection.websocket is not websocket:
+            logger.debug("handle_disconnect: устаревшее соединение")
             return None
 
         connection.is_disconnected = True

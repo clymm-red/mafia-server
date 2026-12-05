@@ -1,4 +1,4 @@
-from .websocket_manager import WebSocketManager
+from .websocket_manager import ConnectStatus, WebSocketManager
 
 
-__all__ = ["WebSocketManager"]
+__all__ = ["ConnectStatus", "WebSocketManager"]

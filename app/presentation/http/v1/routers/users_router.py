@@ -14,7 +14,9 @@ from fastapi.routing import APIRouter
 from fastapi.security import OAuth2PasswordRequestForm
 from dishka.integrations.fastapi import inject
 
+from domain.ports import RoomTokenRepository
 from domain.errors import (
+    InvalidTokenError,
     MissingTokenError,
     InvalidAvatarError,
     AvatarNotFoundError,
@@ -27,6 +29,7 @@ from application.use_cases import (
     RefreshTokenUseCase,
     RegisterUserUseCase,
     GetUserAvatarUseCase,
+    GetCurrentUserUseCase,
     UploadUserAvatarUseCase,
 )
 from infrastructure.logger import get_logger
@@ -151,9 +154,22 @@ async def refresh(
 
 
 @users_router.post("/logout")
+@inject
 async def logout(
+    request: Request,
     response: Response,
+    get_current_user: FromDishka[GetCurrentUserUseCase],
+    room_token_repository: FromDishka[RoomTokenRepository],
 ):
+    token = request.headers.get("authorization", "").removeprefix("Bearer ")
+    if token:
+        try:
+            user = await get_current_user.execute(token)
+        except InvalidTokenError:
+            pass
+        else:
+            await room_token_repository.delete(user.id)
+
     delete_refresh_token_from_cookie(response)
 
     return {"detail": "Logged out"}

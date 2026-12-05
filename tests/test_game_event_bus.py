@@ -5,6 +5,7 @@ from datetime import datetime
 from unittest.mock import AsyncMock
 
 from domain.enums import Role, Team, GameStage, GameStatus
+from domain.ports import RoomTokenRepository
 from domain.events import (
     VoteCastEvent,
     TalkEndedEvent,
@@ -59,7 +60,10 @@ from infrastructure.websocket.lobby_event_handler import (
 
 def _make_event_bus() -> tuple[WebSocketEventBus, AsyncMock]:
     manager = AsyncMock(spec=WebSocketManager)
-    lobby_handler = LobbyWebSocketEventHandler(cast(WebSocketManager, manager))
+    room_tokens = AsyncMock(spec=RoomTokenRepository)
+    lobby_handler = LobbyWebSocketEventHandler(
+        cast(WebSocketManager, manager), room_tokens
+    )
     game_handler = GameWebSocketEventHandler(cast(WebSocketManager, manager))
     return WebSocketEventBus(lobby_handler, game_handler), manager
 

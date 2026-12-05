@@ -25,6 +25,31 @@ RoleActionResultSent - результат ночного действия рол
 `GET /users/room` — активная комната пользователя (`roomId`, `isLobby`) или
 `null`, если пользователь ни в лобби, ни в игре.
 
+### Токен комнаты
+
+`POST /rooms/{room_id}/ws-token` — выпускает room-токен для входа в комнату
+по WebSocket и для игровых HTTP-действий (требует токен доступа).
+
+Пользователь должен состоять в комнате `room_id` (лобби или игра), иначе
+возвращается `403 RoomAccessDenied`.
+
+Ответ:
+
+```json
+{
+  "token": "<jwt>",
+  "expiresAt": "2026-03-19T14:18:57.306565+00:00"
+}
+```
+
+Room-токен живёт 24 часа, содержит `sub=user_id`, `room_id`, `jti` и
+`type="room"`. У пользователя может быть только один актуальный room-токен:
+каждый новый выпуск отменяет предыдущий. Room-токен не хранится в cookie —
+клиент держит его в памяти (JS-переменной) и получает заново при полной
+перезагрузке страницы.
+
+Подробнее — в [ROOM_TOKEN.md](ROOM_TOKEN.md).
+
 ### Пользователи и аватары
 
 `GET /users/{user_id}/avatar` — публичный, не требует авторизации. Отдаёт
@@ -119,6 +144,18 @@ RoleActionResultSent - результат ночного действия рол
 Игровые действия выполняются через HTTP. `game_id` совпадает с `roomId`
 WebSocket-подключения.
 
+Все игровые действия, кроме выхода, требуют два заголовка:
+
+```http
+Authorization: Bearer <access_token>
+X-Room-Token: <room_token>
+```
+
+`X-Room-Token` должен быть выпущен для этой же комнаты и быть актуальным.
+Если токен отсутствует, истёк или выпущен для другой комнаты — `403
+RoomSessionInvalid`. Если токен уже заменён более новым — `409
+RoomSessionReplaced`.
+
 Ночной ход (только в стадии `Night`)
 
 `POST /games/{game_id}/role-action`
@@ -147,10 +184,12 @@ WebSocket-подключения.
 
 `POST /games/{game_id}/leave`
 
-Все ручки требуют авторизацию и возвращают `204 No Content`. Ошибки
-возвращаются в едином формате (см. «Ошибки HTTP»): `403` — действие
-запрещено, `404` — игра или участник не найдены, `409` — действие
-недоступно на текущей стадии.
+Все ручки требуют авторизацию и возвращают `204 No Content`, кроме выхода:
+`POST /games/{game_id}/leave` требует только `Authorization`, потому что
+покинуть игру нужно даже с истёкшим room-токеном. Ошибки возвращаются в
+едином формате (см. «Ошибки HTTP»): `403` — действие запрещено, `404` —
+игра или участник не найдены, `409` — действие недоступно на текущей стадии
+или room-сессия заменена.
 
 ### Ошибки HTTP
 
@@ -169,10 +208,10 @@ WebSocket-подключения.
 |---|---:|---|
 | `InvalidActionError` | 400 | `CannotKickLobbyAdmin`, `GameTargetRequired` |
 | `AuthenticationError` | 401 | `InvalidCredentials`, `InvalidToken`, `MissingToken` |
-| `PermissionDeniedError` | 403 | `NotLobbyAdmin`, `PlayerDisabled` |
+| `PermissionDeniedError` | 403 | `NotLobbyAdmin`, `PlayerDisabled`, `RoomAccessDenied`, `RoomSessionInvalid` |
 | `ModelNotFoundError` | 404 | `LobbyNotFound`, `GameNotFound`, `AvatarNotFound` |
 | `ModelAlreadyExistsError` | 409 | `UserAlreadyExists`, `UserAlreadyInLobby` |
-| `ConflictError` | 409 | `LobbyFull`, `LobbyNotReady`, `UnexpectedGameStage` |
+| `ConflictError` | 409 | `LobbyFull`, `LobbyNotReady`, `UnexpectedGameStage`, `RoomSessionReplaced` |
 | `InputValidationError` | 422 | `InvalidUsername`, `InvalidEmail`, `InvalidRoleSet` |
 | `RequestValidation` | 422 | ошибка валидации тела запроса |
 | непредвиденная ошибка | 500 | `Database`, `Cache`, `Storage`, `InternalServerError` |
@@ -184,6 +223,38 @@ WebSocket-подключения.
 
 WebSocket используется только для серверных событий (сервер → клиент).
 Клиент отправляет игровые действия через HTTP.
+
+### Подключение и аутентификация
+
+Подключение: `GET /rooms/{room_id}` с протоколом `room-token`:
+
+```js
+const ws = new WebSocket(
+  `${wsBase}/rooms/${roomId}`,
+  ["room-token", roomToken],
+);
+```
+
+Сервер выбирает сабпротокол `room-token` и берёт следующий за ним элемент
+списка как JWT. Для не-браузерных клиентов и тестов поддерживается заголовок
+`X-Room-Token: <jwt>`.
+
+Room-токен выпускается через `POST /rooms/{room_id}/ws-token` (см. выше).
+Токен доступа (`Authorization`) для WebSocket больше не используется.
+
+Если соединение отклонено, сервер сначала принимает его, а затем закрывает с
+одним из кодов:
+
+| Код | Значение |
+|---:|---|
+| `4001` | Сессия заменена новым подключением (вкладка/устройство) |
+| `4401` | Room-токен отсутствует, истёк, недействителен или заменён |
+| `4403` | Пользователь не состоит в этой комнате |
+
+Одновременно у пользователя может быть только одно WebSocket-подключение в
+комнате. Новое подключение закрывает старое с кодом `4001`; события
+`UserConnected` / `UserDisconnected` при таком вытеснении не рассылаются,
+чтобы presence не «мигал».
 
 Общий вид исходящего сообщения:
 

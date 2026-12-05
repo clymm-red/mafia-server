@@ -9,7 +9,11 @@ from application.use_cases import (
     LeaveGameUseCase,
     RoleActionUseCase,
 )
-from presentation.http.v1.requests import CurrentUser, GameTargetAction
+from presentation.http.v1.requests import (
+    CurrentUser,
+    RoomSession,
+    GameTargetAction,
+)
 
 
 games_router = APIRouter(prefix="/games", tags=["games"])
@@ -25,7 +29,9 @@ async def role_action(
     req: GameTargetAction,
     use_case: FromDishka[RoleActionUseCase],
     current_user: FromDishka[CurrentUser],
+    room_session: FromDishka[RoomSession],
 ) -> None:
+    room_session.ensure_matches(current_user.id, game_id)
     await use_case.execute(game_id, current_user.id, req.target_id)
 
 
@@ -39,7 +45,9 @@ async def vote(
     req: GameTargetAction,
     use_case: FromDishka[VoteUseCase],
     current_user: FromDishka[CurrentUser],
+    room_session: FromDishka[RoomSession],
 ) -> None:
+    room_session.ensure_matches(current_user.id, game_id)
     await use_case.execute(game_id, current_user.id, req.target_id)
 
 
@@ -52,7 +60,9 @@ async def end_talk(
     game_id: str,
     use_case: FromDishka[EndTalkUseCase],
     current_user: FromDishka[CurrentUser],
+    room_session: FromDishka[RoomSession],
 ) -> None:
+    room_session.ensure_matches(current_user.id, game_id)
     await use_case.execute(game_id, current_user.id)
 
 

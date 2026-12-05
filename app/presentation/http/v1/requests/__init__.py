@@ -3,6 +3,7 @@ from .lobby_start import LobbyStart
 from .user_create import UserCreate
 from .current_user import CurrentUser
 from .lobby_create import LobbyCreate
+from .room_session import RoomSession
 from .game_target_action import GameTargetAction
 
 
@@ -12,5 +13,6 @@ __all__ = [
     "LobbyKick",
     "LobbyStart",
     "CurrentUser",
+    "RoomSession",
     "UserCreate",
 ]

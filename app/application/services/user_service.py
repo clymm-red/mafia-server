@@ -1,6 +1,7 @@
 from uuid import UUID
 
 from application.dto import UserRoomDTO
+from domain.entities import User
 from infrastructure.logger import get_logger
 from infrastructure.redis.repositories import GameRepository, LobbyRepository
 from infrastructure.database.repositories import UserRepository
@@ -30,3 +31,7 @@ class UserService:
         lobby = await self._lobby_repository.get_lobby_by_id(room_id)
 
         return UserRoomDTO(room_id=room_id, is_lobby=bool(lobby))
+
+    async def get_user_by_id(self, user_id: UUID) -> User | None:
+        logger.debug("get_user_by_id")
+        return await self._user_repository.get_user_by_id(user_id)

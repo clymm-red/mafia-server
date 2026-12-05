@@ -1,8 +1,6 @@
 from contextlib import ExitStack
 
-import pytest
 from fastapi.testclient import TestClient
-from starlette.websockets import WebSocketDisconnect
 
 
 def test_join_adds_participant_and_broadcasts_user_joined(
@@ -94,13 +92,8 @@ def test_leave_revokes_websocket_access(client: TestClient, lobby_api, players):
     lobby_id = lobby_api.create(admin)
 
     lobby_api.join(second, lobby_id)
+    token = lobby_api.issue_room_token(second, lobby_id)
     lobby_api.leave(second, lobby_id)
 
-    with pytest.raises(WebSocketDisconnect) as exc_info:
-        with client.websocket_connect(
-            f"rooms/{lobby_id}",
-            headers=lobby_api.auth_headers(second),
-        ):
-            pass
-
-    assert exc_info.value.code == 4403
+    with lobby_api.connect_with_token(lobby_id, token) as session:
+        lobby_api.expect_socket_closed_with_code(session, 4401)
