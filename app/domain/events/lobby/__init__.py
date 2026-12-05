@@ -1,3 +1,4 @@
+from .base import BaseLobbyEvent
 from .user_left import UserLeftEvent
 from .user_joined import UserJoinedEvent
 from .user_kicked import UserKickedEvent
@@ -18,6 +19,7 @@ LobbyDomainEvent = (
 )
 
 __all__ = [
+    "BaseLobbyEvent",
     "GameStartedEvent",
     "LobbyDeletedEvent",
     "LobbyDomainEvent",

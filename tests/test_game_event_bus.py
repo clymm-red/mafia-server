@@ -7,13 +7,18 @@ from unittest.mock import AsyncMock
 from domain.enums import Role, Team, GameStage, GameStatus
 from domain.events import (
     VoteCastEvent,
+    TalkEndedEvent,
     NightEndedEvent,
     TalkStartedEvent,
+    VoteStartedEvent,
     GameFinishedEvent,
+    LynchSkippedEvent,
     RoleReceivedEvent,
     StageChangedEvent,
     GameStateSentEvent,
     PlayerLynchedEvent,
+    RoleTurnEndedEvent,
+    RoleTurnStartedEvent,
     GameActionRequestedEvent,
     RoleActionResultSentEvent,
     VoteCandidatesAnnouncedEvent,
@@ -26,13 +31,18 @@ from domain.value_objects import (
 )
 from infrastructure.websocket.events import (
     VoteCast,
+    TalkEnded,
     NightEnded,
     TalkStarted,
+    VoteStarted,
     GameFinished,
+    LynchSkipped,
     RoleReceived,
     StageChanged,
     GameStateSent,
     PlayerLynched,
+    RoleTurnEnded,
+    RoleTurnStarted,
     GameActionRequested,
     RoleActionResultSent,
     VoteCandidatesAnnounced,
@@ -361,5 +371,113 @@ def test_game_state_sent_targets_user() -> None:
             True,
             False,
         ]
+
+    asyncio.run(scenario())
+
+
+def test_talk_ended_broadcasts_with_player() -> None:
+    async def scenario() -> None:
+        event_bus, manager = _make_event_bus()
+        player = _player_ref("Alice")
+
+        await event_bus.publish(
+            TalkEndedEvent(
+                game_id="game-1",
+                text="Игрок Alice закончил говорить",
+                player=player,
+            )
+        )
+
+        manager.send_broadcast.assert_awaited_once()
+        message, room_id = manager.send_broadcast.await_args.args
+        assert isinstance(message, TalkEnded)
+        assert room_id == "game-1"
+        assert message.payload.player.id == player.id
+        assert message.payload.player.name == "Alice"
+
+    asyncio.run(scenario())
+
+
+def test_vote_started_broadcasts_with_player() -> None:
+    async def scenario() -> None:
+        event_bus, manager = _make_event_bus()
+        player = _player_ref("Alice")
+
+        await event_bus.publish(
+            VoteStartedEvent(
+                game_id="game-1",
+                text="Голосует игрок Alice",
+                player=player,
+            )
+        )
+
+        manager.send_broadcast.assert_awaited_once()
+        message, room_id = manager.send_broadcast.await_args.args
+        assert isinstance(message, VoteStarted)
+        assert room_id == "game-1"
+        assert message.payload.player.id == player.id
+        assert message.payload.player.name == "Alice"
+
+    asyncio.run(scenario())
+
+
+def test_role_turn_started_broadcasts() -> None:
+    async def scenario() -> None:
+        event_bus, manager = _make_event_bus()
+
+        await event_bus.publish(
+            RoleTurnStartedEvent(
+                game_id="game-1",
+                text="Sheriff начинает свой ход",
+            )
+        )
+
+        manager.send_broadcast.assert_awaited_once()
+        message, room_id = manager.send_broadcast.await_args.args
+        assert isinstance(message, RoleTurnStarted)
+        assert room_id == "game-1"
+        assert message.payload.text == "Sheriff начинает свой ход"
+
+    asyncio.run(scenario())
+
+
+def test_role_turn_ended_broadcasts() -> None:
+    async def scenario() -> None:
+        event_bus, manager = _make_event_bus()
+
+        await event_bus.publish(
+            RoleTurnEndedEvent(
+                game_id="game-1",
+                text="Sheriff завершил свой ход и засыпает",
+            )
+        )
+
+        manager.send_broadcast.assert_awaited_once()
+        message, room_id = manager.send_broadcast.await_args.args
+        assert isinstance(message, RoleTurnEnded)
+        assert room_id == "game-1"
+        assert message.payload.text == ("Sheriff завершил свой ход и засыпает")
+
+    asyncio.run(scenario())
+
+
+def test_lynch_skipped_broadcasts() -> None:
+    async def scenario() -> None:
+        event_bus, manager = _make_event_bus()
+
+        await event_bus.publish(
+            LynchSkippedEvent(
+                game_id="game-1",
+                text="Город не определился с кандидатом на выбытие",
+            )
+        )
+
+        manager.send_broadcast.assert_awaited_once()
+        message, room_id = manager.send_broadcast.await_args.args
+        assert isinstance(message, LynchSkipped)
+        assert room_id == "game-1"
+        assert message.payload.text == (
+            "Город не определился с кандидатом на выбытие"
+        )
 
     asyncio.run(scenario())

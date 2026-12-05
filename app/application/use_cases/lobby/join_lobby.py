@@ -4,6 +4,7 @@ from domain.ports import EventBus
 from domain.events import UserJoinedEvent
 from application.dto import JoinLobbyResult
 from application.mappers import to_lobby_dto
+from domain.value_objects import UserRef, Username
 from infrastructure.logger import get_logger
 from infrastructure.redis.repositories import LobbyRepository
 
@@ -32,8 +33,10 @@ class JoinLobbyUseCase:
             await self._event_bus.publish(
                 UserJoinedEvent(
                     lobby_id=lobby_id,
-                    user_id=user_id,
-                    username=username,
+                    user=UserRef(
+                        id=user_id,
+                        username=Username(username),
+                    ),
                 )
             )
 

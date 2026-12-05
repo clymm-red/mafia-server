@@ -31,27 +31,27 @@ class LobbyWebSocketEventHandler:
 
         match event:
             case UserJoinedEvent(lobby_id=lobby_id):
-                logger.debug(f"user_joined {lobby_id} {event.user_id}")
+                logger.debug(f"user_joined {lobby_id} {event.user.id}")
                 await self._websocket_manager.send_broadcast(message, lobby_id)
             case UserConnectedEvent(lobby_id=lobby_id):
-                logger.debug(f"user_connected {lobby_id} {event.user_id}")
+                logger.debug(f"user_connected {lobby_id} {event.user.id}")
                 await self._websocket_manager.send_broadcast(message, lobby_id)
-            case UserDisconnectedEvent(lobby_id=lobby_id, user_id=user_id):
-                logger.debug(f"user_disconnected {lobby_id} {user_id}")
+            case UserDisconnectedEvent(lobby_id=lobby_id, user=user):
+                logger.debug(f"user_disconnected {lobby_id} {user.id}")
                 await self._websocket_manager.send_broadcast(
-                    message, lobby_id, exclude={user_id}
+                    message, lobby_id, exclude={user.id}
                 )
-            case UserLeftEvent(lobby_id=lobby_id, user_id=user_id):
-                logger.debug(f"user_left {lobby_id} {user_id}")
+            case UserLeftEvent(lobby_id=lobby_id, user=user):
+                logger.debug(f"user_left {lobby_id} {user.id}")
                 await self._websocket_manager.remove_connection(
-                    lobby_id, user_id
+                    lobby_id, user.id
                 )
                 await self._websocket_manager.send_broadcast(message, lobby_id)
-            case UserKickedEvent(lobby_id=lobby_id, user_id=user_id):
-                logger.debug(f"user_kicked {lobby_id} {user_id}")
+            case UserKickedEvent(lobby_id=lobby_id, user=user):
+                logger.debug(f"user_kicked {lobby_id} {user.id}")
                 await self._websocket_manager.send_broadcast(message, lobby_id)
                 await self._websocket_manager.remove_connection(
-                    lobby_id, user_id
+                    lobby_id, user.id
                 )
             case LobbyDeletedEvent(lobby_id=lobby_id):
                 logger.debug(f"lobby_deleted {lobby_id}")

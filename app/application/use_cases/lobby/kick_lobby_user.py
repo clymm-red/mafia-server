@@ -8,6 +8,7 @@ from domain.errors import (
     LobbyParticipantNotFoundError,
 )
 from domain.events import UserKickedEvent
+from domain.value_objects import UserRef
 from infrastructure.logger import get_logger
 from infrastructure.redis.repositories import LobbyRepository
 
@@ -52,14 +53,23 @@ class KickLobbyUserUseCase:
         if target_id == lobby.admin.id:
             raise CannotKickLobbyAdminError(lobby_id=lobby_id)
 
-        if not any(
-            participant.id == target_id for participant in lobby.participants
-        ):
+        target = next(
+            (
+                participant
+                for participant in lobby.participants
+                if participant.id == target_id
+            ),
+            None,
+        )
+        if target is None:
             raise LobbyParticipantNotFoundError(
                 lobby_id=lobby_id, user_id=str(target_id)
             )
 
         await self._lobby_repository.remove_participant(lobby_id, target_id)
         await self._event_bus.publish(
-            UserKickedEvent(lobby_id=lobby_id, user_id=target_id)
+            UserKickedEvent(
+                lobby_id=lobby_id,
+                user=UserRef(id=target.id, username=target.username),
+            )
         )

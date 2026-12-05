@@ -1,12 +1,8 @@
-from uuid import UUID
 from dataclasses import dataclass
 
-from domain.value_objects.username import Username
+from domain.value_objects.user_ref import UserRef
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class PlayerRef:
-    """Ссылка на игрока: идентификатор и имя пользователя."""
-
-    id: UUID
-    username: Username
+class PlayerRef(UserRef):
+    """Ссылка на игрока в игре."""

@@ -1,9 +1,8 @@
 from dataclasses import dataclass
 
-from domain.events.base import DomainEvent
+from domain.events.lobby.base import BaseLobbyEvent
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class GameStartedEvent(DomainEvent):
-    lobby_id: str
+class GameStartedEvent(BaseLobbyEvent):
     text: str

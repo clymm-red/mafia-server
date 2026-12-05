@@ -1,11 +1,9 @@
-from uuid import UUID
 from dataclasses import dataclass
 
-from domain.events.base import DomainEvent
+from domain.value_objects import UserRef
+from domain.events.lobby.base import BaseLobbyEvent
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class UserConnectedEvent(DomainEvent):
-    lobby_id: str
-    user_id: UUID
-    username: str
+class UserConnectedEvent(BaseLobbyEvent):
+    user: UserRef

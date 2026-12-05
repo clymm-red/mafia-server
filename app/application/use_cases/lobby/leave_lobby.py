@@ -3,6 +3,7 @@ from uuid import UUID
 from domain.ports import EventBus
 from domain.events import UserLeftEvent, LobbyDeletedEvent
 from application.dto import LeaveLobbyResult
+from domain.value_objects import UserRef, Username
 from infrastructure.logger import get_logger
 from infrastructure.redis.repositories import LobbyRepository
 
@@ -41,8 +42,10 @@ class LeaveLobbyUseCase:
             await self._event_bus.publish(
                 UserLeftEvent(
                     lobby_id=lobby_id,
-                    user_id=user_id,
-                    username=username,
+                    user=UserRef(
+                        id=user_id,
+                        username=Username(username),
+                    ),
                 )
             )
 

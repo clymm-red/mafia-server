@@ -1,5 +1,6 @@
 from .base import DomainEvent
 from .game import (
+    GAME_EVENT_TYPES,
     BaseGameEvent,
     VoteCastEvent,
     TalkEndedEvent,
@@ -21,6 +22,7 @@ from .game import (
 )
 from .lobby import (
     UserLeftEvent,
+    BaseLobbyEvent,
     UserJoinedEvent,
     UserKickedEvent,
     GameStartedEvent,
@@ -33,7 +35,9 @@ from .lobby import (
 
 __all__ = [
     "BaseGameEvent",
+    "BaseLobbyEvent",
     "DomainEvent",
+    "GAME_EVENT_TYPES",
     "GameActionRequestedEvent",
     "GameDomainEvent",
     "GameFinishedEvent",

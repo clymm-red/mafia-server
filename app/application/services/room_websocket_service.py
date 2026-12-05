@@ -3,6 +3,7 @@ from fastapi import WebSocket
 from domain.ports import EventBus
 from domain.events import UserConnectedEvent, UserDisconnectedEvent
 from application.dto import AuthenticatedUserDTO
+from domain.value_objects import UserRef, Username
 from infrastructure.logger import get_logger
 from infrastructure.websocket import WebSocketManager
 from application.services.user_service import UserService
@@ -56,8 +57,10 @@ class RoomWebSocketService:
         await self._event_bus.publish(
             UserConnectedEvent(
                 lobby_id=room_id,
-                user_id=current_user.id,
-                username=current_user.username,
+                user=UserRef(
+                    id=current_user.id,
+                    username=Username(current_user.username),
+                ),
             )
         )
 
@@ -78,7 +81,9 @@ class RoomWebSocketService:
         await self._event_bus.publish(
             UserDisconnectedEvent(
                 lobby_id=room_id,
-                user_id=current_user.id,
-                username=current_user.username,
+                user=UserRef(
+                    id=current_user.id,
+                    username=Username(current_user.username),
+                ),
             )
         )

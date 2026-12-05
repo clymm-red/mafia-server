@@ -27,17 +27,19 @@ def to_lobby_event(event: LobbyDomainEvent) -> LobbyEvent:
 
     match event:
         case UserJoinedEvent():
-            return UserJoined.create(id=event.user_id, name=event.username)
+            return UserJoined.create(id=event.user.id, name=event.user.username)
         case UserLeftEvent():
-            return UserLeft.create(id=event.user_id, name=event.username)
+            return UserLeft.create(id=event.user.id, name=event.user.username)
         case UserConnectedEvent():
-            return UserConnected.create(id=event.user_id, name=event.username)
+            return UserConnected.create(
+                id=event.user.id, name=event.user.username
+            )
         case UserDisconnectedEvent():
             return UserDisconnected.create(
-                id=event.user_id, name=event.username
+                id=event.user.id, name=event.user.username
             )
         case UserKickedEvent():
-            return UserKicked.create(user_id=event.user_id)
+            return UserKicked.create(user_id=event.user.id)
         case LobbyDeletedEvent():
             return LobbyDeleted.create(id=event.lobby_id)
         case GameStartedEvent():

@@ -1,29 +1,17 @@
+from typing import cast
+
 from domain.ports import EventBus
 from domain.events import (
+    GAME_EVENT_TYPES,
     DomainEvent,
     UserLeftEvent,
-    VoteCastEvent,
-    TalkEndedEvent,
-    NightEndedEvent,
+    GameDomainEvent,
     UserJoinedEvent,
     UserKickedEvent,
     GameStartedEvent,
-    TalkStartedEvent,
-    VoteStartedEvent,
-    GameFinishedEvent,
     LobbyDeletedEvent,
-    LynchSkippedEvent,
-    RoleReceivedEvent,
-    StageChangedEvent,
-    GameStateSentEvent,
-    PlayerLynchedEvent,
-    RoleTurnEndedEvent,
     UserConnectedEvent,
-    RoleTurnStartedEvent,
     UserDisconnectedEvent,
-    GameActionRequestedEvent,
-    RoleActionResultSentEvent,
-    VoteCandidatesAnnouncedEvent,
 )
 from infrastructure.logger import get_logger
 from infrastructure.exceptions import WebSocketException
@@ -61,25 +49,10 @@ class WebSocketEventBus(EventBus):
                 | GameStartedEvent()
             ):
                 await self._lobby_event_handler.handle(event)
-            case (
-                GameFinishedEvent()
-                | TalkStartedEvent()
-                | TalkEndedEvent()
-                | GameActionRequestedEvent()
-                | RoleTurnStartedEvent()
-                | RoleTurnEndedEvent()
-                | RoleActionResultSentEvent()
-                | NightEndedEvent()
-                | VoteStartedEvent()
-                | VoteCastEvent()
-                | VoteCandidatesAnnouncedEvent()
-                | LynchSkippedEvent()
-                | PlayerLynchedEvent()
-                | RoleReceivedEvent()
-                | StageChangedEvent()
-                | GameStateSentEvent()
-            ):
-                await self._game_event_handler.handle(event)
+            case _ if isinstance(event, GAME_EVENT_TYPES):
+                await self._game_event_handler.handle(
+                    cast(GameDomainEvent, event)
+                )
             case _ as unknown:
                 logger.error(
                     f"Нет обработчика для события {type(unknown).__name__}"

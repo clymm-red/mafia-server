@@ -1,3 +1,5 @@
+from typing import get_args
+
 from .base import BaseGameEvent
 from .vote_cast import VoteCastEvent
 from .talk_ended import TalkEndedEvent
@@ -36,8 +38,11 @@ GameDomainEvent = (
     | GameStateSentEvent
 )
 
+GAME_EVENT_TYPES: tuple[type, ...] = get_args(GameDomainEvent)
+
 __all__ = [
     "BaseGameEvent",
+    "GAME_EVENT_TYPES",
     "GameActionRequestedEvent",
     "GameDomainEvent",
     "GameFinishedEvent",
