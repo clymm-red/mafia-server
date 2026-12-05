@@ -187,11 +187,29 @@ class RedisGameRepository(GameRepository):
             await pipe.watch(game_participants_key)
             await pipe.watch(self.ACTIVE_USERS_KEY)
 
+            # Игрок должен принадлежать именно этой игре, иначе удаление
+            # затронет данные другой игры, где он тоже может быть активен.
+            is_participant = await pipe.sismember(
+                game_participants_key, player_user_id
+            )
+            if not is_participant:
+                await pipe.unwatch()
+                return False
+
+            current_game_id = await pipe.hget(
+                self.ACTIVE_USERS_KEY, player_user_id
+            )
+            should_clear_active = current_game_id is not None and str(
+                current_game_id
+            ) == str(game_id)
+
             pipe.multi()
             # удалить игрока из списка игроков
             await pipe.srem(game_participants_key, player_user_id)
-            # удалить игрока из хэша активных пользователей
-            await pipe.hdel(self.ACTIVE_USERS_KEY, player_user_id)
+            # удалить игрока из хэша активных пользователей, только если он
+            # всё ещё связан с этой игрой
+            if should_clear_active:
+                await pipe.hdel(self.ACTIVE_USERS_KEY, player_user_id)
             # удалить данные игрока
             await pipe.delete(
                 self.PLAYER_KEY.format(player_user_id=player_user_id)
@@ -212,30 +230,45 @@ class RedisGameRepository(GameRepository):
         if not game_model:
             return False
 
+        game_key = self.GAME_KEY.format(game_id=game_id)
         game_participants_key = self.GAME_PARTICIPANTS_KEY.format(
             game_id=game_id
         )
-        active_user_ids = await self.redis.smembers(game_participants_key)
+        player_ids = list(game_model.player_ids)
 
         async with self.redis.pipeline(transaction=True) as pipe:
-            # Удаляем данные игры
-            await pipe.delete(self.GAME_KEY.format(game_id=game_id))
-            # Удаляем пользователей из списка активных
-            await pipe.hdel(self.ACTIVE_USERS_KEY, *active_user_ids)
-            # Удаляем список игроков игры
+            await pipe.watch(self.ACTIVE_USERS_KEY)
+
+            active_to_delete: list[str] = []
+            if player_ids:
+                current_rooms = await pipe.hmget(
+                    self.ACTIVE_USERS_KEY, *player_ids
+                )
+                active_to_delete = [
+                    player_id
+                    for player_id, current_room in zip(
+                        player_ids, current_rooms
+                    )
+                    if current_room is not None
+                    and str(current_room) == str(game_id)
+                ]
+
+            pipe.multi()
+            # Удаляем данные игры и список игроков игры
+            await pipe.delete(game_key)
             await pipe.delete(game_participants_key)
+            # Удаляем данные игроков
+            for player_id in player_ids:
+                await pipe.delete(
+                    self.PLAYER_KEY.format(player_user_id=player_id)
+                )
+            # Удаляем пользователей из списка активных, только если они
+            # всё ещё связаны с этой игрой
+            if active_to_delete:
+                await pipe.hdel(self.ACTIVE_USERS_KEY, *active_to_delete)
 
             await pipe.execute()
 
-        deleted_active_users = list(active_user_ids)
-        check = await self.redis.smismember(
-            self.ACTIVE_USERS_KEY, deleted_active_users
-        )
-        check_status = [
-            f"{deleted_active_users[i]} acitve - {bool(check[i])}"
-            for i in range(len(active_user_ids))
-        ]
-        logger.info(f"check if deleted:\n{check_status}")
         return True
 
     @handle_redis_errors

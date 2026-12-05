@@ -279,7 +279,7 @@ class RedisLobbyRepository(LobbyRepository):
             raise LobbyNotFoundError(lobby_id=lobby_id)
 
         active_lobby_id = await self._get_user_active_lobby_id(user_id)
-        if not active_lobby_id:
+        if active_lobby_id is None or str(active_lobby_id) != str(lobby_id):
             logger.warning("UserNotInLobbyError")
             raise UserNotInLobbyError(lobby_id=lobby_id, user_id=str(user_id))
 
@@ -294,6 +294,26 @@ class RedisLobbyRepository(LobbyRepository):
             )
             await pipe.watch(lobby_participants_key)
             await pipe.watch(self.ACTIVE_USERS_KEY)
+
+            # Повторная проверка после WATCH: пользователь мог уйти в другое
+            # лобби, пока мы читали состояние.
+            current_lobby_id = await pipe.hget(
+                self.ACTIVE_USERS_KEY, str(user_id)
+            )
+            if current_lobby_id is None or str(current_lobby_id) != str(
+                lobby_id
+            ):
+                await pipe.unwatch()
+                raise UserNotInLobbyError(
+                    lobby_id=lobby_id, user_id=str(user_id)
+                )
+
+            is_participant = await pipe.sismember(
+                lobby_participants_key, str(user_id)
+            )
+            if not is_participant:
+                await pipe.unwatch()
+                return False
 
             pipe.multi()
             await pipe.srem(lobby_participants_key, str(user_id))
@@ -331,7 +351,7 @@ class RedisLobbyRepository(LobbyRepository):
         )
 
         await self._delete_lobby_data(lobby_id)
-        await self._delete_active_users(active_user_ids)
+        await self._delete_active_users(active_user_ids, lobby_id)
 
     async def _delete_lobby_data(
         self,
@@ -417,8 +437,6 @@ class RedisLobbyRepository(LobbyRepository):
             lobby_id (str / None): ID модели Lobby
         """
         logger.debug(f"_get_user_active_lobby_id ({user_id})")
-        all_active_users = await self.redis.hgetall(self.ACTIVE_USERS_KEY)
-        logger.debug(f"all acttive users {all_active_users.items()}")
         lobby_id = await self.redis.hget(self.ACTIVE_USERS_KEY, str(user_id))
         logger.debug(f"_get_user_active_lobby_id {lobby_id}")
         return cast(str | None, lobby_id)
@@ -459,12 +477,34 @@ class RedisLobbyRepository(LobbyRepository):
 
         return LobbyModel.from_redis_data(lobby_data)
 
-    async def _delete_active_users(self, user_ids: list[str]):
+    async def _delete_active_users(
+        self, user_ids: list[str], room_id: str
+    ) -> None:
+        """Удаляет только тех пользователей, кто ещё активен в room_id.
+
+        Пользователь мог перейти в другую комнату, поэтому нельзя слепо
+        удалять записи по списку участников лобби.
         """
-        Внутренний метод: Удаляет все User, чей id указан в user_ids
-        """
+        if not user_ids:
+            return
+
         async with self.redis.pipeline(transaction=True) as pipe:
-            await pipe.hdel(self.ACTIVE_USERS_KEY, *user_ids)
+            await pipe.watch(self.ACTIVE_USERS_KEY)
+
+            current_rooms = await pipe.hmget(self.ACTIVE_USERS_KEY, *user_ids)
+            stale_ids = [
+                user_id
+                for user_id, current_room in zip(user_ids, current_rooms)
+                if current_room is not None
+                and str(current_room) == str(room_id)
+            ]
+
+            if not stale_ids:
+                await pipe.unwatch()
+                return
+
+            pipe.multi()
+            await pipe.hdel(self.ACTIVE_USERS_KEY, *stale_ids)
             await pipe.execute()
 
     async def _model_to_domain(self, lobby_model: LobbyModel) -> Lobby:

@@ -63,8 +63,15 @@ class GameService:
             admin=lobby.admin,
         )
 
-        await self._lobby_repository.prepare_for_game(lobby.id)
+        # Сначала создаём игру, затем удаляем лобби: при сбое удаления лобби
+        # не потеряем данные пользователей. Если подготовка лобби всё же
+        # упадёт, откатываем созданную игру.
         await self._game_repository.create_game(game)
+        try:
+            await self._lobby_repository.prepare_for_game(lobby.id)
+        except Exception:
+            await self._game_repository.delete_game(game.id)
+            raise
         return game
 
     async def save_game(self, game: Game) -> Game:
