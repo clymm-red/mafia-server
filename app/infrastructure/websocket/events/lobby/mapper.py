@@ -10,19 +10,19 @@ from domain.events import (
     UserConnectedEvent,
     UserDisconnectedEvent,
 )
-from infrastructure.websocket.messages.lobby.outgoing import (
+from infrastructure.websocket.events.lobby import (
     UserLeft,
+    LobbyEvent,
     UserJoined,
     UserKicked,
     GameStarted,
     LobbyDeleted,
     UserConnected,
     UserDisconnected,
-    OutgoingLobbyMessage,
 )
 
 
-def to_outgoing_message(event: LobbyDomainEvent) -> OutgoingLobbyMessage:
+def to_lobby_event(event: LobbyDomainEvent) -> LobbyEvent:
     """Преобразует доменное событие лобби в WebSocket-сообщение."""
 
     match event:

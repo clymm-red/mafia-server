@@ -7,7 +7,7 @@ from .user_connected import UserConnected
 from .user_disconnected import UserDisconnected
 
 
-OutgoingLobbyMessage = (
+LobbyEvent = (
     UserJoined
     | UserLeft
     | UserKicked
@@ -20,7 +20,7 @@ OutgoingLobbyMessage = (
 __all__ = [
     "GameStarted",
     "LobbyDeleted",
-    "OutgoingLobbyMessage",
+    "LobbyEvent",
     "UserConnected",
     "UserDisconnected",
     "UserJoined",

@@ -161,32 +161,32 @@ toward ports, but do not perform opportunistic refactors without agreement.
 - Endpoint: `/rooms/{room_id}`.
 - Authentication: `Authorization: Bearer <token>` header, or the
   `authorization` query parameter as a fallback.
-- Incoming envelope: `topic`, `action`, `timestamp`, `payload`.
-- Outgoing envelope: `event`, `timestamp`, `payload`.
+- The socket is server-to-client only: there is no incoming envelope. Player
+  actions are HTTP requests.
+- Outgoing envelope: `topic`, `event`, `timestamp`, `payload`.
 - `timestamp` is optional and defaults to the current time.
-- JSON is camelCase (`alias_generator=to_camel`), unknown fields are forbidden
-  on messages, and the envelope allows extra fields to carry the action
-  payload.
+- JSON is camelCase (`alias_generator=to_camel`) and unknown fields are
+  forbidden on events.
 
-Message classes live under
-`app/infrastructure/websocket/messages/{lobby,game}/{incoming,outgoing}`.
-Incoming messages are discriminated unions by `action`; outgoing messages are
-created through `.create(...)` factories and sent via `WebSocketManager`.
+Event classes live under `app/infrastructure/websocket/events/{lobby,game}`.
+They are created through `.create(...)` factories and sent via
+`WebSocketManager`. Lobby events are produced by `WebSocketEventBus` from
+domain events and mapped in `events/lobby/mapper.py`; game events are created
+directly by `GameManagerService`.
 
-Checklist for a new incoming message:
+Checklist for a new outgoing event:
 
-1. Add or reuse the action in `domain/enums/`.
-2. Add the payload and message classes.
-3. Export them in the package `__init__.py` and update the adapter union.
-4. Handle the payload in the matching `GameWSMessageHandler` or
-   `LobbyMessageHandler`.
+1. Add or reuse the value in `domain/enums/`.
+2. Add the payload and event classes under `events/{lobby,game}`.
+3. Export them in the package `__init__.py` and update `LobbyEvent`,
+   `GameEvent` or `WebSocketEvent`.
+4. Send the event from the matching handler or service.
 5. Update `docs/API_CONTRACT.md`.
 6. Update the Bruno collection if an HTTP endpoint is involved.
 
-Errors: a `DomainException` carrying a `Topic` is converted to the matching
-`Error` event. HTTP exceptions are mapped in `app/main.py`. Enum values are
-part of the wire contract; never rename them without updating the client and
-`docs/API_CONTRACT.md`.
+Errors: domain exceptions are mapped to HTTP responses in `app/main.py`;
+there is no WebSocket error event. Enum values are part of the wire contract;
+never rename them without updating the client and `docs/API_CONTRACT.md`.
 
 ## Code conventions
 

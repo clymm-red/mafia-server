@@ -4,12 +4,12 @@ from pydantic import Field, BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
 
 
-class BaseMessage(BaseModel):
+class BaseEvent(BaseModel):
     """
-    Базовый конверт WebSocket-сообщения.
+    Базовый конверт WebSocket-события.
 
-    Топик задаётся в наследниках, тип сообщения и payload — в конкретном
-    классе сообщения.
+    Топик задаётся в наследниках, тип события и payload — в конкретном
+    классе события.
     """
 
     timestamp: str = Field(default_factory=lambda: datetime.now().isoformat())

@@ -6,7 +6,7 @@ from fastapi import WebSocket
 
 from domain.exceptions import AppException
 from infrastructure.logger import get_logger
-from infrastructure.websocket.messages import OutgoingMessage, GameActionRequest
+from infrastructure.websocket.events import WebSocketEvent, GameActionRequest
 from infrastructure.websocket.room_connection import RoomConnection
 
 
@@ -123,14 +123,14 @@ class WebSocketManager:
         self.active_connections.clear()
 
     async def send_to_one(
-        self, message: OutgoingMessage, room_id: str, user_id: UUID
+        self, event: WebSocketEvent, room_id: str, user_id: UUID
     ):
         """
-        Отправить message игроку user_id в комнате room_id
+        Отправить событие игроку user_id в комнате room_id
         """
         logger.debug("send_to_one")
         logger.info(
-            "\n".join([f"{k}:\t{v}" for k, v in message.model_dump().items()])
+            "\n".join([f"{k}:\t{v}" for k, v in event.model_dump().items()])
         )
         connection = await self.get_room_connection(room_id, user_id)
         if not connection:
@@ -140,21 +140,21 @@ class WebSocketManager:
 
         if connection.is_disconnected:
             logger.info("enqueue")
-            await connection.message_queue.put(message)
+            await connection.event_queue.put(event)
         else:
             logger.info("send")
-            await connection.websocket.send_text(message.to_json())
+            await connection.websocket.send_text(event.to_json())
 
     async def send_to_many(
-        self, message: OutgoingMessage, room_id: str, user_ids: list[UUID]
+        self, event: WebSocketEvent, room_id: str, user_ids: list[UUID]
     ):
         logger.debug("send_to_many")
         for user_id in user_ids:
-            await self.send_to_one(message, room_id, user_id)
+            await self.send_to_one(event, room_id, user_id)
 
     async def send_broadcast(
         self,
-        message: OutgoingMessage,
+        event: WebSocketEvent,
         room_id: str,
         exclude: set[UUID] | None = None,
     ):
@@ -169,7 +169,7 @@ class WebSocketManager:
             user_id for user_id in room_connections if user_id not in excluded
         ]
         logger.debug(all_users)
-        await self.send_to_many(message, room_id, all_users)
+        await self.send_to_many(event, room_id, all_users)
 
     async def set_callback(
         self,
@@ -196,30 +196,30 @@ class WebSocketManager:
             await connection.send_state_message(room_id, user_id)
             connection.is_disconnected = True
 
-        while not connection.message_queue.empty():
-            message: OutgoingMessage = connection.message_queue.get_nowait()
-            # во время отправки сообщения разблокировать получение
+        while not connection.event_queue.empty():
+            event: WebSocketEvent = connection.event_queue.get_nowait()
+            # во время отправки события разблокировать получение
             connection.is_disconnected = False
             if not connection.is_callback_set:
-                await self.send_to_one(message, room_id, user_id)
+                await self.send_to_one(event, room_id, user_id)
 
-            elif isinstance(message, GameActionRequest):
-                connection.last_action_request_message = message
+            elif isinstance(event, GameActionRequest):
+                connection.last_action_request_event = event
 
             connection.is_disconnected = True
 
-            connection.message_queue.task_done()
+            connection.event_queue.task_done()
 
         connection.is_disconnected = False
-        if connection.last_action_request_message:
+        if connection.last_action_request_event:
             await self.send_to_one(
-                connection.last_action_request_message, room_id, user_id
+                connection.last_action_request_event, room_id, user_id
             )
 
-    async def clear_last_action_request_message(
+    async def clear_last_action_request_event(
         self, room_id: str, user_id: UUID
     ):
-        connecton = await self.get_room_connection(room_id, user_id)
-        if not connecton:
+        connection = await self.get_room_connection(room_id, user_id)
+        if not connection:
             return
-        connecton.last_action_request_message = None
+        connection.last_action_request_event = None

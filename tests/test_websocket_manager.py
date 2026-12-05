@@ -11,7 +11,7 @@ from typing import cast
 from fastapi import WebSocket
 
 from infrastructure.websocket import WebSocketManager
-from infrastructure.websocket.messages import UserConnected, OutgoingMessage
+from infrastructure.websocket.events import UserConnected, WebSocketEvent
 from infrastructure.websocket.room_connection import RoomConnection
 
 
@@ -40,7 +40,7 @@ def _add_connection(
 ) -> RoomConnection:
     connection = RoomConnection(
         cast("WebSocket", websocket),
-        asyncio.Queue[OutgoingMessage](),
+        asyncio.Queue[WebSocketEvent](),
     )
     manager.active_connections.setdefault(room_id, {})[user_id or uuid4()] = (
         connection

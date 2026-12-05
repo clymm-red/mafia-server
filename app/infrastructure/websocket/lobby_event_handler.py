@@ -12,8 +12,8 @@ from domain.events import (
 )
 from infrastructure.logger import get_logger
 from infrastructure.websocket.websocket_manager import WebSocketManager
-from infrastructure.websocket.messages.lobby.outgoing.mapper import (
-    to_outgoing_message,
+from infrastructure.websocket.events.lobby.mapper import (
+    to_lobby_event,
 )
 
 
@@ -27,7 +27,7 @@ class LobbyWebSocketEventHandler:
         self._websocket_manager = websocket_manager
 
     async def handle(self, event: LobbyDomainEvent) -> None:
-        message = to_outgoing_message(event)
+        message = to_lobby_event(event)
 
         match event:
             case UserJoinedEvent(lobby_id=lobby_id):

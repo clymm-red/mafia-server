@@ -12,7 +12,7 @@ from domain.events import (
     UserConnectedEvent,
     UserDisconnectedEvent,
 )
-from infrastructure.websocket.messages import (
+from infrastructure.websocket.events import (
     UserLeft,
     UserJoined,
     UserKicked,
@@ -34,7 +34,7 @@ def _make_event_bus() -> tuple[WebSocketEventBus, AsyncMock]:
     return WebSocketEventBus(handler), manager
 
 
-def test_user_joined_maps_to_outgoing_message():
+def test_user_joined_maps_to_lobby_event():
     async def scenario() -> None:
         event_bus, manager = _make_event_bus()
         user_id = uuid4()
@@ -154,7 +154,7 @@ def test_game_started_maps_text():
     asyncio.run(scenario())
 
 
-def test_user_connected_maps_to_outgoing_message():
+def test_user_connected_maps_to_lobby_event():
     async def scenario() -> None:
         event_bus, manager = _make_event_bus()
         user_id: UUID = uuid4()

@@ -5,6 +5,7 @@ from uuid import UUID
 from domain.enums import (
     Role,
     Topic,
+    GameEvent as GameEventEnum,
     GameStage,
     GameAction,
     LobbyEvent,
@@ -20,28 +21,37 @@ from domain.exceptions import (
 )
 from infrastructure.logger import get_logger
 from infrastructure.websocket import WebSocketManager
-from application.services.game_service import GameService
-from infrastructure.websocket.messages import (
+from infrastructure.websocket.events import (
     GameInfo,
-    GameEvent,
+    VoteCast,
     GameState,
+    TalkEnded,
+    NightEnded,
+    TalkStarted,
+    VoteStarted,
     GameFinished,
+    LynchSkipped,
     RoleReceived,
     StageChanged,
+    PlayerLynched,
     GameActionRequest,
+    VoteCandidatesAnnounced,
 )
+from application.services.game_service import GameService
 from application.services.commentator_service import CommentatorService
-from infrastructure.websocket.messages.game.outgoing.game_event import (
-    GameEventEnum,
-)
+from infrastructure.websocket.events.game.payloads import GamePlayerRefPayload
 
 # TODO: Передавать Player напрямую
-from infrastructure.websocket.messages.game.outgoing.game_state import (
+from infrastructure.websocket.events.game.game_state import (
     GamePlayerPayload,
 )
 
 
 logger = get_logger(f"{__name__}.GameManagerService")
+
+
+def _to_player_ref(player: Player) -> GamePlayerRefPayload:
+    return GamePlayerRefPayload(id=player.user.id, name=player.user.username)
 
 
 class GameManagerService:
@@ -327,13 +337,14 @@ class GameManagerService:
                 f"talks {game.players[i].user.username} "
                 f"{game.players[i].is_alive}"
             )
-            talk_event_message = GameEvent.create(
+            talk_event_message = TalkStarted.create(
                 # text=f"Говорит игрок {game.players[i].user.username}",
                 text=await self._commentator.comment(
                     GameEventEnum.INFO,
                     example=f"Говорит игрок {game.players[i].user.username}",
                     extra_data={"action_request_type": "speech"},
-                )
+                ),
+                player=_to_player_ref(game.players[i]),
             )
             await self._websocket_manager.send_broadcast(
                 talk_event_message,
@@ -383,7 +394,7 @@ class GameManagerService:
                     "говорить (timeout)"
                 )
             finally:
-                talk_end_message = GameEvent.create(
+                talk_end_message = TalkEnded.create(
                     # text=(
                     #     f"Игрок {game.players[i].user.username} "
                     #     "закончил говорить"
@@ -393,13 +404,14 @@ class GameManagerService:
                         example=f"Игрок {game.players[i].user.username} \
                         закончил говорить",
                         extra_data={"player": game.players[i].user.username},
-                    )
+                    ),
+                    player=_to_player_ref(game.players[i]),
                 )
                 await self._websocket_manager.send_broadcast(
                     talk_end_message, game.id
                 )
         for player in game.players:
-            await self._websocket_manager.clear_last_action_request_message(
+            await self._websocket_manager.clear_last_action_request_event(
                 game.id, player.user.id
             )
         game = await self._game_service.proceed_next_stage(game)
@@ -505,22 +517,24 @@ class GameManagerService:
             text = f"Ночью из игры выбыли: {died_usernames}"
         else:
             text = "Ночью никто не выбыл"
-        died_players_message = GameEvent.create(
+        died_players_message = NightEnded.create(
             text=await self._commentator.comment(
                 GameEventEnum.INFO,
                 example=text,
-            )
+            ),
+            dead_players=[_to_player_ref(player) for player in died_players],
         )
         await self._websocket_manager.send_broadcast(
             died_players_message, game.id
         )
 
-        died_personal_message = GameEvent.create(
+        died_personal_message = NightEnded.create(
             # text="Вы выбыли этой ночью",
             text=await self._commentator.comment(
                 GameEventEnum.INFO,
                 example="Вы выбыли этой ночью",
-            )
+            ),
+            dead_players=[_to_player_ref(player) for player in died_players],
         )
         await self._websocket_manager.send_to_many(
             died_personal_message,
@@ -566,7 +580,7 @@ class GameManagerService:
                 continue
 
             # отправить всем
-            vote_event_message = GameEvent.create(
+            vote_event_message = VoteStarted.create(
                 # text=f"Голосует игрок {player.user.username}",
                 text=await self._commentator.comment(
                     GameEventEnum.INFO,
@@ -574,7 +588,8 @@ class GameManagerService:
                     extra_data={
                         "player": player.user.username,
                     },
-                )
+                ),
+                player=_to_player_ref(player),
             )
             await self._websocket_manager.send_broadcast(
                 vote_event_message, game.id
@@ -636,8 +651,10 @@ class GameManagerService:
                 continue
 
             text = ""
+            voted_candidate = None
             for candidate in game.players:
                 if candidate.user.id == candidate_id:
+                    voted_candidate = candidate
                     text = (
                         f"Игрок {player.user.username} проголосовал за "
                         f"{candidate.user.username}"
@@ -645,15 +662,20 @@ class GameManagerService:
 
                     break
 
-            talk_end_message = GameEvent.create(
+            if voted_candidate is None:
+                continue
+
+            vote_cast_message = VoteCast.create(
                 text=await self._commentator.comment(
                     GameAction.VOTE,
                     example=text,
-                )
+                ),
+                player=_to_player_ref(player),
+                target=_to_player_ref(voted_candidate),
             )
 
             await self._websocket_manager.send_broadcast(
-                talk_end_message, game.id
+                vote_cast_message, game.id
             )
 
         game = await self._game_service.get_game_by_id(game.id)
@@ -662,12 +684,13 @@ class GameManagerService:
             player.user.username for player in most_voted
         )
 
-        most_voted_message = GameEvent.create(
+        most_voted_message = VoteCandidatesAnnounced.create(
             # text=f"Кандидаты на выбытие: {most_voted_names}",
             text=await self._commentator.comment(
-                GameEventEnum.EVENT,
+                GameEventEnum.VOTE_CANDIDATES_ANNOUNCED,
                 example=f"Кандидаты на выбытие: {most_voted_names}",
-            )
+            ),
+            candidates=[_to_player_ref(player) for player in most_voted],
         )
         await self._websocket_manager.send_broadcast(
             most_voted_message, game.id
@@ -685,10 +708,10 @@ class GameManagerService:
             await self.conduct_day_vote_stage(game.id, vote_timeout, most_voted)
 
         elif len(most_voted) > 1 and second_stage_candidates:
-            no_lynch_message = GameEvent.create(
+            no_lynch_message = LynchSkipped.create(
                 # text="Город не определился с кандидатом на выбытие"
                 text=await self._commentator.comment(
-                    GameEventEnum.EVENT,
+                    GameEventEnum.LYNCH_SKIPPED,
                     example="Город не определился с кандидатом на выбытие",
                 )
             )
@@ -698,27 +721,29 @@ class GameManagerService:
         else:
             lynched_player = await game.resolve_voting_stage()
             game = await self._game_service.save_game(game)
-            broadcase_lynched_player_message = GameEvent.create(
+            broadcast_lynched_player_message = PlayerLynched.create(
                 # text=f"Игрок {lynched_player.user.username} выбыл из игры"
                 text=await self._commentator.comment(
-                    GameEventEnum.EVENT,
+                    GameEventEnum.PLAYER_LYNCHED,
                     example=f"Игрок {lynched_player.user.username} \
                     выбыл из игры",
                     extra_data={
                         "lynched_player": lynched_player.user.username,
                     },
-                )
+                ),
+                player=_to_player_ref(lynched_player),
             )
             await self._websocket_manager.send_broadcast(
-                broadcase_lynched_player_message, game.id
+                broadcast_lynched_player_message, game.id
             )
 
-            personal_lynched_player_message = GameEvent.create(
+            personal_lynched_player_message = PlayerLynched.create(
                 # text="Вы выбыли из игры"
                 text=await self._commentator.comment(
-                    GameEventEnum.EVENT,
+                    GameEventEnum.PLAYER_LYNCHED,
                     example="Вы выбыли из игры",
-                )
+                ),
+                player=_to_player_ref(lynched_player),
             )
             await self._websocket_manager.send_to_one(
                 personal_lynched_player_message, game.id, lynched_player.user.id

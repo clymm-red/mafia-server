@@ -277,15 +277,146 @@ WebSocket используется только для серверных соб
 }
 ```
 
-Событие в игре (отрисовка или изменение)
+Начало речи игрока
 
 ```json
 {
   "topic": "Game",
-  "event": "Event",
+  "event": "TalkStarted",
   "timestamp": "2026-03-18T14:18:57.306565",
   "payload": {
-    "text": "Текст события"
+    "text": "Говорит игрок username",
+    "player": {
+      "id": "user_id",
+      "name": "username"
+    }
+  }
+}
+```
+
+Конец речи игрока
+
+```json
+{
+  "topic": "Game",
+  "event": "TalkEnded",
+  "timestamp": "2026-03-18T14:18:57.306565",
+  "payload": {
+    "text": "Игрок username закончил говорить",
+    "player": {
+      "id": "user_id",
+      "name": "username"
+    }
+  }
+}
+```
+
+Итоги ночи (общий и персональный)
+
+```json
+{
+  "topic": "Game",
+  "event": "NightEnded",
+  "timestamp": "2026-03-18T14:18:57.306565",
+  "payload": {
+    "text": "Ночью выбыли: username",
+    "deadPlayers": [
+      {
+        "id": "user_id",
+        "name": "username"
+      }
+    ]
+  }
+}
+```
+
+Начало голосования игрока
+
+```json
+{
+  "topic": "Game",
+  "event": "VoteStarted",
+  "timestamp": "2026-03-18T14:18:57.306565",
+  "payload": {
+    "text": "Голосует игрок username",
+    "player": {
+      "id": "user_id",
+      "name": "username"
+    }
+  }
+}
+```
+
+Голос игрока
+
+```json
+{
+  "topic": "Game",
+  "event": "VoteCast",
+  "timestamp": "2026-03-18T14:18:57.306565",
+  "payload": {
+    "text": "Игрок username проголосовал за target",
+    "player": {
+      "id": "user_id",
+      "name": "username"
+    },
+    "target": {
+      "id": "target_id",
+      "name": "target"
+    }
+  }
+}
+```
+
+Оглашение кандидатов на выбытие
+
+```json
+{
+  "topic": "Game",
+  "event": "VoteCandidatesAnnounced",
+  "timestamp": "2026-03-18T14:18:57.306565",
+  "payload": {
+    "text": "Кандидаты на выбытие: username, target",
+    "candidates": [
+      {
+        "id": "user_id",
+        "name": "username"
+      },
+      {
+        "id": "target_id",
+        "name": "target"
+      }
+    ]
+  }
+}
+```
+
+Город не определился с кандидатом
+
+```json
+{
+  "topic": "Game",
+  "event": "LynchSkipped",
+  "timestamp": "2026-03-18T14:18:57.306565",
+  "payload": {
+    "text": "Город не определился с кандидатом на выбытие"
+  }
+}
+```
+
+Игрок выбыл по итогам голосования (общий и персональный)
+
+```json
+{
+  "topic": "Game",
+  "event": "PlayerLynched",
+  "timestamp": "2026-03-18T14:18:57.306565",
+  "payload": {
+    "text": "Игрок username выбыл из игры",
+    "player": {
+      "id": "user_id",
+      "name": "username"
+    }
   }
 }
 ```
@@ -299,19 +430,6 @@ WebSocket используется только для серверных соб
   "timestamp": "2026-03-18T14:18:57.306565",
   "payload": {
     "text": "Текст сообщения"
-  }
-}
-```
-
-Ошибка игры
-
-```json
-{
-  "topic": "Game",
-  "event": "Error",
-  "timestamp": "2026-03-18T14:18:57.306565",
-  "payload": {
-    "text": "Текст ошибки"
   }
 }
 ```
@@ -396,7 +514,7 @@ WebSocket используется только для серверных соб
 
 - `Topic`: `Lobby`, `Game`
 - `LobbyEvent`: `UserJoined`, `UserLeft`, `UserConnected`, `UserDisconnected`, `UserKicked`, `LobbyDeleted`, `GameStarted`
-- `GameEvent`: `GameFinished`, `Event`, `Info`, `ActionRequest`, `StageChanged`, `RoleReceived`, `GameState`
+- `GameEvent`: `GameFinished`, `TalkStarted`, `TalkEnded`, `NightEnded`, `VoteStarted`, `VoteCast`, `VoteCandidatesAnnounced`, `LynchSkipped`, `PlayerLynched`, `Info`, `ActionRequest`, `StageChanged`, `RoleReceived`, `GameState`
 - `GameStage`: `DayIntro`, `DayTalk`, `DayVote`, `Night`
 - `GameStatus`: `In progress`, `Paused`, `Finished`
 - `Team`: `None`, `CitizenTeam`, `MafiaTeam`, `Neutral`

@@ -10,8 +10,8 @@ from domain.enums import (
     GameStage,
     GameStatus,
 )
-from infrastructure.websocket.messages.base_message import BaseMessage
-from infrastructure.websocket.messages.base_payload import BasePayload
+from infrastructure.websocket.events.base_event import BaseEvent
+from infrastructure.websocket.events.base_payload import BasePayload
 
 
 class GamePlayerPayload(BasePayload):
@@ -36,7 +36,7 @@ class GameStatePayload(BasePayload):
     round_count: int
 
 
-class GameState(BaseMessage):
+class GameState(BaseEvent):
     topic: Literal[Topic.GAME] = Topic.GAME
     event: Literal[GameEvent.GAME_STATE] = GameEvent.GAME_STATE
     payload: GameStatePayload
