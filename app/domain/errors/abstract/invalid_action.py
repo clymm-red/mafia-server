@@ -1,7 +1,9 @@
+from abc import ABC
+
 from domain.errors.abstract.base import DomainError
 
 
-class InvalidActionError(DomainError):
+class InvalidActionError(DomainError, ABC):
     """Действие недопустимо в текущих условиях."""
 
     status_code = 400
