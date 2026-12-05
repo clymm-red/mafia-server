@@ -6,7 +6,6 @@ from application.services import (
     JWTService,
     GameService,
     UserService,
-    AvatarService,
     SecurityService,
     GameManagerService,
     RoomWebSocketService,
@@ -21,8 +20,10 @@ from application.use_cases import (
     RoleActionUseCase,
     CreateLobbyUseCase,
     GetAllLobbiesUseCase,
+    GetUserAvatarUseCase,
     KickLobbyUserUseCase,
     StartLobbyGameUseCase,
+    UploadUserAvatarUseCase,
 )
 from infrastructure.websocket import WebSocketManager
 from infrastructure.redis.repositories import GameRepository, LobbyRepository
@@ -40,8 +41,16 @@ class ApplicationProvider(Provider):
         return JWTService()
 
     @provide(scope=Scope.REQUEST)
-    def avatar_service(self, avatar_repo: AvatarRepository) -> AvatarService:
-        return AvatarService(avatar_repo)
+    def get_user_avatar_use_case(
+        self, avatar_repo: AvatarRepository
+    ) -> GetUserAvatarUseCase:
+        return GetUserAvatarUseCase(avatar_repo)
+
+    @provide(scope=Scope.REQUEST)
+    def upload_user_avatar_use_case(
+        self, avatar_repo: AvatarRepository
+    ) -> UploadUserAvatarUseCase:
+        return UploadUserAvatarUseCase(avatar_repo)
 
     @provide(scope=Scope.APP)
     def game_service(
@@ -163,9 +172,8 @@ class ApplicationProvider(Provider):
         user_repo: UserRepository,
         lobby_repo: LobbyRepository,
         game_repo: GameRepository,
-        avatar_service: AvatarService,
     ) -> UserService:
-        return UserService(user_repo, lobby_repo, game_repo, avatar_service)
+        return UserService(user_repo, lobby_repo, game_repo)
 
     @provide(scope=Scope.REQUEST)
     def security_service(

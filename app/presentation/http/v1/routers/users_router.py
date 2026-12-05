@@ -19,8 +19,11 @@ from dishka.integrations.fastapi import inject
 from application.dto import AvatarFile
 from application.services import (
     UserService,
-    AvatarService,
     SecurityService,
+)
+from application.use_cases import (
+    GetUserAvatarUseCase,
+    UploadUserAvatarUseCase,
 )
 from infrastructure.logger import get_logger
 from presentation.http.v1.requests import UserCreate, CurrentUser
@@ -188,9 +191,9 @@ async def get_me(
 async def get_user_avatar(
     user_id: UUID,
     request: Request,
-    avatar_service: FromDishka[AvatarService],
+    use_case: FromDishka[GetUserAvatarUseCase],
 ):
-    avatar = await avatar_service.get_user_avatar(user_id)
+    avatar = await use_case.execute(user_id)
     if not avatar:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Avatar not found"
@@ -203,9 +206,9 @@ async def get_user_avatar(
 async def get_avatar(
     request: Request,
     current_user: FromDishka[CurrentUser],
-    avatar_service: FromDishka[AvatarService],
+    use_case: FromDishka[GetUserAvatarUseCase],
 ):
-    avatar = await avatar_service.get_user_avatar(current_user.id)
+    avatar = await use_case.execute(current_user.id)
     if not avatar:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Avatar not found"
@@ -219,7 +222,8 @@ async def set_avatar(
     file: UploadFile,
     request: Request,
     current_user: FromDishka[CurrentUser],
-    avatar_service: FromDishka[AvatarService],
+    upload_use_case: FromDishka[UploadUserAvatarUseCase],
+    get_use_case: FromDishka[GetUserAvatarUseCase],
 ):
     if not file or not file.filename:
         raise HTTPException(
@@ -227,7 +231,7 @@ async def set_avatar(
         )
 
     try:
-        success = await avatar_service.set_user_avatar(current_user.id, file)
+        success = await upload_use_case.execute(current_user.id, file)
 
         if not success:
             raise HTTPException(
@@ -235,7 +239,7 @@ async def set_avatar(
                 detail="Failed to upload avatar",
             )
 
-        avatar = await avatar_service.get_user_avatar(current_user.id)
+        avatar = await get_use_case.execute(current_user.id)
 
         if not avatar:
             raise HTTPException(

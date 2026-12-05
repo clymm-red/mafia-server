@@ -4,6 +4,7 @@ from .game import (
     LeaveGameUseCase,
     RoleActionUseCase,
 )
+from .user import GetUserAvatarUseCase, UploadUserAvatarUseCase
 from .lobby import (
     GetLobbyUseCase,
     JoinLobbyUseCase,
@@ -20,11 +21,13 @@ __all__ = [
     "EndTalkUseCase",
     "GetAllLobbiesUseCase",
     "GetLobbyUseCase",
+    "GetUserAvatarUseCase",
     "JoinLobbyUseCase",
     "KickLobbyUserUseCase",
     "LeaveGameUseCase",
     "LeaveLobbyUseCase",
     "RoleActionUseCase",
     "StartLobbyGameUseCase",
+    "UploadUserAvatarUseCase",
     "VoteUseCase",
 ]
