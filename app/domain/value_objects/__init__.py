@@ -1,6 +1,14 @@
 from .email import Email
 from .role_set import RoleSet
 from .username import Username
+from .player_ref import PlayerRef
+from .game_player_state import GamePlayerState
 
 
-__all__ = ["Email", "RoleSet", "Username"]
+__all__ = [
+    "Email",
+    "GamePlayerState",
+    "PlayerRef",
+    "RoleSet",
+    "Username",
+]

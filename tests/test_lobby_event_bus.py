@@ -24,6 +24,9 @@ from infrastructure.websocket.events import (
 )
 from infrastructure.websocket.event_bus import WebSocketEventBus
 from infrastructure.websocket.websocket_manager import WebSocketManager
+from infrastructure.websocket.game_event_handler import (
+    GameWebSocketEventHandler,
+)
 from infrastructure.websocket.lobby_event_handler import (
     LobbyWebSocketEventHandler,
 )
@@ -31,8 +34,9 @@ from infrastructure.websocket.lobby_event_handler import (
 
 def _make_event_bus() -> tuple[WebSocketEventBus, AsyncMock]:
     manager = AsyncMock(spec=WebSocketManager)
-    handler = LobbyWebSocketEventHandler(cast(WebSocketManager, manager))
-    return WebSocketEventBus(handler), manager
+    lobby_handler = LobbyWebSocketEventHandler(cast(WebSocketManager, manager))
+    game_handler = GameWebSocketEventHandler(cast(WebSocketManager, manager))
+    return WebSocketEventBus(lobby_handler, game_handler), manager
 
 
 def test_user_joined_maps_to_lobby_event():

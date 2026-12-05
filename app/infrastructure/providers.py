@@ -20,6 +20,9 @@ from infrastructure.database.repositories import (
     AvatarRepository,
 )
 from infrastructure.llm_client.deep_seek_client import DeepSeekClient
+from infrastructure.websocket.game_event_handler import (
+    GameWebSocketEventHandler,
+)
 from infrastructure.websocket.lobby_event_handler import (
     LobbyWebSocketEventHandler,
 )
@@ -38,10 +41,18 @@ class InfrastructureProvider(Provider):
         return LobbyWebSocketEventHandler(websocket_manager)
 
     @provide(scope=Scope.APP)
+    def game_event_handler(
+        self, websocket_manager: WebSocketManager
+    ) -> GameWebSocketEventHandler:
+        return GameWebSocketEventHandler(websocket_manager)
+
+    @provide(scope=Scope.APP)
     def event_bus(
-        self, lobby_event_handler: LobbyWebSocketEventHandler
+        self,
+        lobby_event_handler: LobbyWebSocketEventHandler,
+        game_event_handler: GameWebSocketEventHandler,
     ) -> EventBus:
-        return WebSocketEventBus(lobby_event_handler)
+        return WebSocketEventBus(lobby_event_handler, game_event_handler)
 
     @provide(scope=Scope.APP)
     def lobby_expiry_listener(

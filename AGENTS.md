@@ -176,20 +176,24 @@ toward ports, but do not perform opportunistic refactors without agreement.
 
 Event classes live under `app/infrastructure/websocket/events/{lobby,game}`.
 They are created through `.create(...)` factories and sent via
-`WebSocketManager`. Lobby events are produced by `WebSocketEventBus` from
-domain events and mapped in `events/lobby/mapper.py`; game events are created
-directly by `GameManagerService`.
+`WebSocketManager`. Both lobby and game events are produced by
+`WebSocketEventBus` from domain events (`domain/events/{lobby,game}`) and
+mapped in `events/{lobby,game}/mapper.py`.
 
 Checklist for a new outgoing event:
 
-1. Add the payload and event classes under `events/{lobby,game}`; inherit
+1. Add a domain event under `domain/events/{lobby,game}` and export it from
+   the package `__init__.py`.
+2. Add the payload and event classes under `events/{lobby,game}`; inherit
    from `LobbyEvent` or `GameEvent`.
-2. Name the class as a noun followed by a past-tense verb; the class name
+3. Name the class as a noun followed by a past-tense verb; the class name
    becomes the wire `event`.
-3. Export it in the package `__init__.py` and update `WebSocketEvent`.
-4. Send the event from the matching handler or service.
-5. Update `docs/API_CONTRACT.md`.
-6. Update the Bruno collection if an HTTP endpoint is involved.
+4. Export it in the package `__init__.py` and update `WebSocketEvent`.
+5. Add the mapping in `events/{lobby,game}/mapper.py` and route it in the
+   matching WebSocket event handler.
+6. Publish the domain event from the service or use case.
+7. Update `docs/API_CONTRACT.md`.
+8. Update the Bruno collection if an HTTP endpoint is involved.
 
 Errors: domain exceptions are mapped to HTTP responses in `app/main.py`;
 there is no WebSocket error event. Event class names are part of the wire
