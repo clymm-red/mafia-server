@@ -8,7 +8,7 @@ from infrastructure.logger import get_logger
 from infrastructure.exceptions import WebSocketException
 from infrastructure.websocket.messages import (
     WebSocketMessage,
-    GameActionRequested,
+    GameActionRequestedMessage,
 )
 from infrastructure.websocket.room_connection import RoomConnection
 
@@ -206,7 +206,7 @@ class WebSocketManager:
             if not connection.is_callback_set:
                 await self.send_to_one(message, room_id, user_id)
 
-            elif isinstance(message, GameActionRequested):
+            elif isinstance(message, GameActionRequestedMessage):
                 connection.last_action_request_event = message
 
             connection.is_disconnected = True

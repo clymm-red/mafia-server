@@ -1,20 +1,20 @@
 from .base import LobbyMessage
-from .user_left import UserLeft
-from .user_joined import UserJoined
-from .user_kicked import UserKicked
-from .game_started import GameStarted
-from .lobby_deleted import LobbyDeleted
-from .user_connected import UserConnected
-from .user_disconnected import UserDisconnected
+from .user_left import UserLeftMessage
+from .user_joined import UserJoinedMessage
+from .user_kicked import UserKickedMessage
+from .game_started import GameStartedMessage
+from .lobby_deleted import LobbyDeletedMessage
+from .user_connected import UserConnectedMessage
+from .user_disconnected import UserDisconnectedMessage
 
 
 __all__ = [
-    "GameStarted",
-    "LobbyDeleted",
+    "GameStartedMessage",
+    "LobbyDeletedMessage",
     "LobbyMessage",
-    "UserConnected",
-    "UserDisconnected",
-    "UserJoined",
-    "UserKicked",
-    "UserLeft",
+    "UserConnectedMessage",
+    "UserDisconnectedMessage",
+    "UserJoinedMessage",
+    "UserKickedMessage",
+    "UserLeftMessage",
 ]

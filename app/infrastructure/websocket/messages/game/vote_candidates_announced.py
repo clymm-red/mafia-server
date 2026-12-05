@@ -15,7 +15,7 @@ class VoteCandidatesAnnouncedPayload(BasePayload):
     candidates: list[VoteCandidatesAnnouncedPlayerPayload]
 
 
-class VoteCandidatesAnnounced(GameMessage):
+class VoteCandidatesAnnouncedMessage(GameMessage):
     payload: VoteCandidatesAnnouncedPayload
 
     @classmethod

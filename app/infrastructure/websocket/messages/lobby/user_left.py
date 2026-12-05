@@ -10,7 +10,7 @@ class UserLeftPayload(BasePayload):
     name: str
 
 
-class UserLeft(LobbyMessage):
+class UserLeftMessage(LobbyMessage):
     payload: UserLeftPayload
 
     @classmethod

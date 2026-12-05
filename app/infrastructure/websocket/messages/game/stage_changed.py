@@ -10,7 +10,7 @@ class StageChangedPayload(BasePayload):
     text: str
 
 
-class StageChanged(GameMessage):
+class StageChangedMessage(GameMessage):
     payload: StageChangedPayload
 
     @classmethod

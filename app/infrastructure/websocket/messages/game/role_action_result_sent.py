@@ -8,7 +8,7 @@ class RoleActionResultSentPayload(BasePayload):
     text: str
 
 
-class RoleActionResultSent(GameMessage):
+class RoleActionResultSentMessage(GameMessage):
     payload: RoleActionResultSentPayload
 
     @classmethod

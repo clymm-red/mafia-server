@@ -15,13 +15,13 @@ from domain.events import (
 )
 from domain.value_objects import UserRef, Username
 from infrastructure.websocket.messages import (
-    UserLeft,
-    UserJoined,
-    UserKicked,
-    GameStarted,
-    LobbyDeleted,
-    UserConnected,
-    UserDisconnected,
+    UserLeftMessage,
+    UserJoinedMessage,
+    UserKickedMessage,
+    GameStartedMessage,
+    LobbyDeletedMessage,
+    UserConnectedMessage,
+    UserDisconnectedMessage,
 )
 from infrastructure.websocket.event_bus import WebSocketEventBus
 from infrastructure.websocket.websocket_manager import WebSocketManager
@@ -53,7 +53,7 @@ def test_user_joined_maps_to_lobby_message():
 
         manager.send_broadcast.assert_awaited_once()
         message = manager.send_broadcast.await_args.args[0]
-        assert isinstance(message, UserJoined)
+        assert isinstance(message, UserJoinedMessage)
         assert message.payload.id == user.id
         assert message.payload.name == "Alice"
 
@@ -71,7 +71,7 @@ def test_user_disconnected_excludes_user_from_broadcast():
 
         manager.send_broadcast.assert_awaited_once()
         message, room_id = manager.send_broadcast.await_args.args
-        assert isinstance(message, UserDisconnected)
+        assert isinstance(message, UserDisconnectedMessage)
         assert room_id == "lobby-1"
         assert manager.send_broadcast.await_args.kwargs["exclude"] == {user.id}
 
@@ -90,7 +90,7 @@ def test_user_left_removes_connection_before_broadcast():
             "send_broadcast",
         ]
         message = manager.send_broadcast.await_args.args[0]
-        assert isinstance(message, UserLeft)
+        assert isinstance(message, UserLeftMessage)
 
     asyncio.run(scenario())
 
@@ -107,7 +107,7 @@ def test_user_kicked_broadcasts_before_removing_connection():
             "remove_connection",
         ]
         message = manager.send_broadcast.await_args.args[0]
-        assert isinstance(message, UserKicked)
+        assert isinstance(message, UserKickedMessage)
         assert message.payload.user_id == user.id
 
     asyncio.run(scenario())
@@ -124,7 +124,7 @@ def test_lobby_deleted_broadcasts_before_closing_connections():
             "delete_all_connections",
         ]
         message = manager.send_broadcast.await_args.args[0]
-        assert isinstance(message, LobbyDeleted)
+        assert isinstance(message, LobbyDeletedMessage)
         assert message.payload.id == "lobby-1"
 
     asyncio.run(scenario())
@@ -140,7 +140,7 @@ def test_game_started_maps_text():
 
         manager.send_broadcast.assert_awaited_once()
         message = manager.send_broadcast.await_args.args[0]
-        assert isinstance(message, GameStarted)
+        assert isinstance(message, GameStartedMessage)
         assert message.payload.text == "Игра началась"
 
     asyncio.run(scenario())
@@ -157,14 +157,14 @@ def test_user_connected_maps_to_lobby_message():
 
         manager.send_broadcast.assert_awaited_once()
         message = manager.send_broadcast.await_args.args[0]
-        assert isinstance(message, UserConnected)
+        assert isinstance(message, UserConnectedMessage)
         assert message.payload.id == user.id
 
     asyncio.run(scenario())
 
 
 def test_lobby_event_envelope_uses_class_name_and_topic() -> None:
-    event = UserConnected.create(id=uuid4(), name="Alice")
+    event = UserConnectedMessage.create(id=uuid4(), name="Alice")
 
     dumped = json.loads(event.to_json())
 

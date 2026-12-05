@@ -16,7 +16,7 @@ def test_admin_leave_deletes_lobby_and_notifies_members(
 
         # Подключение второго участника уже прошло, но его событие ещё
         # лежит в очереди админа — вычитываем, чтобы дальше проверять
-        # именно LobbyDeleted.
+        # именно LobbyDeletedMessage.
         lobby_api.expect_event(admin_ws, "UserConnected")
 
         lobby_api.leave(admin, lobby_id)

@@ -8,7 +8,7 @@ class GameStartedPayload(BasePayload):
     text: str
 
 
-class GameStarted(LobbyMessage):
+class GameStartedMessage(LobbyMessage):
     payload: GameStartedPayload
 
     @classmethod

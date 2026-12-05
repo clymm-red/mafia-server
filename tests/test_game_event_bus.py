@@ -30,22 +30,22 @@ from domain.value_objects import (
     GamePlayerState,
 )
 from infrastructure.websocket.messages import (
-    VoteCast,
-    TalkEnded,
-    NightEnded,
-    TalkStarted,
-    VoteStarted,
-    GameFinished,
-    LynchSkipped,
-    RoleReceived,
-    StageChanged,
-    GameStateSent,
-    PlayerLynched,
-    RoleTurnEnded,
-    RoleTurnStarted,
-    GameActionRequested,
-    RoleActionResultSent,
-    VoteCandidatesAnnounced,
+    VoteCastMessage,
+    TalkEndedMessage,
+    NightEndedMessage,
+    TalkStartedMessage,
+    VoteStartedMessage,
+    GameFinishedMessage,
+    LynchSkippedMessage,
+    RoleReceivedMessage,
+    StageChangedMessage,
+    GameStateSentMessage,
+    PlayerLynchedMessage,
+    RoleTurnEndedMessage,
+    RoleTurnStartedMessage,
+    GameActionRequestedMessage,
+    RoleActionResultSentMessage,
+    VoteCandidatesAnnouncedMessage,
 )
 from infrastructure.websocket.event_bus import WebSocketEventBus
 from infrastructure.websocket.websocket_manager import WebSocketManager
@@ -92,7 +92,7 @@ def test_talk_started_broadcasts_with_player() -> None:
 
         manager.send_broadcast.assert_awaited_once()
         message, room_id = manager.send_broadcast.await_args.args
-        assert isinstance(message, TalkStarted)
+        assert isinstance(message, TalkStartedMessage)
         assert room_id == "game-1"
         assert message.payload.player.id == player.id
         assert message.payload.player.name == "Alice"
@@ -117,7 +117,7 @@ def test_game_action_requested_sends_to_recipients() -> None:
         manager.send_broadcast.assert_not_awaited()
         manager.send_to_many.assert_awaited_once()
         message, room_id, recipients = manager.send_to_many.await_args.args
-        assert isinstance(message, GameActionRequested)
+        assert isinstance(message, GameActionRequestedMessage)
         assert room_id == "game-1"
         assert recipients == [first_id, second_id]
         assert message.payload.timeout == 30
@@ -139,7 +139,7 @@ def test_role_action_result_sent_targets_actors() -> None:
         )
 
         message, room_id, recipients = manager.send_to_many.await_args.args
-        assert isinstance(message, RoleActionResultSent)
+        assert isinstance(message, RoleActionResultSentMessage)
         assert room_id == "game-1"
         assert recipients == [actor_id]
 
@@ -161,7 +161,7 @@ def test_night_ended_broadcast_and_personal() -> None:
 
         manager.send_broadcast.assert_awaited_once()
         message, _ = manager.send_broadcast.await_args.args
-        assert isinstance(message, NightEnded)
+        assert isinstance(message, NightEndedMessage)
         assert message.payload.dead_players[0].id == dead_player.id
 
         manager.reset_mock()
@@ -177,7 +177,7 @@ def test_night_ended_broadcast_and_personal() -> None:
 
         manager.send_broadcast.assert_not_awaited()
         message, room_id, recipients = manager.send_to_many.await_args.args
-        assert isinstance(message, NightEnded)
+        assert isinstance(message, NightEndedMessage)
         assert room_id == "game-1"
         assert recipients == [dead_player.id]
 
@@ -199,7 +199,7 @@ def test_empty_recipients_sends_to_nobody() -> None:
 
         manager.send_broadcast.assert_not_awaited()
         message, room_id, recipients = manager.send_to_many.await_args.args
-        assert isinstance(message, NightEnded)
+        assert isinstance(message, NightEndedMessage)
         assert room_id == "game-1"
         assert recipients == []
 
@@ -221,7 +221,7 @@ def test_player_lynched_is_sent_to_victim() -> None:
         )
 
         message, room_id, recipients = manager.send_to_many.await_args.args
-        assert isinstance(message, PlayerLynched)
+        assert isinstance(message, PlayerLynchedMessage)
         assert room_id == "game-1"
         assert recipients == [player.id]
         assert message.payload.player.name == "Alice"
@@ -244,7 +244,7 @@ def test_role_received_is_sent_to_player() -> None:
         )
 
         message, room_id, recipients = manager.send_to_many.await_args.args
-        assert isinstance(message, RoleReceived)
+        assert isinstance(message, RoleReceivedMessage)
         assert room_id == "game-1"
         assert recipients == [player_id]
         assert message.payload.role == Role.SHERIFF
@@ -265,7 +265,7 @@ def test_stage_changed_broadcasts() -> None:
         )
 
         message, room_id = manager.send_broadcast.await_args.args
-        assert isinstance(message, StageChanged)
+        assert isinstance(message, StageChangedMessage)
         assert room_id == "game-1"
         assert message.payload.new_stage == GameStage.NIGHT
 
@@ -283,7 +283,7 @@ def test_game_finished_broadcasts() -> None:
         )
 
         message, room_id = manager.send_broadcast.await_args.args
-        assert isinstance(message, GameFinished)
+        assert isinstance(message, GameFinishedMessage)
         assert room_id == "game-1"
         assert message.payload.text == "Игра окончилась победой MafiaTeam"
 
@@ -306,7 +306,7 @@ def test_vote_cast_maps_player_and_target() -> None:
         )
 
         message, room_id = manager.send_broadcast.await_args.args
-        assert isinstance(message, VoteCast)
+        assert isinstance(message, VoteCastMessage)
         assert room_id == "game-1"
         assert message.payload.player.id == player.id
         assert message.payload.target.id == target.id
@@ -328,7 +328,7 @@ def test_vote_candidates_announced_maps_candidates() -> None:
         )
 
         message, room_id = manager.send_broadcast.await_args.args
-        assert isinstance(message, VoteCandidatesAnnounced)
+        assert isinstance(message, VoteCandidatesAnnouncedMessage)
         assert room_id == "game-1"
         assert [item.id for item in message.payload.candidates] == [
             player.id for player in candidates
@@ -361,7 +361,7 @@ def test_game_state_sent_targets_user() -> None:
         )
 
         message, room_id, recipients = manager.send_to_many.await_args.args
-        assert isinstance(message, GameStateSent)
+        assert isinstance(message, GameStateSentMessage)
         assert room_id == "game-1"
         assert recipients == [user_id]
         assert message.payload.id == "game-1"
@@ -390,7 +390,7 @@ def test_talk_ended_broadcasts_with_player() -> None:
 
         manager.send_broadcast.assert_awaited_once()
         message, room_id = manager.send_broadcast.await_args.args
-        assert isinstance(message, TalkEnded)
+        assert isinstance(message, TalkEndedMessage)
         assert room_id == "game-1"
         assert message.payload.player.id == player.id
         assert message.payload.player.name == "Alice"
@@ -413,7 +413,7 @@ def test_vote_started_broadcasts_with_player() -> None:
 
         manager.send_broadcast.assert_awaited_once()
         message, room_id = manager.send_broadcast.await_args.args
-        assert isinstance(message, VoteStarted)
+        assert isinstance(message, VoteStartedMessage)
         assert room_id == "game-1"
         assert message.payload.player.id == player.id
         assert message.payload.player.name == "Alice"
@@ -434,7 +434,7 @@ def test_role_turn_started_broadcasts() -> None:
 
         manager.send_broadcast.assert_awaited_once()
         message, room_id = manager.send_broadcast.await_args.args
-        assert isinstance(message, RoleTurnStarted)
+        assert isinstance(message, RoleTurnStartedMessage)
         assert room_id == "game-1"
         assert message.payload.text == "Sheriff начинает свой ход"
 
@@ -454,7 +454,7 @@ def test_role_turn_ended_broadcasts() -> None:
 
         manager.send_broadcast.assert_awaited_once()
         message, room_id = manager.send_broadcast.await_args.args
-        assert isinstance(message, RoleTurnEnded)
+        assert isinstance(message, RoleTurnEndedMessage)
         assert room_id == "game-1"
         assert message.payload.text == ("Sheriff завершил свой ход и засыпает")
 
@@ -474,7 +474,7 @@ def test_lynch_skipped_broadcasts() -> None:
 
         manager.send_broadcast.assert_awaited_once()
         message, room_id = manager.send_broadcast.await_args.args
-        assert isinstance(message, LynchSkipped)
+        assert isinstance(message, LynchSkippedMessage)
         assert room_id == "game-1"
         assert message.payload.text == (
             "Город не определился с кандидатом на выбытие"

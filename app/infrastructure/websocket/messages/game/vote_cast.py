@@ -16,7 +16,7 @@ class VoteCastPayload(BasePayload):
     target: VoteCastPlayerPayload
 
 
-class VoteCast(GameMessage):
+class VoteCastMessage(GameMessage):
     payload: VoteCastPayload
 
     @classmethod

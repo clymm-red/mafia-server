@@ -15,7 +15,7 @@ class NightEndedPayload(BasePayload):
     dead_players: list[NightEndedPlayerPayload]
 
 
-class NightEnded(GameMessage):
+class NightEndedMessage(GameMessage):
     payload: NightEndedPayload
 
     @classmethod

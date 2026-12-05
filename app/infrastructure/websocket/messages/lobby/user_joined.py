@@ -10,7 +10,7 @@ class UserJoinedPayload(BasePayload):
     name: str
 
 
-class UserJoined(LobbyMessage):
+class UserJoinedMessage(LobbyMessage):
     payload: UserJoinedPayload
 
     @classmethod

@@ -10,7 +10,7 @@ class UserDisconnectedPayload(BasePayload):
     name: str
 
 
-class UserDisconnected(LobbyMessage):
+class UserDisconnectedMessage(LobbyMessage):
     payload: UserDisconnectedPayload
 
     @classmethod

@@ -15,7 +15,7 @@ class PlayerLynchedPayload(BasePayload):
     player: PlayerLynchedPlayerPayload
 
 
-class PlayerLynched(GameMessage):
+class PlayerLynchedMessage(GameMessage):
     payload: PlayerLynchedPayload
 
     @classmethod

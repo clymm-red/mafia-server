@@ -15,7 +15,7 @@ class VoteStartedPayload(BasePayload):
     player: VoteStartedPlayerPayload
 
 
-class VoteStarted(GameMessage):
+class VoteStartedMessage(GameMessage):
     payload: VoteStartedPayload
 
     @classmethod

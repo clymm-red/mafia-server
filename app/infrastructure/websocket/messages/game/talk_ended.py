@@ -15,7 +15,7 @@ class TalkEndedPayload(BasePayload):
     player: TalkEndedPlayerPayload
 
 
-class TalkEnded(GameMessage):
+class TalkEndedMessage(GameMessage):
     payload: TalkEndedPayload
 
     @classmethod

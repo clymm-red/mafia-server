@@ -5,19 +5,19 @@ from uuid import uuid4
 from collections.abc import Callable
 
 from infrastructure.websocket.messages import (
-    VoteCast,
-    TalkEnded,
-    NightEnded,
-    TalkStarted,
-    VoteStarted,
-    GameFinished,
-    LynchSkipped,
-    PlayerLynched,
-    RoleTurnEnded,
-    RoleTurnStarted,
-    GameActionRequested,
-    RoleActionResultSent,
-    VoteCandidatesAnnounced,
+    VoteCastMessage,
+    TalkEndedMessage,
+    NightEndedMessage,
+    TalkStartedMessage,
+    VoteStartedMessage,
+    GameFinishedMessage,
+    LynchSkippedMessage,
+    PlayerLynchedMessage,
+    RoleTurnEndedMessage,
+    RoleTurnStartedMessage,
+    GameActionRequestedMessage,
+    RoleActionResultSentMessage,
+    VoteCandidatesAnnouncedMessage,
 )
 from infrastructure.websocket.messages.game.vote_cast import (
     VoteCastPlayerPayload,
@@ -48,7 +48,7 @@ def _player[T](name: str, payload_type: Callable[..., T]) -> T:
 
 def test_talk_started_has_player() -> None:
     player = _player("Alice", TalkStartedPlayerPayload)
-    event = TalkStarted.create(text="Говорит игрок Alice", player=player)
+    event = TalkStartedMessage.create(text="Говорит игрок Alice", player=player)
 
     dumped = json.loads(event.to_json())
     assert dumped["event"] == "TalkStarted"
@@ -60,7 +60,9 @@ def test_talk_started_has_player() -> None:
 
 def test_talk_ended_has_player() -> None:
     player = _player("Alice", TalkEndedPlayerPayload)
-    event = TalkEnded.create(text="Alice закончил говорить", player=player)
+    event = TalkEndedMessage.create(
+        text="Alice закончил говорить", player=player
+    )
 
     dumped = json.loads(event.to_json())
     assert dumped["event"] == "TalkEnded"
@@ -72,7 +74,7 @@ def test_night_ended_has_dead_players() -> None:
         _player("Alice", NightEndedPlayerPayload),
         _player("Bob", NightEndedPlayerPayload),
     ]
-    event = NightEnded.create(
+    event = NightEndedMessage.create(
         text="Ночью выбыли: Alice, Bob", dead_players=dead_players
     )
 
@@ -86,7 +88,9 @@ def test_night_ended_has_dead_players() -> None:
 
 def test_vote_started_has_player() -> None:
     player = _player("Alice", VoteStartedPlayerPayload)
-    event = VoteStarted.create(text="Голосует игрок Alice", player=player)
+    event = VoteStartedMessage.create(
+        text="Голосует игрок Alice", player=player
+    )
 
     dumped = json.loads(event.to_json())
     assert dumped["event"] == "VoteStarted"
@@ -96,7 +100,7 @@ def test_vote_started_has_player() -> None:
 def test_vote_cast_has_player_and_target() -> None:
     player = _player("Alice", VoteCastPlayerPayload)
     target = _player("Bob", VoteCastPlayerPayload)
-    event = VoteCast.create(
+    event = VoteCastMessage.create(
         text="Alice проголосовал за Bob",
         player=player,
         target=target,
@@ -113,7 +117,7 @@ def test_vote_candidates_announced_has_candidates() -> None:
         _player("Alice", VoteCandidatesAnnouncedPlayerPayload),
         _player("Bob", VoteCandidatesAnnouncedPlayerPayload),
     ]
-    event = VoteCandidatesAnnounced.create(
+    event = VoteCandidatesAnnouncedMessage.create(
         text="Кандидаты на выбытие: Alice, Bob",
         candidates=candidates,
     )
@@ -127,7 +131,7 @@ def test_vote_candidates_announced_has_candidates() -> None:
 
 
 def test_lynch_skipped_has_only_text() -> None:
-    event = LynchSkipped.create(
+    event = LynchSkippedMessage.create(
         text="Город не определился с кандидатом на выбытие"
     )
 
@@ -140,7 +144,7 @@ def test_lynch_skipped_has_only_text() -> None:
 
 def test_player_lynched_has_player() -> None:
     player = _player("Alice", PlayerLynchedPlayerPayload)
-    event = PlayerLynched.create(
+    event = PlayerLynchedMessage.create(
         text="Игрок Alice выбыл из игры", player=player
     )
 
@@ -150,14 +154,14 @@ def test_player_lynched_has_player() -> None:
 
 
 def test_game_finished_still_works() -> None:
-    event = GameFinished.create(text="Игра окончилась")
+    event = GameFinishedMessage.create(text="Игра окончилась")
 
     dumped = json.loads(event.to_json())
     assert dumped["event"] == "GameFinished"
 
 
 def test_role_turn_started_uses_class_name() -> None:
-    event = RoleTurnStarted.create(text="Начинает свой ход")
+    event = RoleTurnStartedMessage.create(text="Начинает свой ход")
 
     dumped = json.loads(event.to_json())
     assert dumped["event"] == "RoleTurnStarted"
@@ -166,7 +170,7 @@ def test_role_turn_started_uses_class_name() -> None:
 
 
 def test_role_turn_ended_uses_class_name() -> None:
-    event = RoleTurnEnded.create(text="Завершил свой ход и засыпает")
+    event = RoleTurnEndedMessage.create(text="Завершил свой ход и засыпает")
 
     dumped = json.loads(event.to_json())
     assert dumped["event"] == "RoleTurnEnded"
@@ -175,7 +179,7 @@ def test_role_turn_ended_uses_class_name() -> None:
 
 
 def test_role_action_result_sent_uses_class_name() -> None:
-    event = RoleActionResultSent.create(text="Результат проверки: True")
+    event = RoleActionResultSentMessage.create(text="Результат проверки: True")
 
     dumped = json.loads(event.to_json())
     assert dumped["event"] == "RoleActionResultSent"
@@ -184,7 +188,9 @@ def test_role_action_result_sent_uses_class_name() -> None:
 
 
 def test_game_action_requested_uses_past_tense_name() -> None:
-    event = GameActionRequested.create(text="Выберите игрока", timeout=30)
+    event = GameActionRequestedMessage.create(
+        text="Выберите игрока", timeout=30
+    )
 
     dumped = json.loads(event.to_json())
     assert dumped["event"] == "GameActionRequested"
@@ -192,7 +198,7 @@ def test_game_action_requested_uses_past_tense_name() -> None:
 
 
 def test_game_event_envelope_shape() -> None:
-    event = RoleTurnStarted.create(text="Информация")
+    event = RoleTurnStartedMessage.create(text="Информация")
 
     dumped = json.loads(event.to_json())
 

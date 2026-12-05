@@ -6,13 +6,13 @@ from fastapi import WebSocket
 
 from infrastructure.websocket.messages import (
     WebSocketMessage,
-    GameActionRequested,
+    GameActionRequestedMessage,
 )
 
 
 class RoomConnection:
     send_state_message: Callable[[str, UUID], Awaitable[None]]
-    last_action_request_event: GameActionRequested | None
+    last_action_request_event: GameActionRequestedMessage | None
 
     def __init__(
         self,

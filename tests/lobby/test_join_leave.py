@@ -44,7 +44,7 @@ def test_repeated_join_is_idempotent(lobby_api, players):
         ]
         assert participant_ids.count(second_info["id"]) == 1
 
-        # Если бы повторный join рассылал UserJoined, следующее событие
+        # Если бы повторный join рассылал UserJoinedMessage, следующее событие
         # у админа было бы им, а не подключением по WebSocket.
         stack.enter_context(lobby_api.connect(lobby_id, second))
         event = lobby_api.expect_event(admin_ws, "UserConnected")

@@ -34,7 +34,7 @@ class GameStateSentPayload(BasePayload):
     round_count: int
 
 
-class GameStateSent(GameMessage):
+class GameStateSentMessage(GameMessage):
     payload: GameStateSentPayload
 
     @classmethod

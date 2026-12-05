@@ -15,7 +15,7 @@ class TalkStartedPayload(BasePayload):
     player: TalkStartedPlayerPayload
 
 
-class TalkStarted(GameMessage):
+class TalkStartedMessage(GameMessage):
     payload: TalkStartedPayload
 
     @classmethod

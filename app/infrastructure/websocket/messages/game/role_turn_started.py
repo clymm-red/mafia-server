@@ -8,7 +8,7 @@ class RoleTurnStartedPayload(BasePayload):
     text: str
 
 
-class RoleTurnStarted(GameMessage):
+class RoleTurnStartedMessage(GameMessage):
     payload: RoleTurnStartedPayload
 
     @classmethod

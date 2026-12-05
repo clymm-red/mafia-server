@@ -9,7 +9,7 @@ class UserKickedPayload(BasePayload):
     user_id: UUID
 
 
-class UserKicked(LobbyMessage):
+class UserKickedMessage(LobbyMessage):
     payload: UserKickedPayload
 
     @classmethod

@@ -8,7 +8,7 @@ class GameFinishedPayload(BasePayload):
     text: str
 
 
-class GameFinished(GameMessage):
+class GameFinishedMessage(GameMessage):
     payload: GameFinishedPayload
 
     @classmethod

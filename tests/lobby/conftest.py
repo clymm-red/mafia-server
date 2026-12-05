@@ -69,7 +69,7 @@ class LobbyApi:
         self, lobby_id: str, player: Player
     ) -> Generator[WebSocketTestSession]:
         """Подключает игрока к комнате и вычитывает его собственный
-        `UserConnected`, чтобы дальнейшие события шли в известном
+        `UserConnectedMessage`, чтобы дальнейшие события шли в известном
         порядке."""
         with self.client.websocket_connect(
             f"rooms/{lobby_id}", headers=self.auth_headers(player)

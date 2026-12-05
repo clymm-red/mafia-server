@@ -1,38 +1,38 @@
 from .base import GameMessage
-from .vote_cast import VoteCast
-from .talk_ended import TalkEnded
-from .night_ended import NightEnded
-from .talk_started import TalkStarted
-from .vote_started import VoteStarted
-from .game_finished import GameFinished
-from .lynch_skipped import LynchSkipped
-from .role_received import RoleReceived
-from .stage_changed import StageChanged
-from .player_lynched import PlayerLynched
-from .game_state_sent import GameStateSent
-from .role_turn_ended import RoleTurnEnded
-from .role_turn_started import RoleTurnStarted
-from .game_action_requested import GameActionRequested
-from .role_action_result_sent import RoleActionResultSent
-from .vote_candidates_announced import VoteCandidatesAnnounced
+from .vote_cast import VoteCastMessage
+from .talk_ended import TalkEndedMessage
+from .night_ended import NightEndedMessage
+from .talk_started import TalkStartedMessage
+from .vote_started import VoteStartedMessage
+from .game_finished import GameFinishedMessage
+from .lynch_skipped import LynchSkippedMessage
+from .role_received import RoleReceivedMessage
+from .stage_changed import StageChangedMessage
+from .player_lynched import PlayerLynchedMessage
+from .game_state_sent import GameStateSentMessage
+from .role_turn_ended import RoleTurnEndedMessage
+from .role_turn_started import RoleTurnStartedMessage
+from .game_action_requested import GameActionRequestedMessage
+from .role_action_result_sent import RoleActionResultSentMessage
+from .vote_candidates_announced import VoteCandidatesAnnouncedMessage
 
 
 __all__ = [
-    "GameActionRequested",
+    "GameActionRequestedMessage",
     "GameMessage",
-    "GameFinished",
-    "GameStateSent",
-    "LynchSkipped",
-    "NightEnded",
-    "PlayerLynched",
-    "RoleActionResultSent",
-    "RoleReceived",
-    "RoleTurnEnded",
-    "RoleTurnStarted",
-    "StageChanged",
-    "TalkEnded",
-    "TalkStarted",
-    "VoteCandidatesAnnounced",
-    "VoteCast",
-    "VoteStarted",
+    "GameFinishedMessage",
+    "GameStateSentMessage",
+    "LynchSkippedMessage",
+    "NightEndedMessage",
+    "PlayerLynchedMessage",
+    "RoleActionResultSentMessage",
+    "RoleReceivedMessage",
+    "RoleTurnEndedMessage",
+    "RoleTurnStartedMessage",
+    "StageChangedMessage",
+    "TalkEndedMessage",
+    "TalkStartedMessage",
+    "VoteCandidatesAnnouncedMessage",
+    "VoteCastMessage",
+    "VoteStartedMessage",
 ]

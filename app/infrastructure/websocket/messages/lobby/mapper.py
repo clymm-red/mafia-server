@@ -11,14 +11,14 @@ from domain.events import (
     UserDisconnectedEvent,
 )
 from infrastructure.websocket.messages.lobby import (
-    UserLeft,
-    UserJoined,
-    UserKicked,
-    GameStarted,
-    LobbyDeleted,
     LobbyMessage,
-    UserConnected,
-    UserDisconnected,
+    UserLeftMessage,
+    UserJoinedMessage,
+    UserKickedMessage,
+    GameStartedMessage,
+    LobbyDeletedMessage,
+    UserConnectedMessage,
+    UserDisconnectedMessage,
 )
 
 
@@ -27,22 +27,26 @@ def to_lobby_message(event: LobbyDomainEvent) -> LobbyMessage:
 
     match event:
         case UserJoinedEvent():
-            return UserJoined.create(id=event.user.id, name=event.user.username)
+            return UserJoinedMessage.create(
+                id=event.user.id, name=event.user.username
+            )
         case UserLeftEvent():
-            return UserLeft.create(id=event.user.id, name=event.user.username)
+            return UserLeftMessage.create(
+                id=event.user.id, name=event.user.username
+            )
         case UserConnectedEvent():
-            return UserConnected.create(
+            return UserConnectedMessage.create(
                 id=event.user.id, name=event.user.username
             )
         case UserDisconnectedEvent():
-            return UserDisconnected.create(
+            return UserDisconnectedMessage.create(
                 id=event.user.id, name=event.user.username
             )
         case UserKickedEvent():
-            return UserKicked.create(user_id=event.user.id)
+            return UserKickedMessage.create(user_id=event.user.id)
         case LobbyDeletedEvent():
-            return LobbyDeleted.create(id=event.lobby_id)
+            return LobbyDeletedMessage.create(id=event.lobby_id)
         case GameStartedEvent():
-            return GameStarted.create(text=event.text)
+            return GameStartedMessage.create(text=event.text)
         case _ as unreachable:
             assert_never(unreachable)

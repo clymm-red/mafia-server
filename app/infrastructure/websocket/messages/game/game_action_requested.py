@@ -9,7 +9,7 @@ class GameActionRequestedPayload(BasePayload):
     timeout: int
 
 
-class GameActionRequested(GameMessage):
+class GameActionRequestedMessage(GameMessage):
     payload: GameActionRequestedPayload
 
     @classmethod

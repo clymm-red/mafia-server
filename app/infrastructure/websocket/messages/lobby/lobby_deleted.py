@@ -8,7 +8,7 @@ class LobbyDeletedPayload(BasePayload):
     id: str
 
 
-class LobbyDeleted(LobbyMessage):
+class LobbyDeletedMessage(LobbyMessage):
     payload: LobbyDeletedPayload
 
     @classmethod

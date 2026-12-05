@@ -11,7 +11,10 @@ from typing import cast
 from fastapi import WebSocket
 
 from infrastructure.websocket import WebSocketManager
-from infrastructure.websocket.messages import UserConnected, WebSocketMessage
+from infrastructure.websocket.messages import (
+    WebSocketMessage,
+    UserConnectedMessage,
+)
 from infrastructure.websocket.room_connection import RoomConnection
 
 
@@ -168,7 +171,7 @@ def test_send_broadcast_excludes_users() -> None:
     _add_connection(manager, "room", first_socket, first_id)
     _add_connection(manager, "room", second_socket, second_id)
 
-    message = UserConnected.create(id=first_id, name="first")
+    message = UserConnectedMessage.create(id=first_id, name="first")
 
     asyncio.run(manager.send_broadcast(message, "room", exclude={first_id}))
 

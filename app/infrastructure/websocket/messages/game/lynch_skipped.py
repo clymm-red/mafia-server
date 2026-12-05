@@ -8,7 +8,7 @@ class LynchSkippedPayload(BasePayload):
     text: str
 
 
-class LynchSkipped(GameMessage):
+class LynchSkippedMessage(GameMessage):
     payload: LynchSkippedPayload
 
     @classmethod

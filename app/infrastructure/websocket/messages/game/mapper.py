@@ -21,23 +21,23 @@ from domain.events import (
 )
 from domain.value_objects import GamePlayerState
 from infrastructure.websocket.messages.game import (
-    VoteCast,
-    TalkEnded,
-    NightEnded,
     GameMessage,
-    TalkStarted,
-    VoteStarted,
-    GameFinished,
-    LynchSkipped,
-    RoleReceived,
-    StageChanged,
-    GameStateSent,
-    PlayerLynched,
-    RoleTurnEnded,
-    RoleTurnStarted,
-    GameActionRequested,
-    RoleActionResultSent,
-    VoteCandidatesAnnounced,
+    VoteCastMessage,
+    TalkEndedMessage,
+    NightEndedMessage,
+    TalkStartedMessage,
+    VoteStartedMessage,
+    GameFinishedMessage,
+    LynchSkippedMessage,
+    RoleReceivedMessage,
+    StageChangedMessage,
+    GameStateSentMessage,
+    PlayerLynchedMessage,
+    RoleTurnEndedMessage,
+    RoleTurnStartedMessage,
+    GameActionRequestedMessage,
+    RoleActionResultSentMessage,
+    VoteCandidatesAnnouncedMessage,
 )
 from infrastructure.websocket.messages.game.vote_cast import (
     VoteCastPlayerPayload,
@@ -79,33 +79,33 @@ def to_game_message(event: GameDomainEvent) -> GameMessage:
 
     match event:
         case GameFinishedEvent():
-            return GameFinished.create(text=event.text)
+            return GameFinishedMessage.create(text=event.text)
         case TalkStartedEvent():
-            return TalkStarted.create(
+            return TalkStartedMessage.create(
                 text=event.text,
                 player=TalkStartedPlayerPayload(
                     id=event.player.id, name=event.player.username
                 ),
             )
         case TalkEndedEvent():
-            return TalkEnded.create(
+            return TalkEndedMessage.create(
                 text=event.text,
                 player=TalkEndedPlayerPayload(
                     id=event.player.id, name=event.player.username
                 ),
             )
         case GameActionRequestedEvent():
-            return GameActionRequested.create(
+            return GameActionRequestedMessage.create(
                 text=event.text, timeout=event.timeout
             )
         case RoleTurnStartedEvent():
-            return RoleTurnStarted.create(text=event.text)
+            return RoleTurnStartedMessage.create(text=event.text)
         case RoleTurnEndedEvent():
-            return RoleTurnEnded.create(text=event.text)
+            return RoleTurnEndedMessage.create(text=event.text)
         case RoleActionResultSentEvent():
-            return RoleActionResultSent.create(text=event.text)
+            return RoleActionResultSentMessage.create(text=event.text)
         case NightEndedEvent():
-            return NightEnded.create(
+            return NightEndedMessage.create(
                 text=event.text,
                 dead_players=[
                     NightEndedPlayerPayload(id=player.id, name=player.username)
@@ -113,14 +113,14 @@ def to_game_message(event: GameDomainEvent) -> GameMessage:
                 ],
             )
         case VoteStartedEvent():
-            return VoteStarted.create(
+            return VoteStartedMessage.create(
                 text=event.text,
                 player=VoteStartedPlayerPayload(
                     id=event.player.id, name=event.player.username
                 ),
             )
         case VoteCastEvent():
-            return VoteCast.create(
+            return VoteCastMessage.create(
                 text=event.text,
                 player=VoteCastPlayerPayload(
                     id=event.player.id, name=event.player.username
@@ -130,7 +130,7 @@ def to_game_message(event: GameDomainEvent) -> GameMessage:
                 ),
             )
         case VoteCandidatesAnnouncedEvent():
-            return VoteCandidatesAnnounced.create(
+            return VoteCandidatesAnnouncedMessage.create(
                 text=event.text,
                 candidates=[
                     VoteCandidatesAnnouncedPlayerPayload(
@@ -140,22 +140,22 @@ def to_game_message(event: GameDomainEvent) -> GameMessage:
                 ],
             )
         case LynchSkippedEvent():
-            return LynchSkipped.create(text=event.text)
+            return LynchSkippedMessage.create(text=event.text)
         case PlayerLynchedEvent():
-            return PlayerLynched.create(
+            return PlayerLynchedMessage.create(
                 text=event.text,
                 player=PlayerLynchedPlayerPayload(
                     id=event.player.id, name=event.player.username
                 ),
             )
         case RoleReceivedEvent():
-            return RoleReceived.create(text=event.text, role=event.role)
+            return RoleReceivedMessage.create(text=event.text, role=event.role)
         case StageChangedEvent():
-            return StageChanged.create(
+            return StageChangedMessage.create(
                 new_stage=event.new_stage, text=event.text
             )
         case GameStateSentEvent():
-            return GameStateSent.create(
+            return GameStateSentMessage.create(
                 id=event.game_id,
                 players=[
                     _to_player_payload(player) for player in event.players

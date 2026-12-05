@@ -10,7 +10,7 @@ class RoleReceivedPayload(BasePayload):
     role: Role
 
 
-class RoleReceived(GameMessage):
+class RoleReceivedMessage(GameMessage):
     payload: RoleReceivedPayload
 
     @classmethod

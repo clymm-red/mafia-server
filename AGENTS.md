@@ -167,7 +167,7 @@ toward ports, but do not perform opportunistic refactors without agreement.
 - `topic` is a plain string literal (`"Lobby"` or `"Game"`); there is no
   `Topic` enum.
 - Message classes inherit from `LobbyMessage` or `GameMessage`; `event` is a
-  computed field equal to the class name.
+  computed field equal to the class name without the `Message` suffix.
 - Event names are nouns followed by a past-tense verb, e.g. `UserJoined`,
   `GameStateSent`.
 - `timestamp` is optional and defaults to the current time.
@@ -184,21 +184,23 @@ The two families are named differently:
 
 - Domain events: `<Subject><PastTenseVerb>Event` (`UserJoinedEvent`,
   `VoteCastEvent`) under `domain/events`.
-- WebSocket messages: the exact wire name without a suffix (`UserJoined`,
-  `VoteCast`), payloads `*Payload`, under
-  `infrastructure/websocket/messages`.
+- WebSocket messages: `<WireName>Message` (`UserJoinedMessage`,
+  `VoteCastMessage`), payloads `*Payload`, under
+  `infrastructure/websocket/messages`. The wire `event` is the class name
+  without the `Message` suffix.
 
-Only concrete message class names are part of the wire contract. Base class
-and package names are internal and must not appear on the wire.
+The wire `event` value (class name without `Message`) is part of the contract.
+Class suffixes, base classes and package names are internal and must not
+appear on the wire.
 
 Checklist for a new outgoing message:
 
 1. Add a domain event under `domain/events/{lobby,game}` and export it from
    the package `__init__.py`.
-2. Add the payload and message classes under `messages/{lobby,game}`; inherit
-   from `LobbyMessage` or `GameMessage`.
-3. Name the class as a noun followed by a past-tense verb; the class name
-   becomes the wire `event`.
+2. Add the payload and `<WireName>Message` classes under
+   `messages/{lobby,game}`; inherit from `LobbyMessage` or `GameMessage`.
+3. Name the class as a noun followed by a past-tense verb plus the `Message`
+   suffix; the wire `event` is the name without that suffix.
 4. Export it in the package `__init__.py` and update `WebSocketMessage`.
 5. Add the mapping in `messages/{lobby,game}/mapper.py` (`to_*_message`) and
    route it in the matching WebSocket event handler.
@@ -207,7 +209,7 @@ Checklist for a new outgoing message:
 8. Update the Bruno collection if an HTTP endpoint is involved.
 
 Errors: domain exceptions are mapped to HTTP responses in `app/main.py`;
-there is no WebSocket error event. Message class names are part of the wire
+there is no WebSocket error event. Wire `event` names are part of the
 contract; never rename them without updating the client and
 `docs/API_CONTRACT.md`.
 

@@ -8,7 +8,7 @@ class RoleTurnEndedPayload(BasePayload):
     text: str
 
 
-class RoleTurnEnded(GameMessage):
+class RoleTurnEndedMessage(GameMessage):
     payload: RoleTurnEndedPayload
 
     @classmethod

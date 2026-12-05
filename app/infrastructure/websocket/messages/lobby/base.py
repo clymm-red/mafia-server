@@ -12,4 +12,4 @@ class LobbyMessage(BaseMessage, ABC):
     @computed_field
     @property
     def event(self) -> str:
-        return type(self).__name__
+        return type(self).__name__.removesuffix("Message")
