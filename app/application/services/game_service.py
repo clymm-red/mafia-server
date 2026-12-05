@@ -2,9 +2,9 @@ from uuid import UUID
 from collections import defaultdict
 
 from domain.enums import Role, GameStage
+from domain.errors import GameNotFoundError, GameTargetRequiredError
 from domain.entities import Game, Lobby, Player
 from domain.services import RoleDistributionService
-from domain.exceptions import DomainException, RoomNotFoundException
 from domain.value_objects import RoleSet
 from infrastructure.logger import get_logger
 from infrastructure.redis.repositories import GameRepository, LobbyRepository
@@ -80,7 +80,7 @@ class GameService:
         logger.debug(f"process_role_action {room_id}")
         game = await self.get_game_by_id(room_id)
         if not target_id:
-            raise DomainException("Game action missing target_id")
+            raise GameTargetRequiredError()
         result = await game.process_role_action(actor_id, target_id)
         await self.save_game(game)
         return result if isinstance(result, bool) else None
@@ -97,7 +97,7 @@ class GameService:
         logger.debug(f"process_vote {room_id}")
         game = await self.get_game_by_id(room_id)
         if not target_id:
-            raise DomainException("Game action missing target_id")
+            raise GameTargetRequiredError()
         await game.process_vote(actor_id, target_id)
         return await self.save_game(game)
 
@@ -108,7 +108,7 @@ class GameService:
         logger.debug(f"get_game_by_id {game_id}")
         game = await self._game_repository.get_game_by_id(game_id)
         if not game:
-            raise RoomNotFoundException(context_id=game_id)
+            raise GameNotFoundError(game_id=game_id)
         return game
 
     async def delete_game(self, game_id: str):

@@ -8,13 +8,18 @@ from fastapi import (
     Request,
     Response,
     UploadFile,
-    HTTPException,
     status,
 )
 from fastapi.routing import APIRouter
 from fastapi.security import OAuth2PasswordRequestForm
 from dishka.integrations.fastapi import inject
 
+from domain.errors import (
+    MissingTokenError,
+    InvalidAvatarError,
+    AvatarNotFoundError,
+    AvatarFileRequiredError,
+)
 from application.dto import AvatarFile
 from application.use_cases import (
     LoginUseCase,
@@ -25,6 +30,7 @@ from application.use_cases import (
     UploadUserAvatarUseCase,
 )
 from infrastructure.logger import get_logger
+from infrastructure.exceptions import StorageException
 from presentation.http.v1.mappers import to_room_response
 from presentation.http.v1.requests import UserCreate, CurrentUser
 from presentation.http.v1.responses import (
@@ -136,7 +142,7 @@ async def refresh(
     refresh_token: str | None = Cookie(default=None, alias="refreshToken"),
 ):
     if refresh_token is None:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "No refresh token")
+        raise MissingTokenError()
 
     result = await use_case.execute(refresh_token)
     set_refresh_token_to_cookie(response, result.refresh_token)
@@ -185,9 +191,7 @@ async def get_user_avatar(
 ):
     avatar = await use_case.execute(user_id)
     if not avatar:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Avatar not found"
-        )
+        raise AvatarNotFoundError(user_id=str(user_id))
     return _avatar_response(request, avatar)
 
 
@@ -200,9 +204,7 @@ async def get_avatar(
 ):
     avatar = await use_case.execute(current_user.id)
     if not avatar:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Avatar not found"
-        )
+        raise AvatarNotFoundError(user_id=str(current_user.id))
     return _avatar_response(request, avatar)
 
 
@@ -216,36 +218,19 @@ async def set_avatar(
     get_use_case: FromDishka[GetUserAvatarUseCase],
 ):
     if not file or not file.filename:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="No file provided"
-        )
+        raise AvatarFileRequiredError()
 
     try:
         success = await upload_use_case.execute(current_user.id, file)
-
-        if not success:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Failed to upload avatar",
-            )
-
-        avatar = await get_use_case.execute(current_user.id)
-
-        if not avatar:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Failed to upload avatar",
-            )
-
-        return _avatar_response(request, avatar)
-
     except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)
-        )
-    except Exception as e:
-        logger.exception(e)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Unexpected error: {str(e)}",
-        )
+        raise InvalidAvatarError() from e
+
+    if not success:
+        raise StorageException("Не удалось загрузить аватарку")
+
+    avatar = await get_use_case.execute(current_user.id)
+
+    if not avatar:
+        raise StorageException("Не удалось загрузить аватарку")
+
+    return _avatar_response(request, avatar)

@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import jwt
 
-from domain.exceptions import TokenException
+from domain.errors import InvalidTokenError
 from infrastructure.logger import get_logger
 from infrastructure.environment import env
 
@@ -73,17 +73,13 @@ class JWTService:
             )
         except jwt.ExpiredSignatureError as e:
             logger.error(e)
-            raise TokenException(
-                expected_token=expected_token, message="Токен истёк"
-            )
+            raise InvalidTokenError(message="Токен истёк") from e
         except jwt.InvalidTokenError as e:
             logger.error(e)
-            raise TokenException(
-                expected_token=expected_token, message="Невалидный токен"
-            )
+            raise InvalidTokenError(message="Невалидный токен") from e
 
         if data.get("type") != expected_token:
-            raise TokenException(
+            raise InvalidTokenError(
                 expected_token=expected_token,
                 message="Неверный тип токена",
             )

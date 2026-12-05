@@ -18,7 +18,9 @@ def test_register_rejects_short_username(client: TestClient):
     )
 
     assert response.status_code == 422, response.text
-    assert response.json()["field"] == "username"
+    body = response.json()
+    assert set(body) == {"type", "message"}
+    assert body["type"] == "InvalidUsername"
 
 
 def test_register_rejects_invalid_email(client: TestClient):
@@ -32,4 +34,6 @@ def test_register_rejects_invalid_email(client: TestClient):
     )
 
     assert response.status_code == 422, response.text
-    assert response.json()["field"] == "email"
+    body = response.json()
+    assert set(body) == {"type", "message"}
+    assert body["type"] == "InvalidEmail"

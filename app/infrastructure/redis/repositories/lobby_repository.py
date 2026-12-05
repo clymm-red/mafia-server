@@ -4,16 +4,16 @@ from typing import Any, cast
 
 import redis.asyncio as redis
 
-from domain.exceptions import (
-    RepoException,
-    LobbyIsFullException,
-    RoomNotFoundException,
-    UserNotInLobbyException,
-    UserAlreadyInLobbyException,
-    ActionAlreadyPerformedException,
+from domain.errors import (
+    LobbyFullError,
+    LobbyNotFoundError,
+    UserNotInLobbyError,
+    UserAlreadyInLobbyError,
+    ActionAlreadyPerformedError,
 )
 from domain.entities.lobby import Lobby
 from infrastructure.logger import get_logger
+from infrastructure.error_handling import handle_redis_errors
 from infrastructure.database.repositories import UserRepository
 from infrastructure.redis.models.lobby_model import LobbyModel
 
@@ -38,6 +38,7 @@ class LobbyRepository:
         # Время жизни игры
         self.LOBBY_TTL = 1200
 
+    @handle_redis_errors
     async def create_lobby(
         self, admin_id: UUID, max_players: int = 10
     ) -> Lobby:
@@ -54,8 +55,8 @@ class LobbyRepository:
         logger.debug("create_lobby")
         active_lobby = await self.get_user_active_lobby(admin_id)
         if active_lobby:
-            raise UserAlreadyInLobbyException(
-                context_id=active_lobby.id, user_id=str(admin_id)
+            raise UserAlreadyInLobbyError(
+                lobby_id=active_lobby.id, user_id=str(admin_id)
             )
 
         lobby_id = uuid.uuid4().hex[:8]
@@ -109,6 +110,7 @@ class LobbyRepository:
 
         return await self._model_to_domain(lobby_model)
 
+    @handle_redis_errors
     async def get_lobby_by_id(self, lobby_id: str) -> Lobby | None:
         """
         Получает Lobby по его ID, если оно существует, иначе None
@@ -126,6 +128,7 @@ class LobbyRepository:
             return None
         return await self._model_to_domain(lobby_model)
 
+    @handle_redis_errors
     async def get_all(self):
         """Получение всех лобби"""
         lobby_keys_b = self.redis.scan_iter(match="lobby:*")
@@ -136,6 +139,7 @@ class LobbyRepository:
 
         return lobbies
 
+    @handle_redis_errors
     async def add_participant(
         self, lobby_id: str, user_id: UUID
     ) -> tuple[Lobby, bool]:
@@ -151,7 +155,7 @@ class LobbyRepository:
                 впервые (False при повторном подключении к тому же лобби)
 
         Raises:
-            UserAlreadyInLobbyException: User уже в каком-то лобби
+            UserAlreadyInLobbyError: User уже в каком-то лобби
             LobbyNotFoundException: Lobby не сущетсвует
         """
         logger.debug("add_participant")
@@ -166,25 +170,28 @@ class LobbyRepository:
                         "-> reconnect"
                     )
                     return existing_lobby, False
-            raise UserAlreadyInLobbyException(
-                f"User {user_id} is already active in lobby {active_lobby_id}",
-                context_id=lobby_id,
+            raise UserAlreadyInLobbyError(
+                lobby_id=lobby_id,
                 user_id=str(user_id),
+                message=(
+                    f"User {user_id} is already active in lobby "
+                    f"{active_lobby_id}"
+                ),
             )
 
         # Проверяем, есть ли свободное место в лобби
         lobby_model = await self._get_lobby_model_by_id(lobby_id)
         if not lobby_model:
-            raise RoomNotFoundException(
-                context_id=lobby_id, user_id=str(user_id)
+            raise LobbyNotFoundError(
+                lobby_id=lobby_id
             )  # Данного лобби не сущетсвует
 
         if (
             not lobby_model
             or len(lobby_model.participant_ids) >= lobby_model.max_players
         ):
-            raise LobbyIsFullException(
-                context_id=lobby_id, user_id=str(user_id)
+            raise LobbyFullError(
+                lobby_id=lobby_id, user_id=str(user_id)
             )  # Нет свободного места в лобби
 
         # Используем WATCH для оптимистичной блокировки
@@ -199,8 +206,8 @@ class LobbyRepository:
                 # Вторая проверка
                 if await self._get_user_active_lobby_id(user_id):
                     await pipe.unwatch()
-                    raise ActionAlreadyPerformedException(
-                        context_id=lobby_id, user_id=str(user_id)
+                    raise ActionAlreadyPerformedError(
+                        lobby_id=lobby_id, user_id=str(user_id)
                     )
 
                 # Начинаем транзакцию
@@ -235,20 +242,20 @@ class LobbyRepository:
                 await pipe.execute()
 
             except redis.WatchError as e:
-                print(e)
-                raise RepoException(
-                    "Some actions in another sesstion",
-                    context_id=lobby_id,
+                raise ActionAlreadyPerformedError(
+                    lobby_id=lobby_id,
                     user_id=str(user_id),
-                )
+                    message="Some actions in another session",
+                ) from e
 
         new_lobby = await self.get_lobby_by_id(lobby_model.id)
         if not new_lobby:
-            raise RoomNotFoundException(
-                context_id=lobby_id
+            raise LobbyNotFoundError(
+                lobby_id=lobby_id
             )  # Данного лобби не сущетсвует
         return new_lobby, True
 
+    @handle_redis_errors
     async def remove_participant(self, lobby_id: str, user_id: UUID) -> bool:
         """
         Удаление User из Lobby.
@@ -268,13 +275,13 @@ class LobbyRepository:
         logger.debug("remove_participant")
         lobby_model = await self._get_lobby_model_by_id(lobby_id)
         if not lobby_model:
-            logger.warning("RoomNotFoundException")
-            raise RoomNotFoundException(context_id=lobby_id)
+            logger.warning("LobbyNotFoundError")
+            raise LobbyNotFoundError(lobby_id=lobby_id)
 
         active_lobby_id = await self._get_user_active_lobby_id(user_id)
         if not active_lobby_id:
-            logger.warning("UserNotInLobbyException")
-            raise UserNotInLobbyException(None, lobby_id, str(user_id))
+            logger.warning("UserNotInLobbyError")
+            raise UserNotInLobbyError(lobby_id=lobby_id, user_id=str(user_id))
 
         # Если удаляем админа - удаляем и само лобби
         if str(user_id) == lobby_model.admin_id:
@@ -296,6 +303,7 @@ class LobbyRepository:
 
         return False
 
+    @handle_redis_errors
     async def delete_lobby(self, lobby_id: str) -> None:
         """
         Полное удаление лобби.
@@ -310,8 +318,8 @@ class LobbyRepository:
         lobby_model = await self._get_lobby_model_by_id(lobby_id)
 
         if not lobby_model:
-            logger.warning("RoomNotFoundException")
-            raise RoomNotFoundException(context_id=lobby_id)
+            logger.warning("LobbyNotFoundError")
+            raise LobbyNotFoundError(lobby_id=lobby_id)
 
         active_user_ids = cast(
             list[str],
@@ -338,6 +346,7 @@ class LobbyRepository:
             )
             await pipe.execute()
 
+    @handle_redis_errors
     async def prepare_for_game(self, lobby_id: str):
         """
         Удалить данные о лобби, сохранив активных юзеров
@@ -345,6 +354,7 @@ class LobbyRepository:
         await self._delete_lobby_data(lobby_id)
         pass
 
+    @handle_redis_errors
     async def update_lobby_max_players(
         self, lobby_id: str, max_players: int
     ) -> None:
@@ -361,13 +371,13 @@ class LobbyRepository:
         logger.debug("update_lobby_max_players")
         lobby_model = await self._get_lobby_model_by_id(lobby_id)
         if not lobby_model:
-            raise RoomNotFoundException(
-                context_id=lobby_id
+            raise LobbyNotFoundError(
+                lobby_id=lobby_id
             )  # Данного лобби не сущетсвует
 
         # Проверяем, что новое значение не меньше текущего количества игроков
         if max_players < len(lobby_model.participant_ids):
-            raise LobbyIsFullException(context_id=lobby_id)
+            raise LobbyFullError(lobby_id=lobby_id)
 
         await self.redis.hset(
             self.LOBBY_KEY.format(lobby_id=lobby_id),
@@ -375,6 +385,7 @@ class LobbyRepository:
             str(max_players),
         )
 
+    @handle_redis_errors
     async def get_user_active_lobby(self, user_id: UUID) -> Lobby | None:
         """
         Внутренний метод: Получает Lobby ID в котором находится User
@@ -412,6 +423,7 @@ class LobbyRepository:
         logger.debug(f"_get_user_active_lobby_id {lobby_id}")
         return cast(str | None, lobby_id)
 
+    @handle_redis_errors
     async def get_user_active_room_id(self, user_id: UUID) -> str | None:
         logger.debug(f"get_user_active_room_id ({user_id})")
         room_id = await self.redis.hget(self.ACTIVE_USERS_KEY, str(user_id))

@@ -5,8 +5,8 @@ from collections.abc import Mapping
 from pydantic import ValidationError
 
 from infrastructure.logger import get_logger
+from infrastructure.exceptions import ConfigurationException
 from infrastructure.environment.base import BaseEnv
-from infrastructure.environment.error import EnvironmentError
 from infrastructure.environment.models.jwt import JWT
 from infrastructure.environment.models.llm import LLMClient
 from infrastructure.environment.models.redis import Redis
@@ -32,7 +32,7 @@ class Environment:
     def read_or_exit(cls) -> Self:
         try:
             return cls()
-        except EnvironmentError:
+        except ConfigurationException:
             sys.exit(1)
 
     @staticmethod
@@ -54,7 +54,9 @@ class Environment:
                 missing_fields,
             )
 
-            raise EnvironmentError(model_name, missing_fields)
+            raise ConfigurationException(
+                f"Model {model_name!r} missing env fields: {missing_fields}"
+            ) from e
 
     @staticmethod
     def __get_field_name(details: Mapping[str, Any]) -> str:

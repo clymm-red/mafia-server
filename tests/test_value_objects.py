@@ -1,7 +1,11 @@
 import pytest
 
 from domain.enums import Role
-from domain.exceptions import DomainException, ValidationException
+from domain.errors import (
+    InvalidEmailError,
+    InvalidRoleSetError,
+    InvalidUsernameError,
+)
 from domain.value_objects import Email, RoleSet, Username
 
 
@@ -16,10 +20,10 @@ class TestUsername:
 
     @pytest.mark.parametrize("value", ["ab", "a" * 33, "user name"])
     def test_rejects_invalid_value(self, value):
-        with pytest.raises(ValidationException) as exc_info:
+        with pytest.raises(InvalidUsernameError) as exc_info:
             Username(value)
 
-        assert exc_info.value.field == "username"
+        assert exc_info.value.type == "InvalidUsername"
 
 
 class TestEmail:
@@ -39,10 +43,10 @@ class TestEmail:
         ],
     )
     def test_rejects_invalid_value(self, value):
-        with pytest.raises(ValidationException) as exc_info:
+        with pytest.raises(InvalidEmailError) as exc_info:
             Email(value)
 
-        assert exc_info.value.field == "email"
+        assert exc_info.value.type == "InvalidEmail"
 
 
 class TestRoleSet:
@@ -57,9 +61,9 @@ class TestRoleSet:
         assert Role.DOCTOR in role_set
 
     def test_rejects_empty_set(self):
-        with pytest.raises(DomainException):
+        with pytest.raises(InvalidRoleSetError):
             RoleSet([])
 
     def test_rejects_missing_required_roles(self):
-        with pytest.raises(DomainException):
+        with pytest.raises(InvalidRoleSetError):
             RoleSet([Role.CITIZEN])

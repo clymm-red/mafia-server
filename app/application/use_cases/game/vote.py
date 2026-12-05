@@ -1,9 +1,9 @@
 from uuid import UUID
 
 from domain.enums import GameStage, GameAction
-from domain.exceptions import (
-    PlayerDisabledException,
-    UnexpectedGameStageException,
+from domain.errors import (
+    PlayerDisabledError,
+    UnexpectedGameStageError,
 )
 from infrastructure.logger import get_logger
 from application.services.game_service import GameService
@@ -29,23 +29,23 @@ class VoteUseCase:
         Обрабатывает голос игрока.
 
         Raises:
-            RoomNotFoundException: игра не найдена
-            UnexpectedGameStageException: действие не в стадии голосования
-            GameParticipantNotFoundException: актор или цель не в игре
-            PlayerDisabledException: игрок не может голосовать
+            GameNotFoundError: игра не найдена
+            UnexpectedGameStageError: действие не в стадии голосования
+            GameParticipantNotFoundError: актор или цель не в игре
+            PlayerDisabledError: игрок не может голосовать
         """
         logger.debug("VoteUseCase.execute")
 
         game = await self._game_service.get_game_by_id(game_id)
 
         if game.game_stage != GameStage.DAY_VOTE:
-            raise UnexpectedGameStageException(
-                context_id=game_id, stage=game.game_stage
+            raise UnexpectedGameStageError(
+                game_id=game_id, stage=game.game_stage.value
             )
 
         try:
             await self._game_service.process_vote(actor_id, game_id, target_id)
-        except PlayerDisabledException:
+        except PlayerDisabledError:
             await self._game_manager.set_event(game_id, f"{GameAction.VOTE}|")
             raise
 

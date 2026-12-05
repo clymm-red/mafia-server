@@ -8,7 +8,7 @@ from domain.enums import (
     GameStatus,
     PlayerStatus,
 )
-from domain.exceptions import GameParticipantNotFoundException
+from domain.errors import GameParticipantNotFoundError
 from domain.entities.user import User
 from infrastructure.logger import get_logger
 from domain.entities.player import Player
@@ -97,11 +97,11 @@ class Game:
 
         if not (actor and target):
             if not actor:
-                raise GameParticipantNotFoundException(
-                    context_id=self.id, user_id=str(actor_id)
+                raise GameParticipantNotFoundError(
+                    game_id=self.id, user_id=str(actor_id)
                 )
-            raise GameParticipantNotFoundException(
-                context_id=self.id, user_id=str(target_id)
+            raise GameParticipantNotFoundError(
+                game_id=self.id, user_id=str(target_id)
             )
 
         result = actor.perform_role_action(target)
@@ -125,11 +125,11 @@ class Game:
 
         if not (actor and target):
             if not actor:
-                raise GameParticipantNotFoundException(
-                    context_id=self.id, user_id=str(actor_id)
+                raise GameParticipantNotFoundError(
+                    game_id=self.id, user_id=str(actor_id)
                 )
-            raise GameParticipantNotFoundException(
-                context_id=self.id, user_id=str(target_id)
+            raise GameParticipantNotFoundError(
+                game_id=self.id, user_id=str(target_id)
             )
 
         actor.set_vote(target)

@@ -6,12 +6,13 @@ from unittest.mock import AsyncMock
 import pytest
 
 from domain.enums import GameStage, GameAction
-from domain.exceptions import (
-    DomainException,
-    PlayerDisabledException,
-    UnexpectedGameStageException,
-    GameParticipantNotFoundException,
+from domain.errors import (
+    PlayerDisabledError,
+    PlayerChosenTwiceError,
+    UnexpectedGameStageError,
+    GameParticipantNotFoundError,
 )
+from domain.exceptions import DomainException
 from application.use_cases.game import (
     VoteUseCase,
     EndTalkUseCase,
@@ -68,7 +69,7 @@ def test_role_action_consumes_turn_on_wrong_stage():
         game_manager = _game_manager()
         use_case = RoleActionUseCase(game_service, game_manager)
 
-        with pytest.raises(UnexpectedGameStageException):
+        with pytest.raises(UnexpectedGameStageError):
             await use_case.execute("game-1", actor_id, target_id)
 
         game_service.process_role_action.assert_not_awaited()
@@ -85,11 +86,11 @@ def test_role_action_consumes_turn_on_domain_error():
         game = _game(GameStage.NIGHT, (actor_id, target_id))
         game_service = AsyncMock()
         game_service.get_game_by_id.return_value = game
-        game_service.process_role_action.side_effect = DomainException("boom")
+        game_service.process_role_action.side_effect = PlayerChosenTwiceError()
         game_manager = _game_manager()
         use_case = RoleActionUseCase(game_service, game_manager)
 
-        with pytest.raises(DomainException):
+        with pytest.raises(PlayerChosenTwiceError):
             await use_case.execute("game-1", actor_id, target_id)
 
         game_manager.set_event.assert_awaited_once_with(
@@ -123,11 +124,11 @@ def test_vote_consumes_turn_when_player_disabled():
         game = _game(GameStage.DAY_VOTE, (actor_id, target_id))
         game_service = AsyncMock()
         game_service.get_game_by_id.return_value = game
-        game_service.process_vote.side_effect = PlayerDisabledException()
+        game_service.process_vote.side_effect = PlayerDisabledError()
         game_manager = _game_manager()
         use_case = VoteUseCase(game_service, game_manager)
 
-        with pytest.raises(PlayerDisabledException):
+        with pytest.raises(PlayerDisabledError):
             await use_case.execute("game-1", actor_id, target_id)
 
         game_manager.set_event.assert_awaited_once_with(
@@ -164,7 +165,7 @@ def test_vote_rejects_wrong_stage():
         game_manager = _game_manager()
         use_case = VoteUseCase(game_service, game_manager)
 
-        with pytest.raises(UnexpectedGameStageException):
+        with pytest.raises(UnexpectedGameStageError):
             await use_case.execute("game-1", actor_id, target_id)
 
         game_service.process_vote.assert_not_awaited()
@@ -200,7 +201,7 @@ def test_end_talk_rejects_wrong_stage():
         game_manager = _game_manager()
         use_case = EndTalkUseCase(game_service, game_manager)
 
-        with pytest.raises(UnexpectedGameStageException):
+        with pytest.raises(UnexpectedGameStageError):
             await use_case.execute("game-1", user_id)
 
         game_manager.set_event.assert_not_awaited()
@@ -217,7 +218,7 @@ def test_end_talk_rejects_non_participant():
         game_manager = _game_manager()
         use_case = EndTalkUseCase(game_service, game_manager)
 
-        with pytest.raises(GameParticipantNotFoundException):
+        with pytest.raises(GameParticipantNotFoundError):
             await use_case.execute("game-1", user_id)
 
         game_manager.set_event.assert_not_awaited()
@@ -259,7 +260,7 @@ def test_leave_rejects_non_participant():
             game_service, game_manager, websocket_manager
         )
 
-        with pytest.raises(GameParticipantNotFoundException):
+        with pytest.raises(GameParticipantNotFoundError):
             await use_case.execute("game-1", user_id)
 
         game_manager.set_event.assert_not_awaited()

@@ -1,4 +1,5 @@
 from infrastructure.logger import get_logger
+from infrastructure.exceptions import LLMException
 from infrastructure.llm_client.deep_seek_client import DeepSeekClient
 
 
@@ -16,8 +17,12 @@ class CommentatorService:
         extra_data: dict[str, str] | None = None,
     ):
         logger.info(f"Commenting on {game_event}")
-        comment = await self._llm_client.generate_text(
-            game_event, example, extra_data
-        )
+        try:
+            comment = await self._llm_client.generate_text(
+                game_event, example, extra_data
+            )
+        except LLMException as exc:
+            logger.error(f"LLM failed, using fallback text: {exc}")
+            return game_event
 
         return comment or game_event

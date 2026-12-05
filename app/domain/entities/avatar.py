@@ -2,6 +2,8 @@ from uuid import UUID
 from datetime import datetime
 from dataclasses import dataclass
 
+from domain.errors import InvalidAvatarError
+
 
 @dataclass
 class Avatar:
@@ -16,7 +18,7 @@ class Avatar:
 
     def __post_init__(self):
         if not self.content_type.startswith("image/"):
-            raise ValueError("Only image files are allowed")
+            raise InvalidAvatarError("Only image files are allowed")
 
         if self.file_size > 5 * 1024 * 1024:  # 5 MB
-            raise ValueError("Avatar file size must be less than 5 MB")
+            raise InvalidAvatarError("Avatar file size must be less than 5 MB")

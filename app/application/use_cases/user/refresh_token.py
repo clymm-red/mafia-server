@@ -1,5 +1,5 @@
+from domain.errors import InvalidTokenError
 from application.dto import TokenPairDTO
-from domain.exceptions import TokenException
 from application.services import JWTService, SecurityService
 from infrastructure.logger import get_logger
 
@@ -21,15 +21,14 @@ class RefreshTokenUseCase:
         Обновляет пару токенов по refresh-токену.
 
         Raises:
-            TokenException: токен невалиден, истёк или имеет неверный тип
+            InvalidTokenError: токен невалиден, истёк или имеет неверный тип
         """
         logger.debug("RefreshTokenUseCase.execute")
 
         data = await self._jwt_service.decode_refresh_token(refresh_token)
         username = data.get("sub")
         if not username:
-            raise TokenException(
-                expected_token="refresh",
+            raise InvalidTokenError(
                 message="В токене отсутствует пользователь",
             )
 

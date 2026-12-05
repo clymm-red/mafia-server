@@ -28,8 +28,8 @@ class RegisterUserUseCase:
         Создаёт пользователя и выдаёт пару токенов.
 
         Raises:
-            ValidationException: некорректные username или email
-            UserAlreadyExistsException: username или email уже заняты
+            InvalidUsernameError, InvalidEmailError: некорректные данные
+            UserAlreadyExistsError: username или email уже заняты
         """
         logger.debug("RegisterUserUseCase.execute")
 

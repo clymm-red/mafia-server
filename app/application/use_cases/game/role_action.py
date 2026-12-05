@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from domain.enums import GameStage, GameAction
-from domain.exceptions import DomainException, UnexpectedGameStageException
+from domain.errors import DomainError, UnexpectedGameStageError
 from infrastructure.logger import get_logger
 from application.services.game_service import GameService
 from application.services.game_manager_service import GameManagerService
@@ -26,9 +26,9 @@ class RoleActionUseCase:
         Обрабатывает ночной ход игрока.
 
         Raises:
-            RoomNotFoundException: игра не найдена
-            UnexpectedGameStageException: действие не в стадии ночи
-            GameParticipantNotFoundException: актор или цель не в игре
+            GameNotFoundError: игра не найдена
+            UnexpectedGameStageError: действие не в стадии ночи
+            GameParticipantNotFoundError: актор или цель не в игре
         """
         logger.debug("RoleActionUseCase.execute")
 
@@ -38,15 +38,15 @@ class RoleActionUseCase:
             await self._game_manager.set_event(
                 game_id, f"{GameAction.ROLE_ACTION}|"
             )
-            raise UnexpectedGameStageException(
-                context_id=game_id, stage=game.game_stage
+            raise UnexpectedGameStageError(
+                game_id=game_id, stage=game.game_stage.value
             )
 
         try:
             result = await self._game_service.process_role_action(
                 actor_id, game_id, target_id
             )
-        except DomainException:
+        except DomainError:
             await self._game_manager.set_event(
                 game_id, f"{GameAction.ROLE_ACTION}|"
             )

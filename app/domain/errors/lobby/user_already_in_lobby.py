@@ -1,0 +1,17 @@
+from domain.errors.abstract.already_exists import ModelAlreadyExistsError
+
+
+class UserAlreadyInLobbyError(ModelAlreadyExistsError):
+    default_message = "Пользователь уже находится в лобби"
+
+    def __init__(
+        self,
+        lobby_id: str | None = None,
+        user_id: str | None = None,
+        message: str | None = None,
+    ):
+        self.lobby_id = lobby_id
+        self.user_id = user_id
+        if message is None and lobby_id is not None:
+            message = f"Пользователь уже находится в лобби {lobby_id}"
+        super().__init__(message)

@@ -5,9 +5,15 @@ from fastapi import UploadFile
 from sqlalchemy import delete, select
 from botocore.exceptions import ClientError
 
+from domain.errors import AvatarNotFoundError
 from application.dto import AvatarFile
 from infrastructure.logger import get_logger
 from infrastructure.factories import DBSessionFactory
+from infrastructure.exceptions import StorageException
+from infrastructure.error_handling import (
+    handle_storage_errors,
+    handle_database_errors,
+)
 from infrastructure.database.models.avatar_model import AvatarModel
 from infrastructure.s3.repositories.s3repository import S3Repository
 
@@ -24,6 +30,8 @@ class AvatarRepository:
         self.session_factory = session_factory
         self._s3_repository = s3_repository
 
+    @handle_database_errors
+    @handle_storage_errors
     async def get_avatar(self, user_id: UUID) -> AvatarFile | None:
         """
         Получает файл аватарки из RustFS вместе с метаданными
@@ -42,7 +50,7 @@ class AvatarRepository:
             data = await self._s3_repository.get_file(file_key)
         except ClientError as e:
             logger.error(f"Failed to get avatar from S3: {e}")
-            return None
+            raise AvatarNotFoundError(user_id=str(user_id)) from e
 
         return AvatarFile(
             data=data,
@@ -50,6 +58,8 @@ class AvatarRepository:
             updated_at=updated_at,
         )
 
+    @handle_database_errors
+    @handle_storage_errors
     async def save_avatar(self, user_id: UUID, file: UploadFile) -> bool:
         """
         Загружает аватарку в RustFS
@@ -63,31 +73,30 @@ class AvatarRepository:
         file_key = f"avatars/{user_id}/avatar.{file_extension}"
 
         # Читаем файл
-        data = await file.read()
+        try:
+            data = await file.read()
+        except OSError as e:
+            logger.error(f"Failed to read uploaded avatar: {e}")
+            raise StorageException("Не удалось прочитать файл") from e
         logger.info(f"\n\tfile_key:{file_key}\n\tcontent:{data[:80]}")
 
         # Запоминаем старый ключ до перезаписи метаданных
         old_file_key = await self._get_avatar_key(user_id)
 
-        try:
-            # Загружаем в RustFS
-            await self._s3_repository.upload(file_key, data)
-            # Сохраняем метаданные в БД
+        # Загружаем в RustFS
+        await self._s3_repository.upload(file_key, data)
+        # Сохраняем метаданные в БД
 
-            await self._upsert_avatar_metadata(
-                user_id, file_key, file, len(data)
-            )
-            # Если была старая аватарка - удаляем
+        await self._upsert_avatar_metadata(user_id, file_key, file, len(data))
+        # Если была старая аватарка - удаляем
 
-            if old_file_key and old_file_key != file_key:
-                await self._delete_avatar_file(old_file_key)
+        if old_file_key and old_file_key != file_key:
+            await self._delete_avatar_file(old_file_key)
 
-            return True
+        return True
 
-        except ClientError as e:
-            logger.exception(e)
-            return False
-
+    @handle_database_errors
+    @handle_storage_errors
     async def delete_avatar(self, user_id: UUID) -> bool:
         """
         Удаляет аватарку пользователя
@@ -100,19 +109,15 @@ class AvatarRepository:
         if not file_key:
             return False
 
-        try:
-            # Удаляем файл из RustFS
-            await self._s3_repository.delete(file_key)
+        # Удаляем файл из RustFS
+        await self._s3_repository.delete(file_key)
 
-            # Удаляем запись из БД
-            await self._delete_avatar_record(user_id)
+        # Удаляем запись из БД
+        await self._delete_avatar_record(user_id)
 
-            return True
+        return True
 
-        except ClientError as e:
-            logger.error(f"S3 delete error: {e}")
-            return False
-
+    @handle_database_errors
     async def _get_avatar_key(self, user_id: UUID) -> str | None:
         """Получает file_key из БД по user_id"""
         session = await self.session_factory.get_session()
@@ -123,6 +128,7 @@ class AvatarRepository:
             result = await session.execute(statement)
             return result.scalar_one_or_none()
 
+    @handle_database_errors
     async def _get_avatar_metadata(
         self, user_id: UUID
     ) -> tuple[str, str, datetime | None] | None:
@@ -140,6 +146,7 @@ class AvatarRepository:
                 return None
             return row.file_key, row.content_type, row.updated_at
 
+    @handle_database_errors
     async def _upsert_avatar_metadata(
         self, user_id: UUID, file_key: str, file: UploadFile, file_size: int
     ):
@@ -172,6 +179,7 @@ class AvatarRepository:
                     )
                     session.add(avatar_model)
 
+    @handle_database_errors
     async def _delete_avatar_record(self, user_id: UUID):
         """Удаляет метаданные из БД"""
         session = await self.session_factory.get_session()

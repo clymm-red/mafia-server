@@ -3,11 +3,13 @@ from uuid import UUID
 import sqlalchemy.exc as exc
 from sqlalchemy import select
 
-from domain.exceptions import UserAlreadyExistsException
+from domain.errors import UserAlreadyExistsError
 from domain.entities.user import User
 from domain.value_objects import Email, Username
 from infrastructure.logger import get_logger
 from infrastructure.factories import DBSessionFactory
+from infrastructure.exceptions import DatabaseException
+from infrastructure.error_handling import handle_database_errors
 from infrastructure.database.models.user_model import UserModel
 
 
@@ -18,6 +20,7 @@ class UserRepository:
     def __init__(self, session_factory: DBSessionFactory):
         self.session_factory = session_factory
 
+    @handle_database_errors
     async def get_user_by_id(self, user_id: UUID) -> User | None:
         """
         Получает User по ID
@@ -30,6 +33,7 @@ class UserRepository:
         user_model = await self._get_user_model_by_id(user_id)
         return await self._model_to_domain(user_model) if user_model else None
 
+    @handle_database_errors
     async def get_user_by_username(self, username: str) -> User | None:
         """
         Получает User по ID
@@ -42,6 +46,7 @@ class UserRepository:
         user_model = await self._get_user_model_by_username(username)
         return await self._model_to_domain(user_model) if user_model else None
 
+    @handle_database_errors
     async def create_user(self, user: User) -> User:
         """
         Получает User по ID
@@ -59,10 +64,14 @@ class UserRepository:
                     session.add(user_model)
             except exc.IntegrityError as e:
                 logger.error(e)
-                raise UserAlreadyExistsException(context_id=str(user.id))
+                raise UserAlreadyExistsError() from e
+            except exc.SQLAlchemyError as e:
+                logger.error(e)
+                raise DatabaseException() from e
 
             return user
 
+    @handle_database_errors
     async def _get_user_model_by_id(self, user_id: UUID) -> UserModel | None:
         logger.debug("_get_user_model_by_id")
         session = await self.session_factory.get_session()
@@ -72,10 +81,11 @@ class UserRepository:
                 result = await session.execute(statement)
                 user_model = result.scalar_one_or_none()
                 return user_model
-            except exc.IntegrityError as e:
+            except exc.SQLAlchemyError as e:
                 logger.error(e)
-                raise ValueError(e)
+                raise DatabaseException() from e
 
+    @handle_database_errors
     async def _get_user_model_by_username(
         self, username: str
     ) -> UserModel | None:
@@ -90,9 +100,9 @@ class UserRepository:
                 result = await session.execute(statement)
                 user_model = result.scalar_one_or_none()
                 return user_model
-            except exc.IntegrityError as e:
+            except exc.SQLAlchemyError as e:
                 logger.error(e)
-                raise e
+                raise DatabaseException() from e
 
     async def _model_to_domain(self, user_model: UserModel) -> User:
         return User(

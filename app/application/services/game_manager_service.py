@@ -11,13 +11,10 @@ from domain.enums import (
     PlayerStatus,
 )
 from domain.ports import EventBus
+from domain.errors import GameAlreadyStartedError, UnexpectedGameActionError
 from domain.events import GameStartedEvent
 from domain.entities import Game, Player
-from domain.exceptions import (
-    AppException,
-    DomainException,
-    UnexpectedWebSocketMessageActionType,
-)
+from domain.exceptions import DomainException
 from infrastructure.logger import get_logger
 from infrastructure.websocket import WebSocketManager
 from infrastructure.websocket.events import (
@@ -88,7 +85,7 @@ class GameManagerService:
         """
         logger.debug(f"start_game {game.id}")
         if game.id in self._active_game_loops:
-            raise AppException("Игра уже запущена")
+            raise GameAlreadyStartedError()
 
         self._game_stage_update_listeners[game.id] = asyncio.Event()
         self._game_event_listeners[game.id] = asyncio.Queue()
@@ -377,7 +374,7 @@ class GameManagerService:
                     logger.debug(event_listener)
 
                 elif event != GameAction.END_TALK:
-                    exc = UnexpectedWebSocketMessageActionType(
+                    exc = UnexpectedGameActionError(
                         provided=event,
                         expected=GameAction.END_TALK,
                     )

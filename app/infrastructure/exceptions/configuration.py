@@ -1,0 +1,11 @@
+from domain.exceptions import DomainException
+
+
+class ConfigurationException(DomainException):
+    """Непредвиденная ошибка конфигурации приложения."""
+
+    def __init__(
+        self,
+        message: str = "Ошибка конфигурации приложения",
+    ):
+        super().__init__(message)

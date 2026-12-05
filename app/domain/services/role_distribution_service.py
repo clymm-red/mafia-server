@@ -1,7 +1,7 @@
 from random import shuffle
 
 from domain.enums import Role
-from domain.exceptions import DomainException
+from domain.errors import GameSetupError, InvalidRoleSetError
 from domain.entities.user import User
 from domain.value_objects import RoleSet
 from infrastructure.logger import get_logger
@@ -42,7 +42,7 @@ class RoleDistributionService:
         )
         logger.debug(roles_to_distribute)
         if len(users) != len(roles_to_distribute):
-            exc = DomainException(
+            exc = GameSetupError(
                 "Количество игроков не соотвествует количеству ролей - "
                 f"{len(users)}",
             )
@@ -64,7 +64,7 @@ class RoleDistributionService:
         players_remaining = player_count
 
         if player_count < 5:
-            exc = DomainException(
+            exc = GameSetupError(
                 "Количество игроков не соотвествует количеству ролей - "
                 f"{player_count}",
             )
@@ -110,7 +110,7 @@ class RoleDistributionService:
                 for role_name in role_name_list
             ]
         ):
-            raise DomainException("Неизвестная роль в списке")
+            raise InvalidRoleSetError("Неизвестная роль в списке")
         roles = [
             await self._create_role_from_name(role_name)
             for role_name in role_name_list
@@ -135,4 +135,4 @@ class RoleDistributionService:
             case Role.DOCTOR.value:
                 return Doctor()
             case _:
-                raise DomainException("Неизвестная роль в списке")
+                raise InvalidRoleSetError("Неизвестная роль в списке")

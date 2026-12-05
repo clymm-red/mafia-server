@@ -147,8 +147,37 @@ WebSocket-подключения.
 `POST /games/{game_id}/leave`
 
 Все ручки требуют авторизацию и возвращают `204 No Content`. Ошибки
-возвращаются HTTP-статусами: `403` — действие запрещено, `404` — игра или
-участник не найдены, `409` — действие недоступно на текущей стадии.
+возвращаются в едином формате (см. «Ошибки HTTP»): `403` — действие
+запрещено, `404` — игра или участник не найдены, `409` — действие
+недоступно на текущей стадии.
+
+### Ошибки HTTP
+
+Любая ошибка HTTP API имеет строго одинаковый формат:
+
+```json
+{
+  "type": "UserAlreadyExists",
+  "message": "Пользователь с таким именем или email уже существует"
+}
+```
+
+`type` — имя класса бизнес-ошибки без суффикса `Error`.
+
+| Категория | HTTP | Пример `type` |
+|---|---:|---|
+| `InvalidActionError` | 400 | `CannotKickLobbyAdmin`, `GameTargetRequired` |
+| `AuthenticationError` | 401 | `InvalidCredentials`, `InvalidToken`, `MissingToken` |
+| `PermissionDeniedError` | 403 | `NotLobbyAdmin`, `PlayerDisabled` |
+| `ModelNotFoundError` | 404 | `LobbyNotFound`, `GameNotFound`, `AvatarNotFound` |
+| `ModelAlreadyExistsError` | 409 | `UserAlreadyExists`, `UserAlreadyInLobby` |
+| `ConflictError` | 409 | `LobbyFull`, `LobbyNotReady`, `UnexpectedGameStage` |
+| `InputValidationError` | 422 | `InvalidUsername`, `InvalidEmail`, `InvalidRoleSet` |
+| `RequestValidation` | 422 | ошибка валидации тела запроса |
+| непредвиденная ошибка | 500 | `Database`, `Cache`, `Storage`, `InternalServerError` |
+
+Непредвиденные ошибки не раскрывают внутренние детали: в `message`
+возвращается `Внутренняя ошибка сервера`.
 
 ## Веб-сокеты
 

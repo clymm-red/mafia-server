@@ -1,7 +1,7 @@
 import re
 from typing import Self
 
-from domain.exceptions import ValidationException
+from domain.errors import InvalidUsernameError
 
 
 USERNAME_MIN_LENGTH = 3
@@ -20,16 +20,14 @@ class Username(str):
         length = len(normalized)
 
         if not USERNAME_MIN_LENGTH <= length <= USERNAME_MAX_LENGTH:
-            raise ValidationException(
+            raise InvalidUsernameError(
                 "Имя пользователя должно содержать от "
-                f"{USERNAME_MIN_LENGTH} до {USERNAME_MAX_LENGTH} символов",
-                field="username",
+                f"{USERNAME_MIN_LENGTH} до {USERNAME_MAX_LENGTH} символов"
             )
 
         if _WHITESPACE.search(normalized):
-            raise ValidationException(
-                "Имя пользователя не должно содержать пробелов",
-                field="username",
+            raise InvalidUsernameError(
+                "Имя пользователя не должно содержать пробелов"
             )
 
         return super().__new__(cls, normalized)

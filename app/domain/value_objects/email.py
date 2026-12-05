@@ -1,7 +1,7 @@
 import re
 from typing import Self
 
-from domain.exceptions import ValidationException
+from domain.errors import InvalidEmailError
 
 
 EMAIL_MAX_LENGTH = 254
@@ -18,15 +18,11 @@ class Email(str):
         normalized = value.strip()
 
         if len(normalized) > EMAIL_MAX_LENGTH:
-            raise ValidationException(
-                f"Email не должен быть длиннее {EMAIL_MAX_LENGTH} символов",
-                field="email",
+            raise InvalidEmailError(
+                f"Email не должен быть длиннее {EMAIL_MAX_LENGTH} символов"
             )
 
         if not _EMAIL_PATTERN.fullmatch(normalized):
-            raise ValidationException(
-                "Некорректный формат email",
-                field="email",
-            )
+            raise InvalidEmailError("Некорректный формат email")
 
         return super().__new__(cls, normalized)

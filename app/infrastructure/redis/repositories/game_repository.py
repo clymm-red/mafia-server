@@ -11,9 +11,6 @@ from domain.enums import (
     GameStatus,
     PlayerStatus,
 )
-from domain.exceptions import (
-    RepoException,
-)
 from domain.entities.game import Game
 from infrastructure.logger import get_logger
 from domain.entities.player import (
@@ -26,7 +23,9 @@ from domain.entities.player import (
     Prostitute,
     MafiaMember,
 )
+from infrastructure.exceptions import CacheException, DatabaseException
 from infrastructure.redis.models import GameModel, PlayerModel
+from infrastructure.error_handling import handle_redis_errors
 from infrastructure.database.repositories import UserRepository
 
 
@@ -53,6 +52,7 @@ class GameRepository:
 
         self.GAME_TTL = 60 * 60 * 2
 
+    @handle_redis_errors
     async def get_game_by_id(self, game_id: str) -> Game | None:
         """
         Получить доменную сущность Game
@@ -61,6 +61,7 @@ class GameRepository:
         game_model = await self._get_game_model_by_id(game_id)
         return await self._model_to_domain(game_model) if game_model else None
 
+    @handle_redis_errors
     async def create_game(self, game: Game):
         """
         Создание новой игры
@@ -122,6 +123,7 @@ class GameRepository:
             # Выполняем все команды
             await pipe.execute()
 
+    @handle_redis_errors
     async def save_game(self, game: Game):
         """
         Сохранение Game в Redis
@@ -161,6 +163,7 @@ class GameRepository:
 
         return game
 
+    @handle_redis_errors
     async def remove_player(self, game_id: str, player_user_id: str) -> bool:
         """
         Удаление участника из Game.
@@ -198,6 +201,7 @@ class GameRepository:
 
         return True
 
+    @handle_redis_errors
     async def delete_game(self, game_id: str) -> bool:
         """
         Полное удаление Game.
@@ -234,22 +238,21 @@ class GameRepository:
         logger.info(f"check if deleted:\n{check_status}")
         return True
 
+    @handle_redis_errors
     async def get_player_by_user_id(self, player_user_id: str) -> Player:
         logger.debug(f"get_player_by_user_id {player_user_id}")
         user = await self._user_repository.get_user_by_id(
             uuid.UUID(player_user_id)
         )
         if not user:
-            raise RepoException(
-                message=f"User {player_user_id} not found in DB",
-                user_id=player_user_id,
+            raise DatabaseException(
+                message=f"User {player_user_id} not found in DB"
             )
 
         player_model = await self._get_player_model_by_user_id(player_user_id)
         if not player_model:
-            raise RepoException(
-                message=f"Player {player_user_id} not found in Redis",
-                user_id=player_user_id,
+            raise CacheException(
+                message=f"Player {player_user_id} not found in Redis"
             )
         player_status_list = []
         if player_model.status_list:
@@ -263,9 +266,8 @@ class GameRepository:
         )
         role = await self._create_role_from_name(player_model.role_name.value)
         if not role:
-            exc = RepoException(
-                message=f"BaseRole not found {player_model.role_name.value}",
-                user_id=player_user_id,
+            exc = CacheException(
+                message=(f"BaseRole not found {player_model.role_name.value}")
             )
             logger.error(exc)
             raise exc
@@ -277,6 +279,7 @@ class GameRepository:
             votes_count=int(player_model.votes_count),
         )
 
+    @handle_redis_errors
     async def _get_game_model_by_id(self, game_id: str) -> GameModel | None:
         """
         Получение Game по ID.
@@ -344,9 +347,8 @@ class GameRepository:
             uuid.UUID(game_model.admin_id)
         )
         if not admin:
-            raise RepoException(
-                message=f"Admin not found in game {game_model.id}",
-                context_id=game_model.id,
+            raise DatabaseException(
+                message=f"Admin not found in game {game_model.id}"
             )
         game = Game(
             id=game_model.id,
@@ -377,6 +379,7 @@ class GameRepository:
         logger.debug(player_model)
         return player_model
 
+    @handle_redis_errors
     async def _get_player_model_by_user_id(
         self, player_user_id: str
     ) -> PlayerModel | None:

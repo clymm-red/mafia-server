@@ -1,5 +1,5 @@
+from domain.errors import LobbyNotFoundError
 from application.dto import LobbyDTO
-from domain.exceptions import RoomNotFoundException
 from application.mappers import to_lobby_dto
 from infrastructure.logger import get_logger
 from infrastructure.redis.repositories import LobbyRepository
@@ -17,6 +17,6 @@ class GetLobbyUseCase:
         logger.debug("GetLobbyUseCase.execute")
 
         if lobby is None:
-            raise RoomNotFoundException(context_id=lobby_id)
+            raise LobbyNotFoundError(lobby_id=lobby_id)
 
         return to_lobby_dto(lobby)

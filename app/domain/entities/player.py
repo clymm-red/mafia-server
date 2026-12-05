@@ -2,11 +2,11 @@ from abc import ABC, abstractmethod
 from typing import Self
 
 from domain.enums import Role, Team, PlayerStatus
-from domain.exceptions import (
-    PlayerDisabledException,
-    PlayerChosenTwiceException,
-    VotedUntargetableException,
-    VotedDisabledTargetException,
+from domain.errors import (
+    PlayerDisabledError,
+    PlayerChosenTwiceError,
+    VotedUntargetableError,
+    VotedDisabledTargetError,
 )
 from domain.entities.user import User
 from infrastructure.logger import get_logger
@@ -61,7 +61,7 @@ class Player:
         if self[PlayerStatus.DISABLED]:
             logger.debug(f"{self.user.username} disabled - skip")
             self += PlayerStatus.ACTED
-            raise PlayerDisabledException()
+            raise PlayerDisabledError()
 
         if self.is_alive and target_player.is_alive:
             if self[PlayerStatus.ACTED]:
@@ -81,20 +81,20 @@ class Player:
         )
         if self[PlayerStatus.DISABLED_PREV]:
             logger.debug(f"{self.user.username} cannot vote - self disabled")
-            raise PlayerDisabledException()
+            raise PlayerDisabledError()
 
         if (
             target_player[PlayerStatus.DISABLED_PREV]
             or not target_player.is_alive
         ):
             logger.debug(f"{self.user.username} cannot vote - target disabled")
-            raise VotedDisabledTargetException()
+            raise VotedDisabledTargetError()
 
         if target_player[PlayerStatus.UNTARGETABLE]:
             logger.debug(
                 f"{self.user.username} cannot vote - target untargetable"
             )
-            raise VotedUntargetableException()
+            raise VotedUntargetableError()
 
         target_player.votes_count += 1
 
@@ -150,7 +150,7 @@ class Doctor(BaseRole):
         Prevent target player from dying
         """
         if target_player[PlayerStatus.HEALED_PREV]:
-            raise PlayerChosenTwiceException()
+            raise PlayerChosenTwiceError()
 
         target_player += PlayerStatus.HEALED
 
@@ -232,7 +232,7 @@ class Prostitute(BaseRole):
         )
 
         if target_player[PlayerStatus.DISABLED_PREV]:
-            raise PlayerChosenTwiceException()
+            raise PlayerChosenTwiceError()
 
         target_player += PlayerStatus.DISABLED
 

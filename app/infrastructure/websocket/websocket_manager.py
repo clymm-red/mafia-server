@@ -4,8 +4,8 @@ from collections.abc import Callable, Awaitable
 
 from fastapi import WebSocket
 
-from domain.exceptions import AppException
 from infrastructure.logger import get_logger
+from infrastructure.exceptions import WebSocketException
 from infrastructure.websocket.events import WebSocketEvent, GameActionRequest
 from infrastructure.websocket.room_connection import RoomConnection
 
@@ -134,7 +134,7 @@ class WebSocketManager:
         )
         connection = await self.get_room_connection(room_id, user_id)
         if not connection:
-            exc = AppException("Подключения не существует")
+            exc = WebSocketException("Подключения не существует")
             logger.error(exc)
             raise exc
 

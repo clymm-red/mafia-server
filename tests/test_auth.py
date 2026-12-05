@@ -51,7 +51,9 @@ def test_login_with_wrong_password_returns_401(client: TestClient) -> None:
     )
 
     assert response.status_code == 401, response.text
-    assert "topic" not in response.json()
+    body = response.json()
+    assert set(body) == {"type", "message"}
+    assert body["type"] == "InvalidCredentials"
 
 
 def test_duplicate_register_returns_409(client: TestClient) -> None:
@@ -68,7 +70,9 @@ def test_duplicate_register_returns_409(client: TestClient) -> None:
     )
 
     assert response.status_code == 409, response.text
-    assert "topic" not in response.json()
+    body = response.json()
+    assert set(body) == {"type", "message"}
+    assert body["type"] == "UserAlreadyExists"
 
 
 def test_refresh_without_cookie_returns_401(client: TestClient) -> None:

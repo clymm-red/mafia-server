@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from domain.enums import GameAction
-from domain.exceptions import GameParticipantNotFoundException
+from domain.errors import GameParticipantNotFoundError
 from infrastructure.logger import get_logger
 from infrastructure.websocket import WebSocketManager
 from application.services.game_service import GameService
@@ -27,16 +27,16 @@ class LeaveGameUseCase:
         Выходит из игры и закрывает WebSocket-соединение.
 
         Raises:
-            RoomNotFoundException: игра не найдена
-            GameParticipantNotFoundException: игрок не в игре
+            GameNotFoundError: игра не найдена
+            GameParticipantNotFoundError: игрок не в игре
         """
         logger.debug("LeaveGameUseCase.execute")
 
         game = await self._game_service.get_game_by_id(game_id)
 
         if not any(player.user.id == user_id for player in game.players):
-            raise GameParticipantNotFoundException(
-                context_id=game_id, user_id=str(user_id)
+            raise GameParticipantNotFoundError(
+                game_id=game_id, user_id=str(user_id)
             )
 
         await self._game_manager.set_event(

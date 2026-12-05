@@ -1,38 +1,17 @@
 from contextlib import asynccontextmanager
 
 from dishka import make_async_container
-from fastapi import FastAPI, status
-from fastapi.requests import Request
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from dishka.integrations.fastapi import FastapiProvider, setup_dishka
 
 from domain.providers import DomainProvider
-from domain.exceptions import (
-    AppException,
-    RepoException,
-    TokenException,
-    DomainException,
-    ValidationException,
-    RoomNotFoundException,
-    LobbyNotReadyException,
-    NotLobbyAdminException,
-    PlayerDisabledException,
-    PlayerChosenTwiceException,
-    UserAlreadyExistsException,
-    VotedUntargetableException,
-    InvalidCredentialsException,
-    UnexpectedGameStageException,
-    VotedDisabledTargetException,
-    CannotKickLobbyAdminException,
-    GameParticipantNotFoundException,
-    LobbyParticipantNotFoundException,
-)
 from application.providers import ApplicationProvider
 from infrastructure.logger import get_logger
 from presentation.providers import AuthProvider
 from infrastructure.providers import InfrastructureProvider
 from infrastructure.websocket import WebSocketManager
+from presentation.http.errors import register_error_handlers
 from presentation.ws.v1.routers import rooms_router
 from presentation.http.v1.routers import (
     games_router,
@@ -106,97 +85,7 @@ app.add_middleware(
 )
 
 
-@app.exception_handler(TokenException)
-def token_exception_handler(_: Request, exc: TokenException):
-    return JSONResponse(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        content={
-            "expectedTokenType": exc.expected_token,
-            "detail": exc.message,
-        },
-    )
-
-
-@app.exception_handler(InvalidCredentialsException)
-def invalid_credentials_exception_handler(
-    _: Request, exc: InvalidCredentialsException
-):
-    return JSONResponse(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        content={"detail": exc.message},
-    )
-
-
-@app.exception_handler(UserAlreadyExistsException)
-def user_already_exists_exception_handler(
-    _: Request, exc: UserAlreadyExistsException
-):
-    return JSONResponse(
-        status_code=status.HTTP_409_CONFLICT,
-        content={"detail": exc.message},
-    )
-
-
-@app.exception_handler(RepoException)
-def repo_exception_handler(_: Request, exc: RepoException):
-    return JSONResponse(
-        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={
-            "detail": exc.message,
-            "context_id": exc.context_id,
-            "user_id": exc.user_id,
-        },
-    )
-
-
-DOMAIN_EXCEPTION_STATUS_CODES: tuple[tuple[type[DomainException], int], ...] = (
-    (RoomNotFoundException, status.HTTP_404_NOT_FOUND),
-    (GameParticipantNotFoundException, status.HTTP_404_NOT_FOUND),
-    (NotLobbyAdminException, status.HTTP_403_FORBIDDEN),
-    (PlayerDisabledException, status.HTTP_403_FORBIDDEN),
-    (CannotKickLobbyAdminException, status.HTTP_400_BAD_REQUEST),
-    (LobbyParticipantNotFoundException, status.HTTP_404_NOT_FOUND),
-    (LobbyNotReadyException, status.HTTP_409_CONFLICT),
-    (UnexpectedGameStageException, status.HTTP_409_CONFLICT),
-    (VotedDisabledTargetException, status.HTTP_409_CONFLICT),
-    (VotedUntargetableException, status.HTTP_409_CONFLICT),
-    (PlayerChosenTwiceException, status.HTTP_409_CONFLICT),
-)
-
-
-@app.exception_handler(DomainException)
-def domain_exception_handler(_: Request, exc: DomainException):
-    status_code = next(
-        (
-            code
-            for exception_type, code in DOMAIN_EXCEPTION_STATUS_CODES
-            if isinstance(exc, exception_type)
-        ),
-        None,
-    )
-    if status_code is None:
-        status_code = status.HTTP_409_CONFLICT
-    return JSONResponse(
-        status_code=status_code,
-        content={"detail": exc.message},
-    )
-
-
-@app.exception_handler(ValidationException)
-def validation_exception_handler(_: Request, exc: ValidationException):
-    return JSONResponse(
-        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-        content={"detail": exc.message, "field": exc.field},
-    )
-
-
-@app.exception_handler(AppException)
-def app_exception_handler(_: Request, exc: AppException):
-    return JSONResponse(
-        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={"detail": exc.message},
-    )
-
+register_error_handlers(app)
 
 app.include_router(users_router)
 app.include_router(games_router)

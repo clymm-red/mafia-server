@@ -1,11 +1,11 @@
 from uuid import UUID
 
-from application.dto import StartLobbyGameResult
-from domain.exceptions import (
-    RoomNotFoundException,
-    LobbyNotReadyException,
-    NotLobbyAdminException,
+from domain.errors import (
+    LobbyNotFoundError,
+    LobbyNotReadyError,
+    NotLobbyAdminError,
 )
+from application.dto import StartLobbyGameResult
 from domain.value_objects import RoleSet
 from infrastructure.logger import get_logger
 from infrastructure.websocket import WebSocketManager
@@ -37,21 +37,21 @@ class StartLobbyGameUseCase:
         Запускает игру из лобби.
 
         Raises:
-            RoomNotFoundException: лобби не найдено
-            NotLobbyAdminException: запускает не админ
-            LobbyNotReadyException: не все участники подключены к WebSocket
+            LobbyNotFoundError: лобби не найдено
+            NotLobbyAdminError: запускает не админ
+            LobbyNotReadyError: не все участники подключены к WebSocket
         """
         logger.debug("StartLobbyGameUseCase.execute")
 
         lobby = await self._lobby_repository.get_lobby_by_id(lobby_id)
         if lobby is None:
-            raise RoomNotFoundException(context_id=lobby_id)
+            raise LobbyNotFoundError(lobby_id=lobby_id)
 
         if lobby.admin.id != user_id:
-            raise NotLobbyAdminException(
-                "Только создатель лобби может начать игру",
-                context_id=lobby_id,
+            raise NotLobbyAdminError(
+                lobby_id=lobby_id,
                 user_id=str(user_id),
+                message="Только создатель лобби может начать игру",
             )
 
         for participant in lobby.participants:
@@ -59,7 +59,7 @@ class StartLobbyGameUseCase:
                 lobby_id, participant.id
             )
             if connection is None or connection.is_disconnected:
-                raise LobbyNotReadyException(context_id=lobby_id)
+                raise LobbyNotReadyError(lobby_id=lobby_id)
 
         game = await self._game_service.create_game_from_lobby(lobby, role_set)
         await self._game_manager.start_game(game)

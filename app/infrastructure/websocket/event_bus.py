@@ -10,6 +10,7 @@ from domain.events import (
     UserDisconnectedEvent,
 )
 from infrastructure.logger import get_logger
+from infrastructure.exceptions import WebSocketException
 from infrastructure.websocket.lobby_event_handler import (
     LobbyWebSocketEventHandler,
 )
@@ -40,6 +41,6 @@ class WebSocketEventBus(EventBus):
                 logger.error(
                     f"Нет обработчика для события {type(unknown).__name__}"
                 )
-                raise NotImplementedError(
+                raise WebSocketException(
                     f"Нет обработчика для события {type(unknown).__name__}"
                 )

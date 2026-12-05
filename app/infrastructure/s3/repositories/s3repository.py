@@ -3,6 +3,7 @@ from botocore.exceptions import ClientError
 
 from infrastructure.logger import get_logger
 from infrastructure.environment import env
+from infrastructure.error_handling import handle_storage_errors
 
 
 logger = get_logger(f"{__name__}.S3Repository")
@@ -13,6 +14,7 @@ class S3Repository:
         self.client: BaseClient = s3_client
         self.BUCKET_NAME = env.rustfs.bucket_name
 
+    @handle_storage_errors
     async def ensure_bucket(self) -> bool:
         """Создаёт бакет, если его нет. Возвращает True при создании."""
         try:
@@ -33,6 +35,7 @@ class S3Repository:
                 return False
             raise
 
+    @handle_storage_errors
     async def upload(self, key: str, data: bytes) -> None:
         try:
             self.client.put_object(Bucket=self.BUCKET_NAME, Key=key, Body=data)
@@ -45,9 +48,11 @@ class S3Repository:
             await self.ensure_bucket()
             self.client.put_object(Bucket=self.BUCKET_NAME, Key=key, Body=data)
 
+    @handle_storage_errors
     async def delete(self, key: str) -> None:
         self.client.delete_object(Bucket=self.BUCKET_NAME, Key=key)
 
+    @handle_storage_errors
     async def get_url(self, key: str) -> str:
         return self.client.generate_presigned_url(
             "get_object",

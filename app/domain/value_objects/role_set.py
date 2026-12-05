@@ -2,7 +2,7 @@ from typing import Self
 from collections.abc import Iterable
 
 from domain.enums import Role
-from domain.exceptions import DomainException
+from domain.errors import InvalidRoleSetError
 
 
 REQUIRED_ROLES = frozenset({Role.CITIZEN, Role.MAFIA_MEMBER})
@@ -18,12 +18,14 @@ class RoleSet(frozenset[Role]):
         normalized = frozenset(roles)
 
         if not normalized:
-            raise DomainException("Набор ролей не может быть пустым")
+            raise InvalidRoleSetError("Набор ролей не может быть пустым")
 
         missing = REQUIRED_ROLES - normalized
 
         if missing:
             names = ", ".join(sorted(role.value for role in missing))
-            raise DomainException(f"В списке ролей нет необходимых: {names}")
+            raise InvalidRoleSetError(
+                f"В списке ролей нет необходимых: {names}"
+            )
 
         return super().__new__(cls, normalized)

@@ -201,9 +201,16 @@ never rename them without updating the client and `docs/API_CONTRACT.md`.
   present but is not the CI gate.
 - Pydantic v2: use `ConfigDict`, `Field(default_factory=...)` and
   `model_dump(by_alias=True)`.
-- Exceptions follow `AppException → DomainException / RepoException /
-  TokenException`. Raise domain exceptions for business-rule violations; do
-  not swallow errors.
+- Errors are split in two families. Business errors inherit from
+  `DomainError` (`app/domain/errors/`, suffix `Error`, one file per class).
+  The package is grouped into `abstract/` (base classes), `game/`, `lobby/`
+  and `other/` (users, auth, avatars). Business errors are returned by
+  `presentation.http.errors` with the HTTP status declared on the class.
+  Unexpected errors inherit from `DomainException`
+  (`app/domain/exceptions/`, suffix `Exception`) and return `500` without
+  internal details. Wrap library failures in `DatabaseException`,
+  `CacheException`, `StorageException`, `LLMException`, etc.; never leak
+  SQLAlchemy/Redis/S3/OpenAI exceptions outward.
 - Use `infrastructure.logger.get_logger`; do not add new `print` calls.
 - Naming: modules and functions `snake_case`, classes `PascalCase`, enums
   `StrEnum` with `UPPER_CASE` members.
