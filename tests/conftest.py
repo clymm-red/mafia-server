@@ -38,8 +38,8 @@ def players(client):
                 "password": password,
             },
         )
-        # 405 — пользователь уже создан в предыдущем прогоне
-        assert register_response.status_code in (200, 405), (
+        # 409 — пользователь уже создан в предыдущем прогоне
+        assert register_response.status_code in (200, 409), (
             register_response.text
         )
         if register_response.status_code == 200:

@@ -1,4 +1,3 @@
-from domain.enums import Topic
 from domain.exceptions.repo import RepoException
 
 
@@ -14,4 +13,4 @@ class ActionAlreadyPerformedException(RepoException):
         )
         self.context_id = context_id
         self.user_id = user_id
-        super().__init__(Topic.LOBBY, message, context_id, user_id)
+        super().__init__(message, context_id, user_id)

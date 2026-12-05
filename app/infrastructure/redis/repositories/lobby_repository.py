@@ -4,7 +4,6 @@ from typing import Any, cast
 
 import redis.asyncio as redis
 
-from domain.enums import Topic
 from domain.exceptions import (
     RepoException,
     LobbyIsFullException,
@@ -238,7 +237,6 @@ class LobbyRepository:
             except redis.WatchError as e:
                 print(e)
                 raise RepoException(
-                    Topic.LOBBY,
                     "Some actions in another sesstion",
                     context_id=lobby_id,
                     user_id=str(user_id),

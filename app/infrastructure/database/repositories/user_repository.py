@@ -3,7 +3,7 @@ from uuid import UUID
 import sqlalchemy.exc as exc
 from sqlalchemy import select
 
-from domain.exceptions import RepoException
+from domain.exceptions import UserAlreadyExistsException
 from domain.entities.user import User
 from domain.value_objects import Email, Username
 from infrastructure.logger import get_logger
@@ -54,16 +54,14 @@ class UserRepository:
         user_model = await self._domain_to_model(user)
         session = await self.session_factory.get_session()
         async with session:
-            async with session.begin():
-                try:
+            try:
+                async with session.begin():
                     session.add(user_model)
-                    # await session.commit()
-                except exc.IntegrityError as e:
-                    # await session.rollback()
-                    logger.error(e)
-                    raise RepoException(*e.args)
+            except exc.IntegrityError as e:
+                logger.error(e)
+                raise UserAlreadyExistsException(context_id=str(user.id))
 
-                return user
+            return user
 
     async def _get_user_model_by_id(self, user_id: UUID) -> UserModel | None:
         logger.debug("_get_user_model_by_id")

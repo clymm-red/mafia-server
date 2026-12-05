@@ -1,4 +1,3 @@
-from domain.enums import Topic
 from domain.exceptions.domain import DomainException
 
 
@@ -14,4 +13,4 @@ class NotLobbyAdminException(DomainException):
         )
         self.context_id = context_id
         self.user_id = user_id
-        super().__init__(Topic.LOBBY, message)
+        super().__init__(message)

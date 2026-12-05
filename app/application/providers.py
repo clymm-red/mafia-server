@@ -12,6 +12,7 @@ from application.services import (
 )
 from application.use_cases import (
     VoteUseCase,
+    LoginUseCase,
     EndTalkUseCase,
     GetLobbyUseCase,
     JoinLobbyUseCase,
@@ -19,9 +20,13 @@ from application.use_cases import (
     LeaveLobbyUseCase,
     RoleActionUseCase,
     CreateLobbyUseCase,
+    GetUserRoomUseCase,
+    RefreshTokenUseCase,
+    RegisterUserUseCase,
     GetAllLobbiesUseCase,
     GetUserAvatarUseCase,
     KickLobbyUserUseCase,
+    GetCurrentUserUseCase,
     StartLobbyGameUseCase,
     UploadUserAvatarUseCase,
 )
@@ -39,6 +44,44 @@ class ApplicationProvider(Provider):
     @provide(scope=Scope.REQUEST)
     def jwt_service(self) -> JWTService:
         return JWTService()
+
+    @provide(scope=Scope.REQUEST)
+    def login_use_case(
+        self,
+        user_repo: UserRepository,
+        security_service: SecurityService,
+    ) -> LoginUseCase:
+        return LoginUseCase(user_repo, security_service)
+
+    @provide(scope=Scope.REQUEST)
+    def register_user_use_case(
+        self,
+        user_repo: UserRepository,
+        security_service: SecurityService,
+    ) -> RegisterUserUseCase:
+        return RegisterUserUseCase(user_repo, security_service)
+
+    @provide(scope=Scope.REQUEST)
+    def refresh_token_use_case(
+        self,
+        jwt_service: JWTService,
+        security_service: SecurityService,
+    ) -> RefreshTokenUseCase:
+        return RefreshTokenUseCase(jwt_service, security_service)
+
+    @provide(scope=Scope.REQUEST)
+    def get_current_user_use_case(
+        self,
+        jwt_service: JWTService,
+        user_repo: UserRepository,
+    ) -> GetCurrentUserUseCase:
+        return GetCurrentUserUseCase(jwt_service, user_repo)
+
+    @provide(scope=Scope.REQUEST)
+    def get_user_room_use_case(
+        self, user_service: UserService
+    ) -> GetUserRoomUseCase:
+        return GetUserRoomUseCase(user_service)
 
     @provide(scope=Scope.REQUEST)
     def get_user_avatar_use_case(
@@ -176,10 +219,8 @@ class ApplicationProvider(Provider):
         return UserService(user_repo, lobby_repo, game_repo)
 
     @provide(scope=Scope.REQUEST)
-    def security_service(
-        self, jwt_service: JWTService, user_repo: UserRepository
-    ) -> SecurityService:
-        return SecurityService(jwt_service, user_repo)
+    def security_service(self, jwt_service: JWTService) -> SecurityService:
+        return SecurityService(jwt_service)
 
     @provide(scope=Scope.REQUEST)
     def room_ws_service(

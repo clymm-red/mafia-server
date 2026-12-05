@@ -1,4 +1,3 @@
-from domain.enums import Topic
 from domain.exceptions.domain import DomainException
 
 
@@ -10,4 +9,4 @@ class LobbyNotReadyException(DomainException):
     ):
         message = message or (f"Не все игроки лобби {context_id} подключены")
         self.context_id = context_id
-        super().__init__(Topic.LOBBY, message)
+        super().__init__(message)

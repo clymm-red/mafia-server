@@ -11,21 +11,21 @@ from fastapi import (
     HTTPException,
     status,
 )
-from sqlalchemy.exc import DatabaseError
 from fastapi.routing import APIRouter
 from fastapi.security import OAuth2PasswordRequestForm
 from dishka.integrations.fastapi import inject
 
 from application.dto import AvatarFile
-from application.services import (
-    UserService,
-    SecurityService,
-)
 from application.use_cases import (
+    LoginUseCase,
+    GetUserRoomUseCase,
+    RefreshTokenUseCase,
+    RegisterUserUseCase,
     GetUserAvatarUseCase,
     UploadUserAvatarUseCase,
 )
 from infrastructure.logger import get_logger
+from presentation.http.v1.mappers import to_room_response
 from presentation.http.v1.requests import UserCreate, CurrentUser
 from presentation.http.v1.responses import (
     AccessToken,
@@ -103,56 +103,45 @@ def delete_refresh_token_from_cookie(response: Response):
 @inject
 async def login(
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
-    security_service: FromDishka[SecurityService],
+    use_case: FromDishka[LoginUseCase],
     response: Response,
 ):
     logger.debug("/login")
-    try:
-        token_pair = await security_service.login(
-            form_data.username, form_data.password
-        )
-        set_refresh_token_to_cookie(response, token_pair.refresh_token)
+    token_pair = await use_case.execute(form_data.username, form_data.password)
+    set_refresh_token_to_cookie(response, token_pair.refresh_token)
 
-        return {"accessToken": token_pair.access_token}
-    except Exception as e:
-        raise HTTPException(400, e.args)
+    return AccessToken(access_token=token_pair.access_token)
 
 
 @users_router.post("/register", response_model=AccessToken)
 @inject
 async def register(
     request: UserCreate,
-    security_service: FromDishka[SecurityService],
+    use_case: FromDishka[RegisterUserUseCase],
     response: Response,
 ):
-    try:
-        result = await security_service.register_user(
-            request.username, request.email, request.password
-        )
-        set_refresh_token_to_cookie(response, result.refresh_token)
+    result = await use_case.execute(
+        request.username, request.email, request.password
+    )
+    set_refresh_token_to_cookie(response, result.tokens.refresh_token)
 
-        return {"accessToken": result.access_token}
-    except DatabaseError:
-        raise HTTPException(405, "Username already exists")
+    return AccessToken(access_token=result.tokens.access_token)
 
 
 @users_router.post("/refresh", response_model=AccessToken)
 @inject
 async def refresh(
-    security_service: FromDishka[SecurityService],
+    use_case: FromDishka[RefreshTokenUseCase],
     response: Response,
     refresh_token: str | None = Cookie(default=None, alias="refreshToken"),
 ):
     if refresh_token is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "No refresh token")
 
-    try:
-        result = await security_service.refresh_token(refresh_token)
-        set_refresh_token_to_cookie(response, result.refresh_token)
+    result = await use_case.execute(refresh_token)
+    set_refresh_token_to_cookie(response, result.refresh_token)
 
-        return {"accessToken": result.access_token}
-    except ValueError as e:
-        raise HTTPException(491, e.args)
+    return AccessToken(access_token=result.access_token)
 
 
 @users_router.post("/logout")
@@ -168,9 +157,10 @@ async def logout(
 @inject
 async def get_current_room(
     current_user: FromDishka[CurrentUser],
-    user_service: FromDishka[UserService],
+    use_case: FromDishka[GetUserRoomUseCase],
 ) -> RoomResponse | None:
-    return await user_service.get_user_joined_room(current_user.id)
+    room = await use_case.execute(current_user.id)
+    return to_room_response(room) if room is not None else None
 
 
 @users_router.get("/me")

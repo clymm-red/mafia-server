@@ -3,7 +3,8 @@ from fastapi import WebSocket, WebSocketDisconnect
 from fastapi.routing import APIRouter
 from dishka.integrations.fastapi import inject
 
-from application.services import SecurityService, RoomWebSocketService
+from application.services import RoomWebSocketService
+from application.use_cases import GetCurrentUserUseCase
 from infrastructure.logger import get_logger
 
 
@@ -24,8 +25,10 @@ async def room_websocket(
 
     try:
         async with container() as request_container:
-            security_service = await request_container.get(SecurityService)
-            current_user = await security_service.get_current_user(token)
+            get_current_user = await request_container.get(
+                GetCurrentUserUseCase
+            )
+            current_user = await get_current_user.execute(token)
 
         async with container() as request_container:
             room_websocket_service = await request_container.get(

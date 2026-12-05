@@ -4,7 +4,15 @@ from .game import (
     LeaveGameUseCase,
     RoleActionUseCase,
 )
-from .user import GetUserAvatarUseCase, UploadUserAvatarUseCase
+from .user import (
+    LoginUseCase,
+    GetUserRoomUseCase,
+    RefreshTokenUseCase,
+    RegisterUserUseCase,
+    GetUserAvatarUseCase,
+    GetCurrentUserUseCase,
+    UploadUserAvatarUseCase,
+)
 from .lobby import (
     GetLobbyUseCase,
     JoinLobbyUseCase,
@@ -20,12 +28,17 @@ __all__ = [
     "CreateLobbyUseCase",
     "EndTalkUseCase",
     "GetAllLobbiesUseCase",
+    "GetCurrentUserUseCase",
     "GetLobbyUseCase",
     "GetUserAvatarUseCase",
+    "GetUserRoomUseCase",
     "JoinLobbyUseCase",
     "KickLobbyUserUseCase",
     "LeaveGameUseCase",
     "LeaveLobbyUseCase",
+    "LoginUseCase",
+    "RefreshTokenUseCase",
+    "RegisterUserUseCase",
     "RoleActionUseCase",
     "StartLobbyGameUseCase",
     "UploadUserAvatarUseCase",

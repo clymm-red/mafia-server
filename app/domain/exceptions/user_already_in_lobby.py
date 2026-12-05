@@ -1,4 +1,3 @@
-from domain.enums import Topic
 from domain.exceptions.domain import DomainException
 
 
@@ -12,4 +11,4 @@ class UserAlreadyInLobbyException(DomainException):
         message = message or f"Пользователь {user_id} уже в лобби {context_id}"
         self.context_id = context_id
         self.user_id = user_id
-        super().__init__(Topic.LOBBY, message)
+        super().__init__(message)

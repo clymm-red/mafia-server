@@ -1,4 +1,4 @@
-from domain.enums import Topic, GameStage
+from domain.enums import GameStage
 from domain.exceptions.domain import DomainException
 
 
@@ -14,4 +14,4 @@ class UnexpectedGameStageException(DomainException):
         )
         self.context_id = context_id
         self.stage = stage
-        super().__init__(Topic.GAME, message)
+        super().__init__(message)

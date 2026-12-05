@@ -1,10 +1,10 @@
 import uuid
-from typing import Any
+from typing import Any, Literal
 from datetime import UTC, datetime, timedelta
 
 import jwt
 
-from domain.exceptions import AppException
+from domain.exceptions import TokenException
 from infrastructure.logger import get_logger
 from infrastructure.environment import env
 
@@ -55,18 +55,37 @@ class JWTService:
 
         return jwt.encode(payload, self._secret_key, algorithm=self._algorithm)
 
-    async def decode_token(self, token: str):
-        logger.debug("decode_token")
+    async def decode_access_token(self, token: str) -> dict[str, Any]:
+        return await self._decode_token(token, expected_token="access")
+
+    async def decode_refresh_token(self, token: str) -> dict[str, Any]:
+        return await self._decode_token(token, expected_token="refresh")
+
+    async def _decode_token(
+        self,
+        token: str,
+        expected_token: Literal["access", "refresh"],
+    ) -> dict[str, Any]:
+        logger.debug("_decode_token")
         try:
-            return jwt.decode(
+            data = jwt.decode(
                 token, self._secret_key, algorithms=[self._algorithm]
             )
         except jwt.ExpiredSignatureError as e:
             logger.error(e)
-            raise AppException(message="Expired token")
+            raise TokenException(
+                expected_token=expected_token, message="Токен истёк"
+            )
         except jwt.InvalidTokenError as e:
             logger.error(e)
-            raise AppException(message="Invalid token")
-        except Exception as e:
-            logger.error(e.args)
-            raise AppException(*(e.args))
+            raise TokenException(
+                expected_token=expected_token, message="Невалидный токен"
+            )
+
+        if data.get("type") != expected_token:
+            raise TokenException(
+                expected_token=expected_token,
+                message="Неверный тип токена",
+            )
+
+        return data

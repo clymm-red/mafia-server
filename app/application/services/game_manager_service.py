@@ -4,7 +4,6 @@ from uuid import UUID
 
 from domain.enums import (
     Role,
-    Topic,
     GameEvent as GameEventEnum,
     GameStage,
     GameAction,
@@ -132,7 +131,6 @@ class GameManagerService:
             update_listener.set()
         else:
             exc = DomainException(
-                topic=Topic.GAME,
                 message=f"can't emit update on {game_id}",
             )
             logger.error(exc)
@@ -147,7 +145,6 @@ class GameManagerService:
             await event_listener.put(event)
         else:
             exc = DomainException(
-                topic=Topic.GAME,
                 message=f"can't create event {event}",
             )
             logger.exception(exc)
@@ -168,7 +165,6 @@ class GameManagerService:
                         logger.error("Победитель не установлен")
                         exc = DomainException(
                             message="Победитель не установлен",
-                            topic=Topic.GAME,
                         )
                         logger.exception(exc)
                         raise exc

@@ -1,136 +1,49 @@
-import uuid
-
 from pwdlib import PasswordHash
 
-from domain.entities import User
-from domain.exceptions import AppException, TokenException, DomainException
+from application.dto import TokenPairDTO
 from application.services import JWTService
-from domain.value_objects import Email, Username
 from infrastructure.logger import get_logger
-from presentation.http.v1.requests import CurrentUser
-from presentation.http.v1.responses import TokenPair, UserCreateResponse
-from infrastructure.database.repositories import UserRepository
 
 
 logger = get_logger(f"{__name__}.SecurityService")
 
 
 class SecurityService:
-    def __init__(
-        self,
-        jwt_service: JWTService,
-        user_repository: UserRepository,
-    ):
+    def __init__(self, jwt_service: JWTService):
         self._jwt_service = jwt_service
-        self._user_repository = user_repository
         self._pwd_context = PasswordHash.recommended()
-        self._FAKE_HASH = self._pwd_context.hash("nan1kanopasuwaad0")
+        self._fake_hash = self._pwd_context.hash("nan1kanopasuwaad0")
 
-    def _verify_password(self, plain_password: str, hashed_password: str):
-        logger.debug("_verify_password")
+    def verify_password(
+        self, plain_password: str, hashed_password: str
+    ) -> bool:
         """
-        Verifies if a plain_password matches a hashed_password.
+        Проверяет, соответствует ли пароль хешу.
         """
+        logger.debug("verify_password")
         return self._pwd_context.verify(plain_password, hashed_password)
 
-    def _get_password_hash(self, password: str):
-        logger.debug("_get_password_hash")
+    def dummy_verify(self, plain_password: str) -> None:
+        """
+        Выполняет проверку пароля для несуществующего пользователя, чтобы
+        время ответа не зависело от наличия аккаунта.
+        """
+        logger.debug("dummy_verify")
+        self._pwd_context.verify(plain_password, self._fake_hash)
 
+    def get_password_hash(self, password: str) -> str:
         """
-        Hashes a password
+        Хеширует пароль.
         """
+        logger.debug("get_password_hash")
         return self._pwd_context.hash(password)
 
-    async def login(self, username: str, password: str) -> TokenPair:
-        logger.debug("login")
-
+    async def create_token_pair(self, username: str) -> TokenPairDTO:
         """
-        Authenticate user by his credentials and return a pair of
-        access and refresh tokens
+        Создаёт пару access и refresh токенов для пользователя.
         """
-
-        auth_exc = AppException("Wrong username or password")
-        current_user = await self._user_repository.get_user_by_username(
-            username
-        )
-
-        if not current_user:
-            # immitate password check for non-existent user
-            self._verify_password(password, self._FAKE_HASH)
-            logger.error(auth_exc)
-            raise auth_exc
-
-        if not self._verify_password(password, current_user.hashed_password):
-            logger.error(auth_exc)
-            raise auth_exc
-
-        token_pair = await self._create_token_pair(current_user.username)
-        logger.debug(token_pair.model_dump())
-        return token_pair
-
-    async def register_user(self, username: str, email: str, password: str):
-        logger.debug("register_user")
-
-        hashed_password = self._get_password_hash(password)
-        user_id = uuid.uuid4()
-
-        user = User(
-            user_id,
-            Username(username),
-            Email(email),
-            hashed_password,
-        )
-        updated_user = await self._user_repository.create_user(user)
-        token_pair = await self._create_token_pair(updated_user.username)
-        return UserCreateResponse(
-            message=f"User {username} successfully registered",
-            access_token=token_pair.access_token,
-            refresh_token=token_pair.refresh_token,
-        )
-
-    async def refresh_token(self, refresh_token: str):
-        try:
-            data = await self._jwt_service.decode_token(refresh_token)
-            if data["type"] != "refresh":
-                raise TokenException(
-                    expected_token="refresh", message="Invalid token type"
-                )
-
-            username = data["sub"]
-            return await self._create_token_pair(username)
-        except DomainException as e:
-            exc = TokenException(expected_token="refresh", message=e.message)
-            logger.error(exc)
-            raise exc
-
-    async def get_current_user(self, access_token: str) -> CurrentUser:
-        logger.debug("get_current_user")
-
-        try:
-            data = await self._jwt_service.decode_token(access_token)
-
-            if data["type"] != "access":
-                raise AppException("Invalid token type")
-
-            user = await self._user_repository.get_user_by_username(data["sub"])
-            if not user:
-                raise AppException("Пользователь не найдён")
-
-            return CurrentUser(
-                id=user.id, username=user.username, email=user.email
-            )
-
-        except AppException as e:
-            exc = TokenException(expected_token="access", message=e.message)
-            logger.error(exc)
-            raise exc
-
-    async def _create_token_pair(self, username: str) -> TokenPair:
-        logger.debug("_create_token_pair")
-
-        jwt_claims = {
-            "sub": str(username),
-        }
+        logger.debug("create_token_pair")
+        jwt_claims = {"sub": str(username)}
 
         access_token = await self._jwt_service.create_access_token(
             jwt_claims, 1200
@@ -139,4 +52,7 @@ class SecurityService:
             jwt_claims, 30
         )
 
-        return TokenPair(access_token=access_token, refresh_token=refresh_token)
+        return TokenPairDTO(
+            access_token=access_token,
+            refresh_token=refresh_token,
+        )

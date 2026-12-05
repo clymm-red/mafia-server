@@ -1,6 +1,6 @@
 from random import shuffle
 
-from domain.enums import Role, Topic
+from domain.enums import Role
 from domain.exceptions import DomainException
 from domain.entities.user import User
 from domain.value_objects import RoleSet
@@ -43,7 +43,6 @@ class RoleDistributionService:
         logger.debug(roles_to_distribute)
         if len(users) != len(roles_to_distribute):
             exc = DomainException(
-                Topic.GAME,
                 "Количество игроков не соотвествует количеству ролей - "
                 f"{len(users)}",
             )
@@ -66,7 +65,6 @@ class RoleDistributionService:
 
         if player_count < 5:
             exc = DomainException(
-                Topic.GAME,
                 "Количество игроков не соотвествует количеству ролей - "
                 f"{player_count}",
             )
@@ -112,7 +110,7 @@ class RoleDistributionService:
                 for role_name in role_name_list
             ]
         ):
-            raise DomainException(Topic.GAME, "Неизвестная роль в списке")
+            raise DomainException("Неизвестная роль в списке")
         roles = [
             await self._create_role_from_name(role_name)
             for role_name in role_name_list
@@ -137,4 +135,4 @@ class RoleDistributionService:
             case Role.DOCTOR.value:
                 return Doctor()
             case _:
-                raise DomainException(Topic.GAME, "Неизвестная роль в списке")
+                raise DomainException("Неизвестная роль в списке")

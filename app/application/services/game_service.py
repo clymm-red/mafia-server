@@ -1,7 +1,7 @@
 from uuid import UUID
 from collections import defaultdict
 
-from domain.enums import Role, Topic, GameStage
+from domain.enums import Role, GameStage
 from domain.entities import Game, Lobby, Player
 from domain.services import RoleDistributionService
 from domain.exceptions import DomainException, RoomNotFoundException
@@ -80,10 +80,7 @@ class GameService:
         logger.debug(f"process_role_action {room_id}")
         game = await self.get_game_by_id(room_id)
         if not target_id:
-            raise DomainException(
-                Topic.GAME,
-                "Game action missing target_id",
-            )
+            raise DomainException("Game action missing target_id")
         result = await game.process_role_action(actor_id, target_id)
         await self.save_game(game)
         return result if isinstance(result, bool) else None
@@ -100,10 +97,7 @@ class GameService:
         logger.debug(f"process_vote {room_id}")
         game = await self.get_game_by_id(room_id)
         if not target_id:
-            raise DomainException(
-                Topic.GAME,
-                "Game action missing target_id",
-            )
+            raise DomainException("Game action missing target_id")
         await game.process_vote(actor_id, target_id)
         return await self.save_game(game)
 

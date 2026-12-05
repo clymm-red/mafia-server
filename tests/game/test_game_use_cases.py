@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from domain.enums import Topic, GameStage, GameAction
+from domain.enums import GameStage, GameAction
 from domain.exceptions import (
     DomainException,
     PlayerDisabledException,
@@ -85,9 +85,7 @@ def test_role_action_consumes_turn_on_domain_error():
         game = _game(GameStage.NIGHT, (actor_id, target_id))
         game_service = AsyncMock()
         game_service.get_game_by_id.return_value = game
-        game_service.process_role_action.side_effect = DomainException(
-            Topic.GAME, "boom"
-        )
+        game_service.process_role_action.side_effect = DomainException("boom")
         game_manager = _game_manager()
         use_case = RoleActionUseCase(game_service, game_manager)
 
@@ -145,9 +143,7 @@ def test_vote_does_not_consume_turn_on_other_error():
         game = _game(GameStage.DAY_VOTE, (actor_id, target_id))
         game_service = AsyncMock()
         game_service.get_game_by_id.return_value = game
-        game_service.process_vote.side_effect = DomainException(
-            Topic.GAME, "boom"
-        )
+        game_service.process_vote.side_effect = DomainException("boom")
         game_manager = _game_manager()
         use_case = VoteUseCase(game_service, game_manager)
 

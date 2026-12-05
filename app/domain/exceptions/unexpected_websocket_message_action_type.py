@@ -1,4 +1,3 @@
-from domain.enums import Topic
 from domain.exceptions.domain import DomainException
 
 
@@ -11,4 +10,4 @@ class UnexpectedWebSocketMessageActionType(DomainException):
         message: str = (
             f"Неверный ActionType: получен {provided}, ожидался {expected}"
         )
-        super().__init__(Topic.GAME, message)
+        super().__init__(message)

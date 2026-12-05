@@ -7,7 +7,6 @@ from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from dishka.integrations.fastapi import FastapiProvider, setup_dishka
 
-from domain.enums import Topic
 from domain.providers import DomainProvider
 from domain.exceptions import (
     AppException,
@@ -20,7 +19,9 @@ from domain.exceptions import (
     NotLobbyAdminException,
     PlayerDisabledException,
     PlayerChosenTwiceException,
+    UserAlreadyExistsException,
     VotedUntargetableException,
+    InvalidCredentialsException,
     UnexpectedGameStageException,
     VotedDisabledTargetException,
     CannotKickLobbyAdminException,
@@ -116,6 +117,26 @@ def token_exception_handler(_: Request, exc: TokenException):
     )
 
 
+@app.exception_handler(InvalidCredentialsException)
+def invalid_credentials_exception_handler(
+    _: Request, exc: InvalidCredentialsException
+):
+    return JSONResponse(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        content={"detail": exc.message},
+    )
+
+
+@app.exception_handler(UserAlreadyExistsException)
+def user_already_exists_exception_handler(
+    _: Request, exc: UserAlreadyExistsException
+):
+    return JSONResponse(
+        status_code=status.HTTP_409_CONFLICT,
+        content={"detail": exc.message},
+    )
+
+
 @app.exception_handler(RepoException)
 def repo_exception_handler(_: Request, exc: RepoException):
     return JSONResponse(
@@ -124,7 +145,6 @@ def repo_exception_handler(_: Request, exc: RepoException):
             "detail": exc.message,
             "context_id": exc.context_id,
             "user_id": exc.user_id,
-            "topic": exc.topic,
         },
     )
 
@@ -155,14 +175,10 @@ def domain_exception_handler(_: Request, exc: DomainException):
         None,
     )
     if status_code is None:
-        status_code = (
-            status.HTTP_409_CONFLICT
-            if exc.topic == Topic.GAME
-            else status.HTTP_405_METHOD_NOT_ALLOWED
-        )
+        status_code = status.HTTP_409_CONFLICT
     return JSONResponse(
         status_code=status_code,
-        content={"detail": exc.message, "topic": exc.topic},
+        content={"detail": exc.message},
     )
 
 

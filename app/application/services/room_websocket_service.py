@@ -2,9 +2,9 @@ from fastapi import WebSocket
 
 from domain.ports import EventBus
 from domain.events import UserConnectedEvent, UserDisconnectedEvent
+from application.dto import AuthenticatedUserDTO
 from infrastructure.logger import get_logger
 from infrastructure.websocket import WebSocketManager
-from presentation.http.v1.requests import CurrentUser
 from application.services.user_service import UserService
 
 
@@ -23,7 +23,10 @@ class RoomWebSocketService:
         self._event_bus = event_bus
 
     async def subscribe_room_webscoket(
-        self, room_id: str, current_user: CurrentUser, websocket: WebSocket
+        self,
+        room_id: str,
+        current_user: AuthenticatedUserDTO,
+        websocket: WebSocket,
     ) -> bool:
         """
         Подключает пользователя к комнате.
@@ -61,7 +64,7 @@ class RoomWebSocketService:
         return True
 
     async def unsubscribe_room_webscoket(
-        self, room_id: str, current_user: CurrentUser
+        self, room_id: str, current_user: AuthenticatedUserDTO
     ):
         logger.debug("unsubscribe_room_webscoket")
 

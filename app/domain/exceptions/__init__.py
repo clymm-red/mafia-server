@@ -10,7 +10,9 @@ from .not_lobby_admin import NotLobbyAdminException
 from .player_disabled import PlayerDisabledException
 from .user_not_in_lobby import UserNotInLobbyException
 from .voted_untargetable import VotedUntargetableException
+from .invalid_credentials import InvalidCredentialsException
 from .player_chosen_twice import PlayerChosenTwiceException
+from .user_already_exists import UserAlreadyExistsException
 from .unexpected_game_stage import UnexpectedGameStageException
 from .user_already_in_lobby import UserAlreadyInLobbyException
 from .voted_disabled_target import VotedDisabledTargetException
@@ -31,6 +33,8 @@ __all__ = [
     "ValidationException",
     "LobbyIsFullException",
     "RoomNotFoundException",
+    "InvalidCredentialsException",
+    "UserAlreadyExistsException",
     "LobbyNotReadyException",
     "NotLobbyAdminException",
     "UnexpectedGameStageException",
