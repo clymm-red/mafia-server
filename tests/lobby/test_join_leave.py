@@ -1,3 +1,4 @@
+from uuid import uuid4
 from contextlib import ExitStack
 
 from fastapi.testclient import TestClient
@@ -85,6 +86,72 @@ def test_leave_removes_participant_and_broadcasts_user_left(
     ]
     assert second_info["id"] not in participant_ids
     assert not redis_client.hexists("active_users", second_info["id"])
+
+
+def test_join_unknown_lobby_returns_404(client: TestClient, lobby_api, players):
+    response = client.post(
+        f"lobbies/{uuid4().hex[:8]}/join",
+        headers=lobby_api.auth_headers(players[0]),
+    )
+
+    assert response.status_code == 404, response.text
+    assert response.json()["type"] == "LobbyNotFound"
+
+
+def test_join_full_lobby_returns_409(client: TestClient, lobby_api, players):
+    admin, second = players[0], players[1]
+    lobby_id = lobby_api.create(admin, max_players=1)
+
+    response = client.post(
+        f"lobbies/{lobby_id}/join",
+        headers=lobby_api.auth_headers(second),
+    )
+
+    assert response.status_code == 409, response.text
+    assert response.json()["type"] == "LobbyFull"
+
+
+def test_join_while_in_another_lobby_returns_409(
+    client: TestClient, lobby_api, players
+):
+    first, second = players[0], players[1]
+    first_lobby_id = lobby_api.create(first)
+    lobby_api.create(second)
+
+    response = client.post(
+        f"lobbies/{first_lobby_id}/join",
+        headers=lobby_api.auth_headers(second),
+    )
+
+    assert response.status_code == 409, response.text
+    assert response.json()["type"] == "UserAlreadyInLobby"
+
+
+def test_leave_unknown_lobby_returns_404(
+    client: TestClient, lobby_api, players
+):
+    response = client.post(
+        f"lobbies/{uuid4().hex[:8]}/leave",
+        headers=lobby_api.auth_headers(players[0]),
+    )
+
+    assert response.status_code == 404, response.text
+    assert response.json()["type"] == "LobbyNotFound"
+
+
+def test_leave_without_membership_returns_404(
+    client: TestClient, lobby_api, players
+):
+    admin, outsider = players[0], players[1]
+    lobby_id = lobby_api.create(admin)
+
+    response = client.post(
+        f"lobbies/{lobby_id}/leave",
+        headers=lobby_api.auth_headers(outsider),
+    )
+
+    assert response.status_code == 404, response.text
+    assert response.json()["type"] == "UserNotInLobby"
 
 
 def test_leave_revokes_websocket_access(client: TestClient, lobby_api, players):

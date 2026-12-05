@@ -79,6 +79,20 @@ def test_end_talk_unknown_game_returns_404(client: TestClient, players):
     assert response.status_code == 404, response.text
 
 
+def test_role_action_unknown_game_returns_404(client: TestClient, players):
+    player = players[0]
+    lobby_id = _create_lobby(client, player)
+    token = _room_token(client, player, lobby_id)
+
+    response = client.post(
+        f"games/{lobby_id}/role-action",
+        json={"targetId": str(uuid4())},
+        headers=_action_headers(player, token),
+    )
+
+    assert response.status_code == 404, response.text
+
+
 def test_action_rejects_room_token_from_other_room(client: TestClient, players):
     player = players[0]
     lobby_id = _create_lobby(client, player)
