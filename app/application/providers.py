@@ -10,8 +10,8 @@ from domain.ports import (
     WebSocketNotifier,
     RoomTokenRepository,
 )
-from domain.services import RoleDistributionService
-from application.config import JWTSettings
+from domain.config import JWTSettings
+from domain.services import VoteConductorService, RoleDistributionService
 from application.services import (
     JWTService,
     GameService,
@@ -267,3 +267,13 @@ class ApplicationProvider(Provider):
             websocket_manager,
             event_bus,
         )
+
+
+class DomainProvider(Provider):
+    @provide(scope=Scope.APP)
+    def get_role_distribution_service(self) -> RoleDistributionService:
+        return RoleDistributionService()
+
+    @provide(scope=Scope.REQUEST)
+    def get_vote_conductor_service(self) -> VoteConductorService:
+        return VoteConductorService()

@@ -16,7 +16,7 @@ from domain.ports import (
     WebSocketNotifier,
     RoomTokenRepository,
 )
-from application.config import JWTSettings
+from domain.config import JWTSettings
 from infrastructure.factories import (
     S3ClientFactory,
     DBSessionFactory,

@@ -6,9 +6,8 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from domain.errors import BUSINESS_ERRORS, DomainError
-from domain.exceptions import DomainException
-from infrastructure.logger import get_logger
-from infrastructure.exceptions import INFRASTRUCTURE_EXCEPTIONS
+from domain.logging import get_logger
+from domain.exceptions import UNEXPECTED_EXCEPTIONS, DomainException
 from presentation.http.errors.payload import ErrorPayload
 
 
@@ -79,7 +78,7 @@ def register_error_handlers(app: FastAPI) -> None:
 
     app.add_exception_handler(DomainError, business_error_handler)
 
-    for exception_type in INFRASTRUCTURE_EXCEPTIONS:
+    for exception_type in UNEXPECTED_EXCEPTIONS:
         app.add_exception_handler(exception_type, unexpected_exception_handler)
 
     app.add_exception_handler(DomainException, unexpected_exception_handler)

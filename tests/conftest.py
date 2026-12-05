@@ -5,8 +5,7 @@ import pytest
 from dishka import Scope, Provider, AsyncContainer, make_async_container
 from dishka.integrations.fastapi import FastapiProvider
 
-from domain.providers import DomainProvider
-from application.providers import ApplicationProvider
+from application.providers import DomainProvider, ApplicationProvider
 from presentation.providers import AuthProvider
 from infrastructure.providers import InfrastructureProvider
 

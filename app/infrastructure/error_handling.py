@@ -6,7 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from botocore.exceptions import ClientError, BotoCoreError
 
 from domain.errors import ActionAlreadyPerformedError
-from infrastructure.exceptions import (
+from domain.exceptions import (
     CacheException,
     StorageException,
     DatabaseException,

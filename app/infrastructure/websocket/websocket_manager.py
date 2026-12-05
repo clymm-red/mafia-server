@@ -7,8 +7,8 @@ from domain.ports import (
     WebSocketNotifier,
     WebSocketTransport,
 )
+from domain.exceptions import WebSocketException
 from infrastructure.logger import get_logger
-from infrastructure.exceptions import WebSocketException
 from infrastructure.websocket.messages import (
     WebSocketMessage,
     GameActionRequestedMessage,

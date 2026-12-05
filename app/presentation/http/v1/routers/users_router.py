@@ -22,7 +22,9 @@ from domain.errors import (
     AvatarNotFoundError,
     AvatarFileRequiredError,
 )
+from domain.logging import get_logger
 from domain.entities import AvatarContent
+from domain.exceptions import StorageException
 from application.use_cases import (
     LoginUseCase,
     GetUserRoomUseCase,
@@ -32,8 +34,6 @@ from application.use_cases import (
     GetCurrentUserUseCase,
     UploadUserAvatarUseCase,
 )
-from infrastructure.logger import get_logger
-from infrastructure.exceptions import StorageException
 from presentation.http.v1.mappers import to_room_response
 from presentation.http.v1.requests import UserCreate, CurrentUser
 from presentation.http.v1.responses import (

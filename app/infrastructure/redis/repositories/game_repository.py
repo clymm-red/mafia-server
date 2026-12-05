@@ -12,6 +12,7 @@ from domain.enums import (
     PlayerStatus,
 )
 from domain.ports import GameRepository, UserRepository
+from domain.exceptions import CacheException, DatabaseException
 from domain.entities.game import Game
 from infrastructure.logger import get_logger
 from domain.entities.player import (
@@ -24,7 +25,6 @@ from domain.entities.player import (
     Prostitute,
     MafiaMember,
 )
-from infrastructure.exceptions import CacheException, DatabaseException
 from infrastructure.redis.models import GameModel, PlayerModel
 from infrastructure.error_handling import handle_redis_errors
 

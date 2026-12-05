@@ -2,8 +2,8 @@ import asyncio
 
 import pytest
 
+from domain.config import JWTSettings
 from domain.errors import InvalidTokenError
-from application.config import JWTSettings
 from application.services import JWTService
 
 

@@ -9,10 +9,10 @@ from domain.errors import (
     RoomSessionInvalidError,
     RoomSessionReplacedError,
 )
+from domain.logging import get_logger
 from application.dto import RoomSessionDTO
 from application.services import RoomWebSocketService
 from application.use_cases import AuthenticateRoomTokenUseCase
-from infrastructure.logger import get_logger
 
 
 rooms_router = APIRouter(prefix="/rooms", tags=["rooms"])

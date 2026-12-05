@@ -6,8 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from dishka.integrations.fastapi import FastapiProvider, setup_dishka
 
 from domain.ports import ObjectStorage
-from domain.providers import DomainProvider
-from application.providers import ApplicationProvider
+from application.providers import DomainProvider, ApplicationProvider
 from infrastructure.logger import get_logger
 from presentation.providers import AuthProvider
 from infrastructure.providers import InfrastructureProvider

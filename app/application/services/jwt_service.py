@@ -5,10 +5,10 @@ from datetime import UTC, datetime, timedelta
 
 import jwt
 
+from domain.config import JWTSettings
 from domain.errors import InvalidTokenError
 from domain.logging import get_logger
 from application.dto import IssuedRoomTokenDTO
-from application.config import JWTSettings
 
 
 logger = get_logger(f"{__name__}.JWTService", 10)

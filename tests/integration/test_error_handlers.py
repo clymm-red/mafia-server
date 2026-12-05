@@ -8,10 +8,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from main import app
 from domain.errors import BUSINESS_ERRORS, UserAlreadyExistsError
-from infrastructure.exceptions import (
-    INFRASTRUCTURE_EXCEPTIONS,
-    DatabaseException,
-)
+from domain.exceptions import UNEXPECTED_EXCEPTIONS, DatabaseException
 from presentation.http.errors.handlers import (
     GENERIC_ERROR_MESSAGE,
     business_error_handler,
@@ -35,7 +32,7 @@ def test_every_business_error_has_handler() -> None:
 
 
 def test_every_infrastructure_error_has_handler() -> None:
-    for exception_type in INFRASTRUCTURE_EXCEPTIONS:
+    for exception_type in UNEXPECTED_EXCEPTIONS:
         assert exception_type in app.exception_handlers
 
 

@@ -1,4 +1,4 @@
-from domain.exceptions import DomainException
+from domain.exceptions.base import DomainException
 
 
 class ConfigurationException(DomainException):

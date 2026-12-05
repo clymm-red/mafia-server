@@ -139,16 +139,15 @@ Tests replace ports through the `container_factory` fixture.
 
 ### Composition and DI
 
-- Dishka providers are split by layer: `domain/providers.py`,
-  `application/providers.py`, `infrastructure/providers.py`,
-  `presentation/providers.py`.
+- Dishka providers are split by layer: `application/providers.py`
+  (`ApplicationProvider` and `DomainProvider`), `infrastructure/providers.py`
+  and `presentation/providers.py`.
 - Use `@inject` on endpoints and `FromDishka[T]` for dependencies.
 - `Scope.APP` — long-lived singletons (containers, managers, factories);
   `Scope.REQUEST` — services, repositories, sessions.
-- Long-running game loops live in `GameManagerService` and use
-  `RequestScopedProxy` to resolve request-scoped services per operation.
-  They are in-memory and per-process, so the app is not horizontally
-  scalable as-is.
+- Long-running game loops live in `GameManagerService`. They keep tasks,
+  queues and events in memory, so state is per-process and the app is not
+  horizontally scalable as-is.
 
 ### Current deviations (tech debt)
 
@@ -239,7 +238,10 @@ contract; never rename them without updating the client and
   (`app/domain/exceptions/`, suffix `Exception`) and return `500` without
   internal details. Wrap library failures in `DatabaseException`,
   `CacheException`, `StorageException`, `LLMException`, etc.; never leak
-  SQLAlchemy/Redis/S3/OpenAI exceptions outward.
+  SQLAlchemy/Redis/S3/OpenAI exceptions outward. The set of unexpected
+  exceptions is exported as `domain.exceptions.UNEXPECTED_EXCEPTIONS` and
+  registered by `presentation.http.errors`; infrastructure adapters import
+  these classes from `domain.exceptions`.
 - `domain` and `application` use `domain.logging.get_logger`; `infrastructure`
   imports it from there too, so the `Logger` port has a single facade. Do not
   add new `print` calls.

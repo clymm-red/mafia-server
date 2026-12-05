@@ -13,8 +13,8 @@ from domain.events import (
     UserConnectedEvent,
     UserDisconnectedEvent,
 )
+from domain.exceptions import WebSocketException
 from infrastructure.logger import get_logger
-from infrastructure.exceptions import WebSocketException
 from infrastructure.websocket.game_event_handler import (
     GameWebSocketEventHandler,
 )

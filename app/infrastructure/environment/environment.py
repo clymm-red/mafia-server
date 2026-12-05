@@ -3,8 +3,8 @@ from collections.abc import Mapping
 
 from pydantic import ValidationError
 
+from domain.exceptions import ConfigurationException
 from infrastructure.logger import get_logger
-from infrastructure.exceptions import ConfigurationException
 from infrastructure.environment.base import BaseEnv
 from infrastructure.environment.models.jwt import JWT
 from infrastructure.environment.models.llm import LLMClient

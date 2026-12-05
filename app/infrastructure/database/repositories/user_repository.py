@@ -5,11 +5,11 @@ from sqlalchemy import select
 
 from domain.ports import UserRepository
 from domain.errors import UserAlreadyExistsError
+from domain.exceptions import DatabaseException
 from domain.entities.user import User
 from domain.value_objects import Email, Username
 from infrastructure.logger import get_logger
 from infrastructure.factories import DBSessionFactory
-from infrastructure.exceptions import DatabaseException
 from infrastructure.error_handling import handle_database_errors
 from infrastructure.database.models.user_model import UserModel
 
