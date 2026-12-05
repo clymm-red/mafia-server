@@ -148,6 +148,8 @@ Tests replace ports through the `container_factory` fixture.
 - Long-running game loops live in `GameManagerService`. They keep tasks,
   queues and events in memory, so state is per-process and the app is not
   horizontally scalable as-is.
+- `GameLockService` serializes read-modify-save operations per `game_id`
+  inside one process; it does not provide cross-process locking.
 
 ### Current deviations (tech debt)
 

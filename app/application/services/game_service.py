@@ -12,6 +12,7 @@ from domain.logging import get_logger
 from domain.entities import Game, Lobby, Player
 from domain.services import RoleDistributionService
 from domain.value_objects import RoleSet
+from application.services.game_lock_service import GameLockService
 
 
 logger = get_logger(f"{__name__}.GameService", 10)
@@ -28,11 +29,13 @@ class GameService:
         lobby_repository: LobbyRepository,
         role_distribution_service: RoleDistributionService,
         room_token_repository: RoomTokenRepository,
+        game_lock_service: GameLockService,
     ):
         self._game_repository = game_repository
         self._lobby_repository = lobby_repository
         self._role_distribution_service = role_distribution_service
         self._room_token_repository = room_token_repository
+        self._game_lock_service = game_lock_service
         self._night_role_action_order = [
             Role.PROSTITUTE,
             Role.MAFIA_MEMBER,
@@ -91,12 +94,13 @@ class GameService:
         Обрабатывает ночной ход игрока
         """
         logger.debug(f"process_role_action {room_id}")
-        game = await self.get_game_by_id(room_id)
-        if not target_id:
-            raise GameTargetRequiredError()
-        result = await game.process_role_action(actor_id, target_id)
-        await self.save_game(game)
-        return result if isinstance(result, bool) else None
+        async with self._game_lock_service.acquire(room_id):
+            game = await self.get_game_by_id(room_id)
+            if not target_id:
+                raise GameTargetRequiredError()
+            result = await game.process_role_action(actor_id, target_id)
+            await self.save_game(game)
+            return result if isinstance(result, bool) else None
 
     async def process_vote(
         self,
@@ -108,11 +112,12 @@ class GameService:
         Обрабатывает голос игрока
         """
         logger.debug(f"process_vote {room_id}")
-        game = await self.get_game_by_id(room_id)
-        if not target_id:
-            raise GameTargetRequiredError()
-        await game.process_vote(actor_id, target_id)
-        return await self.save_game(game)
+        async with self._game_lock_service.acquire(room_id):
+            game = await self.get_game_by_id(room_id)
+            if not target_id:
+                raise GameTargetRequiredError()
+            await game.process_vote(actor_id, target_id)
+            return await self.save_game(game)
 
     async def get_game_by_id(self, game_id: str) -> Game:
         """
@@ -126,8 +131,9 @@ class GameService:
 
     async def delete_game(self, game_id: str):
         logger.debug(f"delete_game ({game_id})")
-        await self._game_repository.delete_game(game_id)
-        await self._room_token_repository.delete_for_room(game_id)
+        async with self._game_lock_service.acquire(game_id):
+            await self._game_repository.delete_game(game_id)
+            await self._room_token_repository.delete_for_room(game_id)
 
     async def get_night_action_player_groups(
         self, game: Game
@@ -151,31 +157,34 @@ class GameService:
 
         return dict(action_order)
 
-    async def proceed_next_stage(self, game: Game) -> Game:
-        prev_stage = game.game_stage
-        game.game_stage = await game.get_next_stage()
+    async def proceed_next_stage(self, game_id: str) -> Game:
+        async with self._game_lock_service.acquire(game_id):
+            game = await self.get_game_by_id(game_id)
+            prev_stage = game.game_stage
+            game.game_stage = await game.get_next_stage()
 
-        if game.game_stage == GameStage.DAY_TALK:
-            game.round_count += 1
-            logger.debug(f"round count incremented {game.round_count}")
+            if game.game_stage == GameStage.DAY_TALK:
+                game.round_count += 1
+                logger.debug(f"round count incremented {game.round_count}")
 
-        logger.debug(
-            f"############## proceed_next_stage ({game.id}) "
-            f"from {prev_stage} to {game.game_stage}"
-        )
+            logger.debug(
+                f"############## proceed_next_stage ({game.id}) "
+                f"from {prev_stage} to {game.game_stage}"
+            )
 
-        await self.save_game(game)
-        return game
+            await self.save_game(game)
+            return game
 
     async def leave_game(self, game_id: str, player_user_id: UUID):
         logger.debug(f"leave_game ({game_id}, {player_user_id}")
-        game_deleted = await self._game_repository.remove_player(
-            game_id=game_id, player_user_id=str(player_user_id)
-        )
-        if game_deleted:
-            await self._room_token_repository.delete_for_room(game_id)
-        else:
-            await self._room_token_repository.delete(player_user_id)
+        async with self._game_lock_service.acquire(game_id):
+            game_deleted = await self._game_repository.remove_player(
+                game_id=game_id, player_user_id=str(player_user_id)
+            )
+            if game_deleted:
+                await self._room_token_repository.delete_for_room(game_id)
+            else:
+                await self._room_token_repository.delete(player_user_id)
 
     async def get_most_voted_players(self, game: Game) -> list[Player]:
         logger.debug(f"get_most_voted_players ({game.id})")

@@ -16,6 +16,7 @@ from application.services import (
     JWTService,
     GameService,
     UserService,
+    GameLockService,
     SecurityService,
     GameManagerService,
     RoomWebSocketService,
@@ -127,18 +128,24 @@ class ApplicationProvider(Provider):
         return UploadUserAvatarUseCase(avatar_repo)
 
     @provide(scope=Scope.APP)
+    def game_lock_service(self) -> GameLockService:
+        return GameLockService()
+
+    @provide(scope=Scope.APP)
     def game_service(
         self,
         game_repo: GameRepository,
         lobby_repo: LobbyRepository,
         role_distribution: RoleDistributionService,
         room_token_repository: RoomTokenRepository,
+        game_lock_service: GameLockService,
     ) -> GameService:
         return GameService(
             game_repo,
             lobby_repo,
             role_distribution,
             room_token_repository,
+            game_lock_service,
         )
 
     @provide(scope=Scope.APP)
@@ -148,12 +155,14 @@ class ApplicationProvider(Provider):
         websocket_manager: WebSocketNotifier,
         commentator_service: CommentatorService,
         event_bus: EventBus,
+        game_lock_service: GameLockService,
     ) -> GameManagerService:
         return GameManagerService(
             game_service,
             websocket_manager,
             commentator_service,
             event_bus,
+            game_lock_service,
         )
 
     @provide(scope=Scope.APP)

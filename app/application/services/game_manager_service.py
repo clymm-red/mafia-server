@@ -34,6 +34,7 @@ from domain.entities import Game, Player
 from domain.exceptions import DomainException
 from domain.value_objects import PlayerRef, GamePlayerState
 from application.services.game_service import GameService
+from application.services.game_lock_service import GameLockService
 from application.services.commentator_service import CommentatorService
 
 
@@ -64,11 +65,13 @@ class GameManagerService:
         websocket_manager: WebSocketNotifier,
         commentator: CommentatorService,
         event_bus: EventBus,
+        game_lock_service: GameLockService,
     ):
         self._game_service = game_service
         self._websocket_manager = websocket_manager
         self._commentator = commentator
         self._event_bus = event_bus
+        self._game_lock_service = game_lock_service
 
         self._active_game_loops: dict[str, asyncio.Task] = {}
         """game_id -> game_loop (Task)"""
@@ -418,7 +421,7 @@ class GameManagerService:
             await self._websocket_manager.clear_last_action_request_event(
                 game.id, player.user.id
             )
-        game = await self._game_service.proceed_next_stage(game)
+        game = await self._game_service.proceed_next_stage(game.id)
         logger.info(str(game))
         await self.wakeup_game_loop(game.id)
 
@@ -512,10 +515,10 @@ class GameManagerService:
                     )
                 )
 
-        game = await self._game_service.get_game_by_id(game_id)
-        died_players = await game.resolve_night_stage()
-
-        game = await self._game_service.save_game(game)
+        async with self._game_lock_service.acquire(game_id):
+            game = await self._game_service.get_game_by_id(game_id)
+            died_players = await game.resolve_night_stage()
+            game = await self._game_service.save_game(game)
         if died_players:
             died_usernames = ", ".join(
                 player.user.username for player in died_players
@@ -547,7 +550,7 @@ class GameManagerService:
                 recipients=[player.user.id for player in died_players],
             )
         )
-        game = await self._game_service.proceed_next_stage(game)
+        game = await self._game_service.proceed_next_stage(game.id)
 
         players_info = [
             f"{player.user.username}   {player.is_alive}   {player.status_list}"
@@ -650,9 +653,12 @@ class GameManagerService:
 
                 random_target = random.choice(possible_targets)
                 candidate_id = random_target.user.id
-                game = await self._game_service.get_game_by_id(game.id)
-                await game.process_vote(player.user.id, random_target.user.id)
-                game = await self._game_service.save_game(game)
+                async with self._game_lock_service.acquire(game.id):
+                    game = await self._game_service.get_game_by_id(game.id)
+                    await game.process_vote(
+                        player.user.id, random_target.user.id
+                    )
+                    game = await self._game_service.save_game(game)
 
             except AttributeError:
                 continue
@@ -709,8 +715,10 @@ class GameManagerService:
                 f"День {game.round_count} Голосование "
                 f"{game.game_stage.value} Второй этап",
             )
-            await game.clear_players_votes()
-            await self._game_service.save_game(game)
+            async with self._game_lock_service.acquire(game.id):
+                game = await self._game_service.get_game_by_id(game.id)
+                await game.clear_players_votes()
+                await self._game_service.save_game(game)
             await self.conduct_day_vote_stage(game.id, vote_timeout, most_voted)
 
         elif len(most_voted) > 1 and second_stage_candidates:
@@ -727,8 +735,10 @@ class GameManagerService:
                 )
             )
         else:
-            lynched_player = await game.resolve_voting_stage()
-            game = await self._game_service.save_game(game)
+            async with self._game_lock_service.acquire(game.id):
+                game = await self._game_service.get_game_by_id(game.id)
+                lynched_player = await game.resolve_voting_stage()
+                game = await self._game_service.save_game(game)
             lynched_player_ref = _to_player_ref(lynched_player)
             await self._event_bus.publish(
                 PlayerLynchedEvent(
@@ -761,7 +771,7 @@ class GameManagerService:
                 )
             )
 
-        game = await self._game_service.proceed_next_stage(game)
+        game = await self._game_service.proceed_next_stage(game.id)
         logger.info(str(game))
         await self.wakeup_game_loop(game.id)
 
