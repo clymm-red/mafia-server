@@ -29,10 +29,10 @@ from domain.events import (
     RoleActionResultSentEvent,
     VoteCandidatesAnnouncedEvent,
 )
+from domain.logging import get_logger
 from domain.entities import Game, Player
 from domain.exceptions import DomainException
 from domain.value_objects import PlayerRef, GamePlayerState
-from infrastructure.logger import get_logger
 from application.services.game_service import GameService
 from application.services.commentator_service import CommentatorService
 

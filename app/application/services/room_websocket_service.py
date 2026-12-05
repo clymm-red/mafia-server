@@ -5,9 +5,9 @@ from domain.ports import (
     WebSocketTransport,
 )
 from domain.events import UserConnectedEvent, UserDisconnectedEvent
+from domain.logging import get_logger
 from application.dto import RoomSessionDTO
 from domain.value_objects import UserRef, Username
-from infrastructure.logger import get_logger
 
 
 logger = get_logger(f"{__name__}.RoomWebSocketService")

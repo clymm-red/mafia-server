@@ -6,18 +6,18 @@ from datetime import UTC, datetime, timedelta
 import jwt
 
 from domain.errors import InvalidTokenError
+from domain.logging import get_logger
 from application.dto import IssuedRoomTokenDTO
-from infrastructure.logger import get_logger
-from infrastructure.environment import env
+from application.config import JWTSettings
 
 
 logger = get_logger(f"{__name__}.JWTService", 10)
 
 
 class JWTService:
-    def __init__(self):
-        self._secret_key = env.jwt.secret_key
-        self._algorithm = env.jwt.algorithm
+    def __init__(self, settings: JWTSettings):
+        self._secret_key = settings.secret_key
+        self._algorithm = settings.algorithm
 
     async def create_access_token(
         self, jwt_claims: dict[str, Any], expires_in_minutes: int

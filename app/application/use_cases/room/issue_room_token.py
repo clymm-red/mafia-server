@@ -2,9 +2,9 @@ from uuid import UUID
 
 from domain.ports import RoomTokenRepository
 from domain.errors import RoomAccessDeniedError
+from domain.logging import get_logger
 from application.dto import IssuedRoomTokenDTO
 from application.services import JWTService, UserService
-from infrastructure.logger import get_logger
 
 
 logger = get_logger(f"{__name__}.IssueRoomTokenUseCase")

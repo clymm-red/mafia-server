@@ -8,10 +8,10 @@ from domain.ports import (
     RoomTokenRepository,
 )
 from domain.errors import GameNotFoundError, GameTargetRequiredError
+from domain.logging import get_logger
 from domain.entities import Game, Lobby, Player
 from domain.services import RoleDistributionService
 from domain.value_objects import RoleSet
-from infrastructure.logger import get_logger
 
 
 logger = get_logger(f"{__name__}.GameService", 10)

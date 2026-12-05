@@ -1,8 +1,8 @@
 from uuid import UUID
 
+from domain.logging import get_logger
 from application.dto import UserRoomDTO
 from application.services import UserService
-from infrastructure.logger import get_logger
 
 
 logger = get_logger(f"{__name__}.GetUserRoomUseCase")

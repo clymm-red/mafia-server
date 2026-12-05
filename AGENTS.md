@@ -154,9 +154,6 @@ Tests replace ports through the `container_factory` fixture.
 
 The code does not yet fully follow the dependency rule:
 
-- `domain` imports `infrastructure.logger`.
-- `application` still imports `infrastructure.logger`,
-  `infrastructure.exceptions` and the global `env` (`JWTService`).
 - Factories and `LobbyExpiryListener` accept raw Redis/S3 clients instead of
   ports.
 
@@ -243,7 +240,9 @@ contract; never rename them without updating the client and
   internal details. Wrap library failures in `DatabaseException`,
   `CacheException`, `StorageException`, `LLMException`, etc.; never leak
   SQLAlchemy/Redis/S3/OpenAI exceptions outward.
-- Use `infrastructure.logger.get_logger`; do not add new `print` calls.
+- `domain` and `application` use `domain.logging.get_logger`; `infrastructure`
+  imports it from there too, so the `Logger` port has a single facade. Do not
+  add new `print` calls.
 - Naming: modules and functions `snake_case`, classes `PascalCase`, enums
   `StrEnum` with `UPPER_CASE` members.
 - Imports resolve from the `app` root (`pythonpath = ["app"]` in pytest). Use

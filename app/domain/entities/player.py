@@ -8,8 +8,8 @@ from domain.errors import (
     VotedUntargetableError,
     VotedDisabledTargetError,
 )
+from domain.logging import get_logger
 from domain.entities.user import User
-from infrastructure.logger import get_logger
 
 
 logger = get_logger(__name__)

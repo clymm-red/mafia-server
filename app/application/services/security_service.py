@@ -1,8 +1,8 @@
 from pwdlib import PasswordHash
 
+from domain.logging import get_logger
 from application.dto import TokenPairDTO
 from application.services import JWTService
-from infrastructure.logger import get_logger
 
 
 logger = get_logger(f"{__name__}.SecurityService")

@@ -1,9 +1,9 @@
 from domain.ports import UserRepository
 from domain.errors import InvalidTokenError
+from domain.logging import get_logger
 from application.dto import AuthenticatedUserDTO
 from application.mappers import to_authenticated_user_dto
 from application.services import JWTService
-from infrastructure.logger import get_logger
 
 
 logger = get_logger(f"{__name__}.GetCurrentUserUseCase")

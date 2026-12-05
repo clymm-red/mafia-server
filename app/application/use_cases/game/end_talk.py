@@ -5,7 +5,7 @@ from domain.errors import (
     UnexpectedGameStageError,
     GameParticipantNotFoundError,
 )
-from infrastructure.logger import get_logger
+from domain.logging import get_logger
 from application.services.game_service import GameService
 from application.services.game_manager_service import GameManagerService
 

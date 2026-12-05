@@ -8,8 +8,8 @@ from domain.errors import (
     LobbyParticipantNotFoundError,
 )
 from domain.events import UserKickedEvent
+from domain.logging import get_logger
 from domain.value_objects import UserRef
-from infrastructure.logger import get_logger
 
 
 logger = get_logger(f"{__name__}.KickLobbyUserUseCase")

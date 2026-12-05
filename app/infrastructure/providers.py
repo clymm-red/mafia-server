@@ -16,12 +16,14 @@ from domain.ports import (
     WebSocketNotifier,
     RoomTokenRepository,
 )
+from application.config import JWTSettings
 from infrastructure.factories import (
     S3ClientFactory,
     DBSessionFactory,
     RedisClientFactory,
 )
 from infrastructure.websocket import WebSocketManager
+from infrastructure.environment import env
 from infrastructure.s3.repositories import S3ObjectStorage
 from infrastructure.redis.repositories import (
     RedisGameRepository,
@@ -44,6 +46,13 @@ from infrastructure.websocket.lobby_expiry_listener import LobbyExpiryListener
 
 
 class InfrastructureProvider(Provider):
+    @provide(scope=Scope.APP)
+    def jwt_settings(self) -> JWTSettings:
+        return JWTSettings(
+            secret_key=env.jwt.secret_key,
+            algorithm=env.jwt.algorithm,
+        )
+
     @provide(scope=Scope.APP)
     def websocket_manager(self) -> WebSocketManager:
         return WebSocketManager()

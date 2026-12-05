@@ -1,4 +1,5 @@
-from .llm import LLMException
+from domain.exceptions import LLMException
+
 from .cache import CacheException
 from .storage import StorageException
 from .database import DatabaseException

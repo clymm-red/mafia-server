@@ -1,8 +1,10 @@
 import sys
 import json
 import logging
-from typing import Any, Literal
+from typing import Any
 from datetime import UTC, datetime
+
+from domain.logging import get_logger
 
 
 _HANDLER_NAME = "mafia-log"
@@ -176,10 +178,8 @@ def _configure_logging() -> None:
 _configure_logging()
 
 
-def get_logger(
-    name: str,
-    level: Literal[10, 20, 30, 40, 50] = 20,
-) -> logging.Logger:
-    logger = logging.getLogger(name)
-    logger.setLevel(level)
-    return logger
+__all__ = [
+    "JsonFormatter",
+    "TextFormatter",
+    "get_logger",
+]

@@ -1,6 +1,6 @@
 from domain.ports import LLMClient
-from infrastructure.logger import get_logger
-from infrastructure.exceptions import LLMException
+from domain.logging import get_logger
+from domain.exceptions import LLMException
 
 
 logger = get_logger(f"{__name__}.CommentatorService")

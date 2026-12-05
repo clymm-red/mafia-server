@@ -1,3 +1,5 @@
+from domain.logging import Logger
+
 from .event_bus import EventBus
 from .llm_client import LLMClient
 from .object_storage import ObjectStorage
@@ -21,6 +23,7 @@ __all__ = [
     "GameRepository",
     "LLMClient",
     "LobbyRepository",
+    "Logger",
     "ObjectStorage",
     "RoomTokenRepository",
     "RoomTokenState",

@@ -8,9 +8,9 @@ from domain.errors import (
     RoomSessionInvalidError,
     RoomSessionReplacedError,
 )
+from domain.logging import get_logger
 from application.dto import RoomSessionDTO
 from application.services import JWTService, UserService
-from infrastructure.logger import get_logger
 
 
 logger = get_logger(f"{__name__}.AuthenticateRoomTokenUseCase")

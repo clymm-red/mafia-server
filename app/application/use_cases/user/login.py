@@ -1,8 +1,8 @@
 from domain.ports import UserRepository
 from domain.errors import InvalidCredentialsError
+from domain.logging import get_logger
 from application.dto import TokenPairDTO
 from application.services import SecurityService
-from infrastructure.logger import get_logger
 
 
 logger = get_logger(f"{__name__}.LoginUseCase")

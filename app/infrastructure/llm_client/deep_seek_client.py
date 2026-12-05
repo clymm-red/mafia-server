@@ -1,8 +1,8 @@
 from openai import AsyncOpenAI, OpenAIError
 
 from domain.ports import LLMClient
+from domain.exceptions import LLMException
 from infrastructure.logger import get_logger
-from infrastructure.exceptions import LLMException
 from infrastructure.environment import env
 
 

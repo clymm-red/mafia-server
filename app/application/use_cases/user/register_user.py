@@ -1,12 +1,12 @@
 from uuid import uuid4
 
 from domain.ports import UserRepository
+from domain.logging import get_logger
 from application.dto import RegisterUserResult
 from domain.entities import User
 from application.mappers import to_authenticated_user_dto
 from application.services import SecurityService
 from domain.value_objects import Email, Username
-from infrastructure.logger import get_logger
 
 
 logger = get_logger(f"{__name__}.RegisterUserUseCase")

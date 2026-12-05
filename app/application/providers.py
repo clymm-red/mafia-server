@@ -11,6 +11,7 @@ from domain.ports import (
     RoomTokenRepository,
 )
 from domain.services import RoleDistributionService
+from application.config import JWTSettings
 from application.services import (
     JWTService,
     GameService,
@@ -46,8 +47,8 @@ from application.services.commentator_service import CommentatorService
 
 class ApplicationProvider(Provider):
     @provide(scope=Scope.REQUEST)
-    def jwt_service(self) -> JWTService:
-        return JWTService()
+    def jwt_service(self, settings: JWTSettings) -> JWTService:
+        return JWTService(settings)
 
     @provide(scope=Scope.REQUEST)
     def login_use_case(

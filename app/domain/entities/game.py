@@ -9,8 +9,8 @@ from domain.enums import (
     PlayerStatus,
 )
 from domain.errors import GameParticipantNotFoundError
+from domain.logging import get_logger
 from domain.entities.user import User
-from infrastructure.logger import get_logger
 from domain.entities.player import Player
 
 

@@ -2,9 +2,9 @@ from random import shuffle
 
 from domain.enums import Role
 from domain.errors import GameSetupError, InvalidRoleSetError
+from domain.logging import get_logger
 from domain.entities.user import User
 from domain.value_objects import RoleSet
-from infrastructure.logger import get_logger
 from domain.entities.player import (
     Doctor,
     Player,

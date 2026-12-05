@@ -1,8 +1,8 @@
 from uuid import UUID
 
 from domain.ports import AvatarRepository
+from domain.logging import get_logger
 from domain.entities import AvatarContent
-from infrastructure.logger import get_logger
 
 
 logger = get_logger(f"{__name__}.GetUserAvatarUseCase")
