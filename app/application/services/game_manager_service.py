@@ -325,6 +325,23 @@ class GameManagerService:
         finally:
             logger.info(f"Game process {game_id} finished")
 
+    async def _skip_bot_talk(self, game: Game, player: Player) -> None:
+        player_ref = _to_player_ref(player)
+        await self._event_bus.publish(
+            TalkStartedEvent(
+                game_id=game.id,
+                text=f"Игрок {player.user.username} пропускает обсуждение",
+                player=player_ref,
+            )
+        )
+        await self._event_bus.publish(
+            TalkEndedEvent(
+                game_id=game.id,
+                text=f"Ход игрока {player.user.username} завершён",
+                player=player_ref,
+            )
+        )
+
     async def conduct_day_talk_stage(
         self, game_id: str, talk_timeout: int = 90
     ) -> None:
@@ -354,26 +371,7 @@ class GameManagerService:
             )
 
             if player.user.is_bot:
-                await self._event_bus.publish(
-                    TalkStartedEvent(
-                        game_id=game.id,
-                        text=(
-                            f"Игрок {player.user.username} "
-                            "пропускает обсуждение"
-                        ),
-                        player=_to_player_ref(player),
-                    )
-                )
-                await self._event_bus.publish(
-                    TalkEndedEvent(
-                        game_id=game.id,
-                        text=(
-                            f"Игрок {player.user.username} "
-                            "пропускает обсуждение"
-                        ),
-                        player=_to_player_ref(player),
-                    )
-                )
+                await self._skip_bot_talk(game, player)
                 continue
 
             await self._event_bus.publish(
