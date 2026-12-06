@@ -54,6 +54,8 @@ class StartLobbyGameUseCase:
             )
 
         for participant in lobby.participants:
+            if participant.is_bot:
+                continue
             connection = await self._websocket_manager.get_room_connection(
                 lobby_id, participant.id
             )

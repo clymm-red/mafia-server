@@ -17,6 +17,7 @@ class GamePlayerPayload(BasePayload):
     name: str
     email: str
     is_alive: bool
+    is_bot: bool = False
 
 
 class GameStateSentPayload(BasePayload):

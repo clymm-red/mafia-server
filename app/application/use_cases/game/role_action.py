@@ -55,5 +55,5 @@ class RoleActionUseCase:
         await self._game_manager.set_event(
             game_id,
             f"{GameAction.ROLE_ACTION}|"
-            f"{result if isinstance(result, bool) else ''}",
+            f"{result if isinstance(result, bool) else ''}|{target_id}",
         )

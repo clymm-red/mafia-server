@@ -71,6 +71,7 @@ def _to_player_payload(state: GamePlayerState) -> GamePlayerPayload:
         name=state.username,
         email=state.email,
         is_alive=state.is_alive,
+        is_bot=state.is_bot,
     )
 
 

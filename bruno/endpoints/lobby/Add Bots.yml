@@ -1,0 +1,26 @@
+info:
+  name: Add Bots
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: http://127.0.0.1:8080/lobbies/:lobby_id/bots
+  params:
+    - name: lobby_id
+      value: ""
+      type: path
+  body:
+    type: json
+    data: |-
+      {
+        "count": 1
+      }
+  auth:
+    type: bearer
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

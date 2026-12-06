@@ -24,11 +24,13 @@ from .lobby import (
     CreateLobbyUseCase,
     GetAllLobbiesUseCase,
     KickLobbyUserUseCase,
+    AddBotsToLobbyUseCase,
     StartLobbyGameUseCase,
 )
 
 
 __all__ = [
+    "AddBotsToLobbyUseCase",
     "AuthenticateRoomTokenUseCase",
     "CreateLobbyUseCase",
     "EndTalkUseCase",

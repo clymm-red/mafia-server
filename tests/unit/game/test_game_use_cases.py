@@ -56,7 +56,7 @@ def test_role_action_sets_event_with_result() -> None:
             actor_id, "game-1", target_id
         )
         game_manager.set_event.assert_awaited_once_with(
-            "game-1", f"{GameAction.ROLE_ACTION}|True"
+            "game-1", f"{GameAction.ROLE_ACTION}|True|{target_id}"
         )
 
     asyncio.run(scenario())

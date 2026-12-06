@@ -5,9 +5,11 @@ from .create_lobby import CreateLobbyUseCase
 from .get_all_lobbies import GetAllLobbiesUseCase
 from .kick_lobby_user import KickLobbyUserUseCase
 from .start_lobby_game import StartLobbyGameUseCase
+from .add_bots_to_lobby import AddBotsToLobbyUseCase
 
 
 __all__ = [
+    "AddBotsToLobbyUseCase",
     "CreateLobbyUseCase",
     "GetAllLobbiesUseCase",
     "GetLobbyUseCase",

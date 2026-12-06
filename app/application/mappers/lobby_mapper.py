@@ -8,6 +8,7 @@ def to_user_dto(user: User) -> UserDTO:
         id=user.id,
         name=str(user.username),
         email=str(user.email),
+        is_bot=user.is_bot,
     )
 
 

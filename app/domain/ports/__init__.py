@@ -2,6 +2,8 @@ from domain.logging import Logger
 
 from .event_bus import EventBus
 from .llm_client import LLMClient
+from .bot_llm_client import BotLLMClient
+from .bot_repository import BotRepository
 from .object_storage import ObjectStorage
 from .game_repository import GameRepository
 from .user_repository import UserRepository
@@ -18,6 +20,8 @@ from .room_token_repository import RoomTokenState, RoomTokenRepository
 
 __all__ = [
     "AvatarRepository",
+    "BotLLMClient",
+    "BotRepository",
     "ConnectStatus",
     "EventBus",
     "GameRepository",

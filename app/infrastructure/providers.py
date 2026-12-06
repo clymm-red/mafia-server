@@ -8,6 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from domain.ports import (
     EventBus,
     LLMClient,
+    BotLLMClient,
+    BotRepository,
     ObjectStorage,
     GameRepository,
     UserRepository,
@@ -26,12 +28,14 @@ from infrastructure.websocket import WebSocketManager
 from infrastructure.environment import env
 from infrastructure.s3.repositories import S3ObjectStorage
 from infrastructure.redis.repositories import (
+    RedisBotRepository,
     RedisGameRepository,
     RedisLobbyRepository,
     RedisRoomTokenRepository,
 )
 from infrastructure.websocket.event_bus import WebSocketEventBus
 from infrastructure.database.repositories import (
+    CompositeUserRepository,
     SqlAlchemyUserRepository,
     SqlAlchemyAvatarRepository,
 )
@@ -95,8 +99,16 @@ class InfrastructureProvider(Provider):
         return LobbyExpiryListener(redis, event_bus)
 
     @provide(scope=Scope.APP)
-    def llm_client_manager(self) -> LLMClient:
+    def deep_seek_client(self) -> DeepSeekClient:
         return DeepSeekClient()
+
+    @provide(scope=Scope.APP)
+    def llm_client_manager(self, client: DeepSeekClient) -> LLMClient:
+        return client
+
+    @provide(scope=Scope.APP)
+    def bot_llm_client(self, client: DeepSeekClient) -> BotLLMClient:
+        return client
 
     # F A C T O R I E S
     @provide(scope=Scope.APP)
@@ -142,10 +154,24 @@ class InfrastructureProvider(Provider):
 
     # R E P O S I T O R I E S
     @provide(scope=Scope.APP)
-    def user_repository(
+    def sqlalchemy_user_repository(
         self, session_factory: DBSessionFactory
-    ) -> UserRepository:
+    ) -> SqlAlchemyUserRepository:
         return SqlAlchemyUserRepository(session_factory)
+
+    @provide(scope=Scope.APP)
+    def bot_repository(self, redis: Redis) -> BotRepository:
+        return RedisBotRepository(redis)
+
+    @provide(scope=Scope.APP)
+    def user_repository(
+        self,
+        sqlalchemy_user_repository: SqlAlchemyUserRepository,
+        bot_repository: BotRepository,
+    ) -> UserRepository:
+        return CompositeUserRepository(
+            sqlalchemy_user_repository, bot_repository
+        )
 
     @provide(scope=Scope.REQUEST)
     def avatar_repository(

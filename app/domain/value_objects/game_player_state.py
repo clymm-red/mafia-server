@@ -10,3 +10,4 @@ class GamePlayerState(PlayerRef):
 
     email: Email
     is_alive: bool
+    is_bot: bool = False

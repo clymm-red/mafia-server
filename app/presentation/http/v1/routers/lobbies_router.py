@@ -10,6 +10,7 @@ from application.use_cases import (
     CreateLobbyUseCase,
     GetAllLobbiesUseCase,
     KickLobbyUserUseCase,
+    AddBotsToLobbyUseCase,
     StartLobbyGameUseCase,
 )
 from presentation.http.v1.mappers import to_lobby_response
@@ -18,6 +19,7 @@ from presentation.http.v1.requests import (
     LobbyStart,
     CurrentUser,
     LobbyCreate,
+    LobbyAddBots,
 )
 from presentation.http.v1.responses import (
     LobbyResponse,
@@ -136,3 +138,18 @@ async def kick_lobby_user(
     await use_case.execute(lobby_id, current_user.id, req.target_id)
 
     return LobbyKickResponse(user_id=req.target_id)
+
+
+@lobbies_router.post(
+    "/{lobby_id}/bots",
+    response_model=LobbyResponse,
+)
+@inject
+async def add_bots_to_lobby(
+    lobby_id: str,
+    req: LobbyAddBots,
+    use_case: FromDishka[AddBotsToLobbyUseCase],
+    current_user: FromDishka[CurrentUser],
+) -> LobbyResponse:
+    lobby = await use_case.execute(lobby_id, current_user.id, req.count)
+    return to_lobby_response(lobby)

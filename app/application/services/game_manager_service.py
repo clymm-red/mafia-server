@@ -9,7 +9,11 @@ from domain.enums import (
     PlayerStatus,
 )
 from domain.ports import EventBus, WebSocketNotifier
-from domain.errors import GameAlreadyStartedError, UnexpectedGameActionError
+from domain.errors import (
+    DomainError,
+    GameAlreadyStartedError,
+    UnexpectedGameActionError,
+)
 from domain.events import (
     VoteCastEvent,
     TalkEndedEvent,
@@ -33,6 +37,7 @@ from domain.logging import get_logger
 from domain.entities import Game, Player
 from domain.exceptions import DomainException
 from domain.value_objects import PlayerRef, GamePlayerState
+from application.services.bot_service import BotService
 from application.services.game_service import GameService
 from application.services.game_lock_service import GameLockService
 from application.services.commentator_service import CommentatorService
@@ -51,6 +56,7 @@ def _to_player_state(player: Player) -> GamePlayerState:
         username=player.user.username,
         email=player.user.email,
         is_alive=player.is_alive,
+        is_bot=player.user.is_bot,
     )
 
 
@@ -66,12 +72,14 @@ class GameManagerService:
         commentator: CommentatorService,
         event_bus: EventBus,
         game_lock_service: GameLockService,
+        bot_service: BotService,
     ) -> None:
         self._game_service = game_service
         self._websocket_manager = websocket_manager
         self._commentator = commentator
         self._event_bus = event_bus
         self._game_lock_service = game_lock_service
+        self._bot_service = bot_service
 
         self._active_game_loops: dict[str, asyncio.Task] = {}
         """game_id -> game_loop (Task)"""
@@ -110,6 +118,8 @@ class GameManagerService:
         )
 
         for player in game.players:
+            if player.user.is_bot:
+                continue
             await self._websocket_manager.set_callback(
                 game.id, player.user.id, self.send_game_state
             )
@@ -305,6 +315,7 @@ class GameManagerService:
 
             logger.info("del game data")
             await self._game_service.delete_game(game_id)
+            self._bot_service.forget_game(game_id)
             logger.info("del game data - DONE")
 
             logger.info(f"Game {game_id} loop successfully cleaned up")
@@ -336,22 +347,45 @@ class GameManagerService:
             if not game.players[i].is_alive:
                 continue
 
+            player = game.players[i]
             logger.debug(
-                f"talks {game.players[i].user.username} "
-                f"{game.players[i].is_alive}"
+                f"talks {player.user.username} "
+                f"{player.is_alive} bot {player.user.is_bot}"
             )
+
+            if player.user.is_bot:
+                await self._event_bus.publish(
+                    TalkStartedEvent(
+                        game_id=game.id,
+                        text=(
+                            f"Игрок {player.user.username} "
+                            "пропускает обсуждение"
+                        ),
+                        player=_to_player_ref(player),
+                    )
+                )
+                await self._event_bus.publish(
+                    TalkEndedEvent(
+                        game_id=game.id,
+                        text=(
+                            f"Игрок {player.user.username} "
+                            "пропускает обсуждение"
+                        ),
+                        player=_to_player_ref(player),
+                    )
+                )
+                continue
+
             await self._event_bus.publish(
                 TalkStartedEvent(
                     game_id=game.id,
                     # text=f"Говорит игрок {game.players[i].user.username}",
                     text=await self._commentator.comment(
                         "TalkStarted",
-                        example=(
-                            f"Говорит игрок {game.players[i].user.username}"
-                        ),
+                        example=(f"Говорит игрок {player.user.username}"),
                         extra_data={"action_request_type": "speech"},
                     ),
-                    player=_to_player_ref(game.players[i]),
+                    player=_to_player_ref(player),
                 )
             )
             await self._event_bus.publish(
@@ -366,13 +400,13 @@ class GameManagerService:
                         },
                     ),
                     timeout=talk_timeout,
-                    recipients=[game.players[i].user.id],
+                    recipients=[player.user.id],
                 )
             )
-            logger.debug(f"invite sent to {game.players[i].user.id}")
+            logger.debug(f"invite sent to {player.user.id}")
             event_listener = self._game_event_listeners[game.id]
             try:
-                event, _ = await asyncio.wait_for(
+                event, _, _ = await asyncio.wait_for(
                     self.wait_for_event(
                         event_listener=event_listener,
                         expected_event=GameAction.END_TALK,
@@ -380,9 +414,7 @@ class GameManagerService:
                     timeout=talk_timeout,
                 )
                 if event == GameAction.LEAVE:
-                    await self._game_service.leave_game(
-                        game.id, game.players[i].user.id
-                    )
+                    await self._game_service.leave_game(game.id, player.user.id)
                     logger.debug(event_listener)
 
                 elif event != GameAction.END_TALK:
@@ -395,8 +427,7 @@ class GameManagerService:
 
             except TimeoutError:
                 logger.warning(
-                    f"Игрок {game.players[i].user.username} закончил "
-                    "говорить (timeout)"
+                    f"Игрок {player.user.username} закончил говорить (timeout)"
                 )
             finally:
                 await self._event_bus.publish(
@@ -409,14 +440,12 @@ class GameManagerService:
                         text=await self._commentator.comment(
                             GameAction.END_TALK,
                             example=(
-                                f"Игрок {game.players[i].user.username} "
+                                f"Игрок {player.user.username} "
                                 "закончил говорить"
                             ),
-                            extra_data={
-                                "player": game.players[i].user.username
-                            },
+                            extra_data={"player": player.user.username},
                         ),
-                        player=_to_player_ref(game.players[i]),
+                        player=_to_player_ref(player),
                     )
                 )
         for player in game.players:
@@ -440,6 +469,7 @@ class GameManagerService:
             await self._game_service.get_night_action_player_groups(game)
         )
         action_order = self._game_night_role_aciton_orders[game_id]
+        mafia_target_id: UUID | None = None
         for role_name in action_order:
             if role_name not in player_role_groups:
                 logger.debug(f"{role_name} not in game {game_id}. skiping")
@@ -458,53 +488,74 @@ class GameManagerService:
                 )
             )
 
-            # only actor send message
             player_group = player_role_groups[role_name]
-            await self._event_bus.publish(
-                GameActionRequestedEvent(
-                    game_id=game_id,
-                    # text="Выберите свою цель",
-                    text=await self._commentator.comment(
-                        "GameActionRequested",
-                        example="Выберите цель действия",
-                        extra_data={"role": role_name.value},
-                    ),
-                    timeout=turn_timeout,
-                    recipients=[actor.user.id for actor in player_group],
-                )
-            )
+            humans = [actor for actor in player_group if not actor.user.is_bot]
+            bots = [actor for actor in player_group if actor.user.is_bot]
 
-            event_listener = self._game_event_listeners[game_id]
+            human_target_id: UUID | None = None
+
             try:
-                (event_type, extra_data) = await asyncio.wait_for(
-                    self.wait_for_event(
-                        event_listener=event_listener,
-                        expected_event=GameAction.ROLE_ACTION,
-                    ),
-                    timeout=turn_timeout,
-                )
-
-                if event_type == GameAction.LEAVE and extra_data:
-                    await self._game_service.leave_game(
-                        game.id, UUID(extra_data)
-                    )
-
-                if extra_data:
+                if humans:
+                    # only actors send message
                     await self._event_bus.publish(
-                        RoleActionResultSentEvent(
+                        GameActionRequestedEvent(
                             game_id=game_id,
-                            text=f"Результат проверки: {extra_data}",
-                            recipients=[
-                                actor.user.id for actor in player_group
-                            ],
+                            # text="Выберите свою цель",
+                            text=await self._commentator.comment(
+                                "GameActionRequested",
+                                example="Выберите цель действия",
+                                extra_data={"role": role_name.value},
+                            ),
+                            timeout=turn_timeout,
+                            recipients=[actor.user.id for actor in humans],
                         )
                     )
-                    logger.debug(event_listener)
+
+                    event_listener = self._game_event_listeners[game_id]
+                    event_data = await asyncio.wait_for(
+                        self.wait_for_event(
+                            event_listener=event_listener,
+                            expected_event=GameAction.ROLE_ACTION,
+                        ),
+                        timeout=turn_timeout,
+                    )
+                    (event_type, extra_data, target_id) = event_data
+
+                    if event_type == GameAction.LEAVE and extra_data:
+                        await self._game_service.leave_game(
+                            game.id, UUID(extra_data)
+                        )
+
+                    elif event_type == GameAction.ROLE_ACTION:
+                        if target_id:
+                            human_target_id = UUID(target_id)
+                        if role_name == Role.MAFIA_MEMBER:
+                            mafia_target_id = human_target_id
+                        if extra_data:
+                            await self._event_bus.publish(
+                                RoleActionResultSentEvent(
+                                    game_id=game_id,
+                                    text=f"Результат проверки: {extra_data}",
+                                    recipients=[
+                                        actor.user.id for actor in humans
+                                    ],
+                                )
+                            )
+                            logger.debug(event_listener)
 
             except TimeoutError:
                 logger.debug("RoleAction Timeout")
 
             finally:
+                if bots:
+                    mafia_target_id = await self._act_for_bots(
+                        game_id=game_id,
+                        role_name=role_name,
+                        bots=bots,
+                        human_target_id=human_target_id,
+                        mafia_target_id=mafia_target_id,
+                    )
+
                 await self._event_bus.publish(
                     RoleTurnEndedEvent(
                         game_id=game.id,
@@ -551,7 +602,11 @@ class GameManagerService:
                     example="Вы выбыли этой ночью",
                 ),
                 dead_players=dead_players_info,
-                recipients=[player.user.id for player in died_players],
+                recipients=[
+                    player.user.id
+                    for player in died_players
+                    if not player.user.is_bot
+                ],
             )
         )
         game = await self._game_service.proceed_next_stage(game.id)
@@ -563,6 +618,60 @@ class GameManagerService:
         logger.debug(f"after night {players_info}")
         logger.info(str(game))
         await self.wakeup_game_loop(game.id)
+
+    async def _act_for_bots(
+        self,
+        game_id: str,
+        role_name: Role,
+        bots: list[Player],
+        human_target_id: UUID | None,
+        mafia_target_id: UUID | None,
+    ) -> UUID | None:
+        """Выполняет ночные действия ботов одной ролевой группы."""
+        game = await self._game_service.get_game_by_id(game_id)
+
+        target_player: Player | None = None
+        preferred_id = mafia_target_id or human_target_id
+        if role_name in (Role.MAFIA_MEMBER, Role.MAFIA_DON):
+            if preferred_id is not None:
+                target_player = next(
+                    (
+                        player
+                        for player in game.players
+                        if player.user.id == preferred_id
+                    ),
+                    None,
+                )
+
+        if target_player is None:
+            target_player = await self._bot_service.choose_night_target(
+                game, bots[0]
+            )
+        if target_player is None:
+            return mafia_target_id
+
+        for bot in bots:
+            try:
+                result = await self._game_service.process_role_action(
+                    bot.user.id, game_id, target_player.user.id
+                )
+            except DomainError as exc:
+                logger.warning(
+                    f"Бот {bot.user.username} не смог совершить действие: {exc}"
+                )
+                continue
+
+            if isinstance(result, bool):
+                verdict = "мафия" if result else "не мафия"
+                self._bot_service.remember(
+                    game_id,
+                    bot.user.id,
+                    f"Проверка {target_player.user.username}: {verdict}",
+                )
+
+        if role_name == Role.MAFIA_MEMBER:
+            return target_player.user.id
+        return mafia_target_id
 
     async def conduct_day_vote_stage(
         self,
@@ -581,13 +690,17 @@ class GameManagerService:
             for player in game.players
         ]
         logger.debug(f"conduct_day_vote_stage: {players_info}")
+        candidate_ids: set[UUID] | None = None
         if second_stage_candidates:
-            for player in game.players:
-                if player.is_alive and player not in second_stage_candidates:
-                    player += PlayerStatus.UNTARGETABLE
+            candidate_ids = {
+                player.user.id for player in second_stage_candidates
+            }
 
         vote_order = await self._get_talk_order(game)
         for i in vote_order:
+            if candidate_ids:
+                self._mark_untargetable(game, candidate_ids)
+
             player = game.players[i]
             if not player.is_alive or player[PlayerStatus.DISABLED_PREV]:
                 continue
@@ -608,6 +721,40 @@ class GameManagerService:
                 )
             )
 
+            if player.user.is_bot:
+                target = await self._bot_service.choose_vote_target(
+                    game, player
+                )
+                if target is None:
+                    logger.warning(
+                        f"Бот {player.user.username} не выбрал цель голосования"
+                    )
+                    continue
+
+                try:
+                    game = await self._game_service.process_vote(
+                        player.user.id, game.id, target.user.id
+                    )
+                except DomainError as exc:
+                    logger.warning(
+                        f"Бот {player.user.username} не смог проголосовать: "
+                        f"{exc}"
+                    )
+                    continue
+
+                await self._event_bus.publish(
+                    VoteCastEvent(
+                        game_id=game.id,
+                        text=(
+                            f"Игрок {player.user.username} проголосовал за "
+                            f"{target.user.username}"
+                        ),
+                        player=_to_player_ref(player),
+                        target=_to_player_ref(target),
+                    )
+                )
+                continue
+
             # отправить персонально
             await self._event_bus.publish(
                 GameActionRequestedEvent(
@@ -625,17 +772,21 @@ class GameManagerService:
 
             # ождидать голос
             event_listener = self._game_event_listeners[game.id]
+            candidate_id: UUID | None = None
             try:
-                (event_type, target_id) = await asyncio.wait_for(
+                (event_type, target_id, _) = await asyncio.wait_for(
                     self.wait_for_event(
                         event_listener=event_listener,
                         expected_event=GameAction.VOTE,
                     ),
                     timeout=vote_timeout,
                 )
-                candidate_id = UUID(target_id)
                 if event_type == GameAction.LEAVE:
                     await self._game_service.leave_game(game.id, player.user.id)
+                    continue
+
+                if target_id:
+                    candidate_id = UUID(target_id)
 
                 logger.debug(event_listener)
 
@@ -655,6 +806,9 @@ class GameManagerService:
                     )
                 ]
 
+                if not possible_targets:
+                    continue
+
                 random_target = random.choice(possible_targets)
                 candidate_id = random_target.user.id
                 async with self._game_lock_service.acquire(game.id):
@@ -665,6 +819,9 @@ class GameManagerService:
                     game = await self._game_service.save_game(game)
 
             except AttributeError:
+                continue
+
+            if candidate_id is None:
                 continue
 
             text = ""
@@ -771,7 +928,9 @@ class GameManagerService:
                         example="Вы выбыли из игры",
                     ),
                     player=lynched_player_ref,
-                    recipients=[lynched_player.user.id],
+                    recipients=[lynched_player.user.id]
+                    if not lynched_player.user.is_bot
+                    else [],
                 )
             )
 
@@ -781,6 +940,8 @@ class GameManagerService:
 
     async def show_roles(self, game: Game) -> None:
         for player in game.players:
+            if player.user.is_bot:
+                continue
             await self._event_bus.publish(
                 RoleReceivedEvent(
                     game_id=game.id,
@@ -806,6 +967,16 @@ class GameManagerService:
             )
         )
 
+    @staticmethod
+    def _mark_untargetable(game: Game, candidate_ids: set[UUID]) -> None:
+        for player in game.players:
+            if (
+                player.is_alive
+                and player.user.id not in candidate_ids
+                and not player[PlayerStatus.UNTARGETABLE]
+            ):
+                player += PlayerStatus.UNTARGETABLE
+
     async def _get_talk_order(self, game: Game) -> list[int]:
         logger.debug("_get_talk_order")
         default_talk_order = list(range(len(game.players)))
@@ -819,16 +990,18 @@ class GameManagerService:
         self,
         event_listener: asyncio.Queue,
         expected_event: GameAction,
-    ) -> tuple[GameAction, str | None]:
+    ) -> tuple[GameAction, str | None, str | None]:
         while True:
             event_message: str = await event_listener.get()
             try:
                 extra_info = None
+                extra_info_2 = None
                 event_parts = event_message.split("|")
-                if len(event_parts) == 1:
-                    action_type = event_parts[0]
-                else:
-                    action_type, extra_info = event_parts
+                action_type = event_parts[0]
+                if len(event_parts) > 1 and event_parts[1]:
+                    extra_info = event_parts[1]
+                if len(event_parts) > 2 and event_parts[2]:
+                    extra_info_2 = event_parts[2]
 
                 if action_type in (
                     GameAction.LEAVE,
@@ -837,6 +1010,7 @@ class GameManagerService:
                     return (
                         GameAction(action_type),
                         extra_info,
+                        extra_info_2,
                     )
                 else:
                     continue

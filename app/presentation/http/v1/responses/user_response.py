@@ -12,3 +12,4 @@ class UserResponse(BaseDTO):
     name: str
     email: str
     avatar_url: str
+    is_bot: bool = False

@@ -1,3 +1,4 @@
+from .bot_service import BotService
 from .jwt_service import JWTService
 from .game_service import GameService
 from .user_service import UserService
@@ -8,6 +9,7 @@ from .room_websocket_service import RoomWebSocketService
 
 
 __all__ = [
+    "BotService",
     "GameLockService",
     "GameManagerService",
     "GameService",

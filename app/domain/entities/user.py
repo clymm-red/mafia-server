@@ -17,3 +17,4 @@ class User:
     hashed_password: str
     created_at: datetime | None = None
     updated_at: datetime | None = None
+    is_bot: bool = False

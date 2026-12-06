@@ -7,6 +7,7 @@ class UserDTO:
     id: UUID
     name: str
     email: str
+    is_bot: bool = False
 
 
 @dataclass(frozen=True, slots=True)

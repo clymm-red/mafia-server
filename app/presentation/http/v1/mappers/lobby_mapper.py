@@ -14,6 +14,7 @@ def to_lobby_response(lobby: LobbyDTO) -> LobbyResponse:
                 name=user.name,
                 email=user.email,
                 avatar_url=avatar_url_for(user.id),
+                is_bot=user.is_bot,
             )
             for user in lobby.participants
         ],

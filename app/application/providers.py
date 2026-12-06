@@ -3,6 +3,8 @@ from dishka import Scope, Provider, provide
 from domain.ports import (
     EventBus,
     LLMClient,
+    BotLLMClient,
+    BotRepository,
     GameRepository,
     UserRepository,
     LobbyRepository,
@@ -13,6 +15,7 @@ from domain.ports import (
 from domain.config import JWTSettings
 from domain.services import VoteConductorService, RoleDistributionService
 from application.services import (
+    BotService,
     JWTService,
     GameService,
     UserService,
@@ -37,6 +40,7 @@ from application.use_cases import (
     GetAllLobbiesUseCase,
     GetUserAvatarUseCase,
     KickLobbyUserUseCase,
+    AddBotsToLobbyUseCase,
     GetCurrentUserUseCase,
     IssueRoomTokenUseCase,
     StartLobbyGameUseCase,
@@ -154,6 +158,7 @@ class ApplicationProvider(Provider):
         game_service: GameService,
         websocket_manager: WebSocketNotifier,
         commentator_service: CommentatorService,
+        bot_service: BotService,
         event_bus: EventBus,
         game_lock_service: GameLockService,
     ) -> GameManagerService:
@@ -163,11 +168,16 @@ class ApplicationProvider(Provider):
             commentator_service,
             event_bus,
             game_lock_service,
+            bot_service,
         )
 
     @provide(scope=Scope.APP)
     def commentator_service(self, llm_client: LLMClient) -> CommentatorService:
         return CommentatorService(llm_client)
+
+    @provide(scope=Scope.APP)
+    def bot_service(self, llm_client: BotLLMClient) -> BotService:
+        return BotService(llm_client)
 
     @provide(scope=Scope.REQUEST)
     def get_all_lobbies_use_case(
@@ -204,6 +214,15 @@ class ApplicationProvider(Provider):
         self, lobby_repo: LobbyRepository, event_bus: EventBus
     ) -> KickLobbyUserUseCase:
         return KickLobbyUserUseCase(lobby_repo, event_bus)
+
+    @provide(scope=Scope.REQUEST)
+    def add_bots_to_lobby_use_case(
+        self,
+        lobby_repo: LobbyRepository,
+        bot_repo: BotRepository,
+        event_bus: EventBus,
+    ) -> AddBotsToLobbyUseCase:
+        return AddBotsToLobbyUseCase(lobby_repo, bot_repo, event_bus)
 
     @provide(scope=Scope.REQUEST)
     def start_lobby_game_use_case(

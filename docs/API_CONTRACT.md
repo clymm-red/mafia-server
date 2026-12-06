@@ -69,7 +69,8 @@ Room-токен живёт 24 часа, содержит `sub=user_id`, `room_id
   "id": "user_id",
   "name": "username",
   "email": "user@example.com",
-  "avatarUrl": "/users/user_id/avatar"
+  "avatarUrl": "/users/user_id/avatar",
+  "isBot": false
 }
 ```
 
@@ -100,7 +101,8 @@ Room-токен живёт 24 часа, содержит `sub=user_id`, `room_id
 Если выходит создатель, лобби удаляется, а всем участникам приходит
 событие `LobbyDeleted`.
 
-Начать игру (только создатель; все участники должны быть подключены по WS)
+Начать игру (только создатель; все участники-люди должны быть подключены по
+WS, боты подключения не требуют)
 
 `POST /lobbies/{lobby_id}/start`
 
@@ -138,6 +140,24 @@ Room-токен живёт 24 часа, содержит `sub=user_id`, `room_id
 
 Кикнутый игрок удаляется из лобби, все подключённые участники получают
 событие `UserKicked`, после чего WebSocket кикнутого закрывается.
+
+Добавить в лобби ботов (только создатель лобби)
+
+`POST /lobbies/{lobby_id}/bots`
+
+```json
+{
+  "count": 1
+}
+```
+
+- `count` — целое число от 1 до 10;
+- боты создаются сервером и хранятся только в Redis;
+- ответ — обновлённое лобби, у ботов `isBot: true`;
+- подключённые участники получают событие `UserJoined` на каждого бота.
+
+Боты не подключаются к WebSocket и не пишут в обсуждении. Они голосуют и
+выполняют ночные действия через LLM. Подробности — в `docs/BOTS.md`.
 
 ### Игра
 
@@ -637,14 +657,16 @@ Room-токен выпускается через `POST /rooms/{room_id}/ws-toke
         "id": "user_id",
         "name": "username",
         "email": "user@example.com",
-        "isAlive": true
+        "isAlive": true,
+        "isBot": false
       }
     ],
     "admin": {
       "id": "admin_id",
       "name": "admin",
       "email": "admin@example.com",
-      "isAlive": true
+      "isAlive": true,
+      "isBot": false
     },
     "startDate": "2026-03-18T14:18:57.306565",
     "assignedRole": "Citizen",
