@@ -6,6 +6,7 @@ from domain.enums import (
     Role,
     GameStage,
     GameAction,
+    EventSource,
     PlayerStatus,
 )
 from domain.ports import EventBus, WebSocketNotifier
@@ -184,6 +185,7 @@ class GameManagerService:
                     await self._event_bus.publish(
                         GameFinishedEvent(
                             game_id=game.id,
+                            source=EventSource.COMMENTATOR,
                             text=await self._commentator.comment(
                                 "GameFinished",
                                 example=f"Игра окончилась победой \
@@ -377,6 +379,7 @@ class GameManagerService:
             await self._event_bus.publish(
                 TalkStartedEvent(
                     game_id=game.id,
+                    source=EventSource.COMMENTATOR,
                     # text=f"Говорит игрок {game.players[i].user.username}",
                     text=await self._commentator.comment(
                         "TalkStarted",
@@ -389,6 +392,7 @@ class GameManagerService:
             await self._event_bus.publish(
                 GameActionRequestedEvent(
                     game_id=game.id,
+                    source=EventSource.COMMENTATOR,
                     text=await self._commentator.comment(
                         "GameActionRequested",
                         example="Ваша очередь говорить",
@@ -431,6 +435,7 @@ class GameManagerService:
                 await self._event_bus.publish(
                     TalkEndedEvent(
                         game_id=game.id,
+                        source=EventSource.COMMENTATOR,
                         # text=(
                         #     f"Игрок {game.players[i].user.username} "
                         #     "закончил говорить"
@@ -477,6 +482,7 @@ class GameManagerService:
             await self._event_bus.publish(
                 RoleTurnStartedEvent(
                     game_id=game_id,
+                    source=EventSource.COMMENTATOR,
                     # text=f"Ход {role_name.value}"
                     text=await self._commentator.comment(
                         "RoleTurnStarted",
@@ -498,6 +504,7 @@ class GameManagerService:
                     await self._event_bus.publish(
                         GameActionRequestedEvent(
                             game_id=game_id,
+                            source=EventSource.COMMENTATOR,
                             # text="Выберите свою цель",
                             text=await self._commentator.comment(
                                 "GameActionRequested",
@@ -557,6 +564,7 @@ class GameManagerService:
                 await self._event_bus.publish(
                     RoleTurnEndedEvent(
                         game_id=game.id,
+                        source=EventSource.COMMENTATOR,
                         # text=f"Конец хода {role_name}. {role_name} засыпает"
                         text=await self._commentator.comment(
                             "RoleTurnEnded",
@@ -583,6 +591,7 @@ class GameManagerService:
         await self._event_bus.publish(
             NightEndedEvent(
                 game_id=game.id,
+                source=EventSource.COMMENTATOR,
                 text=await self._commentator.comment(
                     "NightEnded",
                     example=text,
@@ -594,6 +603,7 @@ class GameManagerService:
         await self._event_bus.publish(
             NightEndedEvent(
                 game_id=game.id,
+                source=EventSource.COMMENTATOR,
                 # text="Вы выбыли этой ночью",
                 text=await self._commentator.comment(
                     "NightEnded",
@@ -707,6 +717,7 @@ class GameManagerService:
             await self._event_bus.publish(
                 VoteStartedEvent(
                     game_id=game.id,
+                    source=EventSource.COMMENTATOR,
                     # text=f"Голосует игрок {player.user.username}",
                     text=await self._commentator.comment(
                         "VoteStarted",
@@ -757,6 +768,7 @@ class GameManagerService:
             await self._event_bus.publish(
                 GameActionRequestedEvent(
                     game_id=game.id,
+                    source=EventSource.COMMENTATOR,
                     # text=,
                     text=await self._commentator.comment(
                         "GameActionRequested",
@@ -840,6 +852,7 @@ class GameManagerService:
             await self._event_bus.publish(
                 VoteCastEvent(
                     game_id=game.id,
+                    source=EventSource.COMMENTATOR,
                     text=await self._commentator.comment(
                         GameAction.VOTE,
                         example=text,
@@ -858,6 +871,7 @@ class GameManagerService:
         await self._event_bus.publish(
             VoteCandidatesAnnouncedEvent(
                 game_id=game.id,
+                source=EventSource.COMMENTATOR,
                 # text=f"Кандидаты на выбытие: {most_voted_names}",
                 text=await self._commentator.comment(
                     "VoteCandidatesAnnounced",
@@ -884,6 +898,7 @@ class GameManagerService:
             await self._event_bus.publish(
                 LynchSkippedEvent(
                     game_id=game.id,
+                    source=EventSource.COMMENTATOR,
                     # text="Город не определился с кандидатом на выбытие"
                     text=await self._commentator.comment(
                         "LynchSkipped",
@@ -902,6 +917,7 @@ class GameManagerService:
             await self._event_bus.publish(
                 PlayerLynchedEvent(
                     game_id=game.id,
+                    source=EventSource.COMMENTATOR,
                     # text=f"Игрок {lynched_player.user.username} выбыл"
                     text=await self._commentator.comment(
                         "PlayerLynched",
@@ -920,6 +936,7 @@ class GameManagerService:
             await self._event_bus.publish(
                 PlayerLynchedEvent(
                     game_id=game.id,
+                    source=EventSource.COMMENTATOR,
                     # text="Вы выбыли из игры"
                     text=await self._commentator.comment(
                         "PlayerLynched",
@@ -943,6 +960,7 @@ class GameManagerService:
             await self._event_bus.publish(
                 RoleReceivedEvent(
                     game_id=game.id,
+                    source=EventSource.COMMENTATOR,
                     # text=f"Вам досталась роль {player.role.role_name}",
                     text=await self._commentator.comment(
                         "RoleReceived",

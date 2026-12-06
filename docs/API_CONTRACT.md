@@ -283,6 +283,7 @@ Room-токен выпускается через `POST /rooms/{room_id}/ws-toke
   "topic": "Lobby" | "Game",
   "event": "<event>",
   "timestamp": "2026-03-18T14:18:57.306565",
+  "source": "System" | "Commentator",
   "payload": {}
 }
 ```
@@ -290,6 +291,11 @@ Room-токен выпускается через `POST /rooms/{room_id}/ws-toke
 `timestamp` необязателен: если он не передан, сервер подставит текущее
 время. Имя `event` совпадает с именем класса события и строится по схеме
 «существительное + глагол в прошедшем времени».
+
+Поле `source` присутствует только в игровых событиях (`topic: "Game"`):
+
+- `System` — событие или текст сформированы сервером без LLM;
+- `Commentator` — текст сгенерирован LLM-комментатором.
 
 ## То, что отправляет сервер клиенту
 
@@ -412,6 +418,7 @@ Room-токен выпускается через `POST /rooms/{room_id}/ws-toke
   "topic": "Game",
   "event": "GameFinished",
   "timestamp": "2026-03-18T14:18:57.306565",
+  "source": "Commentator",
   "payload": {
     "text": "Игра окончилась победой MafiaTeam"
   }
@@ -425,6 +432,7 @@ Room-токен выпускается через `POST /rooms/{room_id}/ws-toke
   "topic": "Game",
   "event": "TalkStarted",
   "timestamp": "2026-03-18T14:18:57.306565",
+  "source": "Commentator",
   "payload": {
     "text": "Говорит игрок username",
     "player": {
@@ -442,6 +450,7 @@ Room-токен выпускается через `POST /rooms/{room_id}/ws-toke
   "topic": "Game",
   "event": "TalkEnded",
   "timestamp": "2026-03-18T14:18:57.306565",
+  "source": "Commentator",
   "payload": {
     "text": "Игрок username закончил говорить",
     "player": {
@@ -459,6 +468,7 @@ Room-токен выпускается через `POST /rooms/{room_id}/ws-toke
   "topic": "Game",
   "event": "NightEnded",
   "timestamp": "2026-03-18T14:18:57.306565",
+  "source": "Commentator",
   "payload": {
     "text": "Ночью выбыли: username",
     "deadPlayers": [
@@ -478,6 +488,7 @@ Room-токен выпускается через `POST /rooms/{room_id}/ws-toke
   "topic": "Game",
   "event": "VoteStarted",
   "timestamp": "2026-03-18T14:18:57.306565",
+  "source": "Commentator",
   "payload": {
     "text": "Голосует игрок username",
     "player": {
@@ -495,6 +506,7 @@ Room-токен выпускается через `POST /rooms/{room_id}/ws-toke
   "topic": "Game",
   "event": "VoteCast",
   "timestamp": "2026-03-18T14:18:57.306565",
+  "source": "Commentator",
   "payload": {
     "text": "Игрок username проголосовал за target",
     "player": {
@@ -516,6 +528,7 @@ Room-токен выпускается через `POST /rooms/{room_id}/ws-toke
   "topic": "Game",
   "event": "VoteCandidatesAnnounced",
   "timestamp": "2026-03-18T14:18:57.306565",
+  "source": "Commentator",
   "payload": {
     "text": "Кандидаты на выбытие: username, target",
     "candidates": [
@@ -539,6 +552,7 @@ Room-токен выпускается через `POST /rooms/{room_id}/ws-toke
   "topic": "Game",
   "event": "LynchSkipped",
   "timestamp": "2026-03-18T14:18:57.306565",
+  "source": "Commentator",
   "payload": {
     "text": "Город не определился с кандидатом на выбытие"
   }
@@ -552,6 +566,7 @@ Room-токен выпускается через `POST /rooms/{room_id}/ws-toke
   "topic": "Game",
   "event": "PlayerLynched",
   "timestamp": "2026-03-18T14:18:57.306565",
+  "source": "Commentator",
   "payload": {
     "text": "Игрок username выбыл из игры",
     "player": {
@@ -569,6 +584,7 @@ Room-токен выпускается через `POST /rooms/{room_id}/ws-toke
   "topic": "Game",
   "event": "RoleTurnStarted",
   "timestamp": "2026-03-18T14:18:57.306565",
+  "source": "Commentator",
   "payload": {
     "text": "Роль начинает свой ход"
   }
@@ -582,6 +598,7 @@ Room-токен выпускается через `POST /rooms/{room_id}/ws-toke
   "topic": "Game",
   "event": "RoleTurnEnded",
   "timestamp": "2026-03-18T14:18:57.306565",
+  "source": "Commentator",
   "payload": {
     "text": "Роль завершила свой ход и засыпает"
   }
@@ -595,6 +612,7 @@ Room-токен выпускается через `POST /rooms/{room_id}/ws-toke
   "topic": "Game",
   "event": "RoleActionResultSent",
   "timestamp": "2026-03-18T14:18:57.306565",
+  "source": "System",
   "payload": {
     "text": "Результат проверки: True"
   }
@@ -608,6 +626,7 @@ Room-токен выпускается через `POST /rooms/{room_id}/ws-toke
   "topic": "Game",
   "event": "GameActionRequested",
   "timestamp": "2026-03-18T14:18:57.306565",
+  "source": "Commentator",
   "payload": {
     "text": "Выберите игрока",
     "timeout": 30
@@ -622,6 +641,7 @@ Room-токен выпускается через `POST /rooms/{room_id}/ws-toke
   "topic": "Game",
   "event": "StageChanged",
   "timestamp": "2026-03-18T14:18:57.306565",
+  "source": "System",
   "payload": {
     "newStage": "Night",
     "text": "Город засыпает"
@@ -636,6 +656,7 @@ Room-токен выпускается через `POST /rooms/{room_id}/ws-toke
   "topic": "Game",
   "event": "RoleReceived",
   "timestamp": "2026-03-18T14:18:57.306565",
+  "source": "Commentator",
   "payload": {
     "text": "Ваша роль",
     "role": "Sheriff"
@@ -650,6 +671,7 @@ Room-токен выпускается через `POST /rooms/{room_id}/ws-toke
   "topic": "Game",
   "event": "GameStateSent",
   "timestamp": "2026-03-18T14:18:57.306565",
+  "source": "System",
   "payload": {
     "id": "game_id",
     "players": [
@@ -685,5 +707,6 @@ Room-токен выпускается через `POST /rooms/{room_id}/ws-toke
 - События игры: `GameFinished`, `TalkStarted`, `TalkEnded`, `NightEnded`, `VoteStarted`, `VoteCast`, `VoteCandidatesAnnounced`, `LynchSkipped`, `PlayerLynched`, `RoleTurnStarted`, `RoleTurnEnded`, `RoleActionResultSent`, `GameActionRequested`, `StageChanged`, `RoleReceived`, `GameStateSent`
 - `GameStage`: `DayIntro`, `DayTalk`, `DayVote`, `Night`
 - `GameStatus`: `In progress`, `Paused`, `Finished`
+- `EventSource`: `System`, `Commentator` (только у игровых событий)
 - `Team`: `None`, `CitizenTeam`, `MafiaTeam`, `Neutral`
 - `Role`: `Citizen`, `MafiaMember`, `Sheriff`, `Doctor`, `MafiaDon`, `Prostitute`, `Maniac`, `DeputySheriff`, `Shapeshifter`

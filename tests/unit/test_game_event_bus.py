@@ -1,10 +1,11 @@
+import json
 import asyncio
 from uuid import UUID, uuid4
 from typing import cast
 from datetime import datetime
 from unittest.mock import AsyncMock
 
-from domain.enums import Role, Team, GameStage, GameStatus
+from domain.enums import Role, Team, GameStage, GameStatus, EventSource
 from domain.ports import RoomTokenRepository
 from domain.events import (
     VoteCastEvent,
@@ -100,6 +101,29 @@ def test_talk_started_broadcasts_with_player() -> None:
         assert room_id == "game-1"
         assert message.payload.player.id == player.id
         assert message.payload.player.name == "Alice"
+
+    asyncio.run(scenario())
+
+
+def test_game_event_source_is_propagated_to_message() -> None:
+    async def scenario() -> None:
+        event_bus, manager = _make_event_bus()
+        player = _player_ref("Alice")
+
+        await event_bus.publish(
+            TalkStartedEvent(
+                game_id="game-1",
+                text="Говорит игрок Alice",
+                player=player,
+                source=EventSource.COMMENTATOR,
+            )
+        )
+
+        manager.send_broadcast.assert_awaited_once()
+        message, _ = manager.send_broadcast.await_args.args
+        assert isinstance(message, TalkStartedMessage)
+        assert message.source == EventSource.COMMENTATOR
+        assert json.loads(message.to_json())["source"] == "Commentator"
 
     asyncio.run(scenario())
 
@@ -271,6 +295,7 @@ def test_stage_changed_broadcasts() -> None:
         message, room_id = manager.send_broadcast.await_args.args
         assert isinstance(message, StageChangedMessage)
         assert room_id == "game-1"
+        assert message.source == EventSource.SYSTEM
         assert message.payload.new_stage == GameStage.NIGHT
 
     asyncio.run(scenario())

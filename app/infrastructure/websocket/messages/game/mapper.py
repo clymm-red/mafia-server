@@ -78,6 +78,10 @@ def _to_player_payload(state: GamePlayerState) -> GamePlayerPayload:
 def to_game_message(event: GameDomainEvent) -> GameMessage:
     """Преобразует доменное событие игры в WebSocket-сообщение."""
 
+    return _map_game_event(event).model_copy(update={"source": event.source})
+
+
+def _map_game_event(event: GameDomainEvent) -> GameMessage:
     match event:
         case GameFinishedEvent():
             return GameFinishedMessage.create(text=event.text)

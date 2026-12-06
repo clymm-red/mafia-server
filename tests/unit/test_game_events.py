@@ -202,4 +202,11 @@ def test_game_event_envelope_shape() -> None:
 
     dumped = json.loads(event.to_json())
 
-    assert set(dumped) == {"topic", "event", "timestamp", "payload"}
+    assert set(dumped) == {
+        "topic",
+        "event",
+        "timestamp",
+        "source",
+        "payload",
+    }
+    assert dumped["source"] == "System"
