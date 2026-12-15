@@ -1,4 +1,3 @@
-from sqlalchemy.engine import URL
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -10,20 +9,6 @@ from infrastructure.environment import env
 from infrastructure.database.models import Base
 
 
-def get_db_url() -> URL:
-    pg = env.postgres
-
-    db_url: URL = URL.create(
-        drivername=pg.drivername,
-        username=pg.user,
-        password=pg.password,
-        host=pg.host,
-        port=pg.port,
-        database=pg.db,
-    )
-    return db_url
-
-
 logger = get_logger(f"{__name__}.DBSessionFactory")
 
 
@@ -31,8 +16,7 @@ class DBSessionFactory:
     session_count: int = 0
 
     def __init__(self) -> None:
-        database_url = get_db_url()
-        self.engine = create_async_engine(database_url, echo=False)
+        self.engine = create_async_engine(env.postgres.url, echo=False)
         self.session_maker = async_sessionmaker(self.engine)
 
     async def create_tables(self) -> None:
