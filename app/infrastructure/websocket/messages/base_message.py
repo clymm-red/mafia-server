@@ -1,10 +1,11 @@
+from abc import ABC
 from datetime import datetime
 
-from pydantic import Field, BaseModel, ConfigDict
+from pydantic import Field, BaseModel, ConfigDict, computed_field
 from pydantic.alias_generators import to_camel
 
 
-class BaseMessage(BaseModel):
+class BaseMessage(BaseModel, ABC):
     """
     Базовый конверт WebSocket-сообщения.
 
@@ -20,6 +21,11 @@ class BaseMessage(BaseModel):
         from_attributes=True,
         extra="forbid",
     )
+
+    @computed_field
+    @property
+    def event(self) -> str:
+        return type(self).__name__.removesuffix("Message")
 
     def to_json(self) -> str:
         """Конвертация в JSON строку"""
