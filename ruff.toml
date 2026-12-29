@@ -1,9 +1,20 @@
 line-length = 80
 fix = true
-src = ['app', 'test']
+src = ["app", "test"]
 
 [lint]
-select = ['ANN', 'E', 'F', 'FAST', 'I', 'N', 'PERF', 'PYI', 'UP', 'W']
+select = [
+    "ANN",
+    "E",
+    "F",
+    "FAST",
+    "I",
+    "N",
+    "PERF",
+    "PYI",
+    "UP",
+    "W",
+]
 ignore = ["N818"]
 
 [format]
@@ -15,4 +26,4 @@ docstring-code-format = true
 combine-as-imports = true
 length-sort = true
 lines-after-imports = 2
-known-first-party = ['.\app']
+known-first-party = ["app"]
