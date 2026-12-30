@@ -1,4 +1,3 @@
-# infrastructure/database/models/avatar_model.py
 from uuid import UUID, uuid4
 from datetime import datetime
 
@@ -13,8 +12,7 @@ class AvatarModel(Base):
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     user_id: Mapped[UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"),
-        unique=True,  # У пользователя может быть только одна аватарка
+        ForeignKey("users.id", ondelete="CASCADE"), unique=True
     )
     file_key: Mapped[str] = mapped_column(String(512), nullable=False)
     file_name: Mapped[str] = mapped_column(String(255), nullable=False)
